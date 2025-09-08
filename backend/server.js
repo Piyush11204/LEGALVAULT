@@ -4,25 +4,28 @@ require('dotenv').config();
 const express = require("express");
 const mongoose = require("mongoose");
 const authRoutes = require("./routes/authRoutes");
+const contactRoutes = require("./routes/ContactRoute");
 const cors = require("cors");
-
-// const evidenceRoutes = require("./routes/evidenceRoutes");
-// const custodyRoutes = require("./routes/custodyRoutes");
-// const enhancementRoutes = require("./routes/enhancementRoutes");
 const kycRoutes = require("./routes/kycRoutes");
 const errorMiddleware = require("./middlewares/errorMiddleware");
 
 const app = express();
 
+// CORS configuration
+const corsOptions = {
+  origin: ['http://localhost:5173', 'http://localhost:3000'], // React dev server ports
+  credentials: true,
+  optionsSuccessStatus: 200
+};
+
 // Middleware
+app.use(cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(cors());
+
 // Routes
 app.use("/api/auth", authRoutes);
-// app.use("/api/evidence", evidenceRoutes);
-// app.use("/api/custody", custodyRoutes);
-// app.use("/api/enhancement", enhancementRoutes);
+app.use("/api/contact", contactRoutes);
 app.use("/api/kyc", kycRoutes);
 
 // Error Handling

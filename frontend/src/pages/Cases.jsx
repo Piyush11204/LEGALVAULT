@@ -1,80 +1,65 @@
-import React, { useState, useEffect } from 'react';
-import { Search, Filter, Plus, Eye, Calendar, Users, FileText } from 'lucide-react';
+import React, { useState, useEffect } from "react";
+import { Search, Filter, Plus, Eye, Calendar, Users, FileText } from "lucide-react";
 
 const Cases = () => {
   const [user, setUser] = useState(null);
   const [cases, setCases] = useState([]);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterStatus, setFilterStatus] = useState('all');
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filterStatus, setFilterStatus] = useState("all");
   const [showCreateModal, setShowCreateModal] = useState(false);
 
   useEffect(() => {
-    const userData = localStorage.getItem('user');
+    const userData = localStorage.getItem("user");
     if (userData) {
       setUser(JSON.parse(userData));
     }
-    
-    // Mock cases data
-    setCases([
-      {
-        id: '2024-001',
-        title: 'Theft Investigation - Electronics Store',
-        status: 'active',
-        priority: 'high',
-        assignedTo: 'Detective Johnson',
-        createdDate: '2024-01-15',
-        lastUpdate: '2024-01-20',
-        evidenceCount: 8,
-        description: 'Investigation into the theft of electronics from downtown store'
-      },
-      {
-        id: '2024-002',
-        title: 'Fraud Case - Online Banking',
-        status: 'pending',
-        priority: 'medium',
-        assignedTo: 'Officer Smith',
-        createdDate: '2024-01-18',
-        lastUpdate: '2024-01-22',
-        evidenceCount: 12,
-        description: 'Online banking fraud investigation involving multiple accounts'
-      },
-      {
-        id: '2024-003',
-        title: 'Assault Case - Downtown Area',
-        status: 'closed',
-        priority: 'high',
-        assignedTo: 'Detective Brown',
-        createdDate: '2024-01-10',
-        lastUpdate: '2024-01-25',
-        evidenceCount: 15,
-        description: 'Physical assault case with multiple witnesses'
-      }
-    ]);
+
+    // 👇 Replace with real endpoint + API Key
+    fetch("https://court-api.kleopatra.io/your/endpoint", {
+      headers: { Authorization: "Bearer YOUR_KEY" },
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        const mapped = (data.results || []).map((item, idx) => ({
+          id: item.caseNumber || `C-${idx}`,
+          title: item.caseTitle || "Untitled",
+          status: item.status || "active",
+          priority: "medium", // can map dynamically if API provides priority
+          assignedTo: item.assignee || "Unassigned",
+          createdDate: item.filingDate || "N/A",
+          lastUpdate: item.lastUpdate || "N/A",
+          evidenceCount: item.evidenceCount || 0,
+          description: item.summary || "No description available",
+        }));
+        setCases(mapped);
+      })
+      .catch((err) => console.error("Error fetching cases:", err));
   }, []);
 
   const getStatusBadge = (status) => {
     const statusConfig = {
-      active: 'bg-green-100 text-green-800',
-      pending: 'bg-yellow-100 text-yellow-800',
-      closed: 'bg-gray-100 text-gray-800',
-      suspended: 'bg-red-100 text-red-800'
+      active: "bg-green-100 text-green-800",
+      pending: "bg-yellow-100 text-yellow-800",
+      closed: "bg-gray-100 text-gray-800",
+      suspended: "bg-red-100 text-red-800",
     };
     return statusConfig[status] || statusConfig.pending;
   };
 
   const getPriorityBadge = (priority) => {
     const priorityConfig = {
-      high: 'bg-red-100 text-red-800',
-      medium: 'bg-yellow-100 text-yellow-800',
-      low: 'bg-green-100 text-green-800'
+      high: "bg-red-100 text-red-800",
+      medium: "bg-yellow-100 text-yellow-800",
+      low: "bg-green-100 text-green-800",
     };
     return priorityConfig[priority] || priorityConfig.medium;
   };
 
-  const filteredCases = cases.filter(caseItem => {
-    const matchesSearch = caseItem.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         caseItem.id.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesFilter = filterStatus === 'all' || caseItem.status === filterStatus;
+  const filteredCases = cases.filter((caseItem) => {
+    const matchesSearch =
+      caseItem.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      caseItem.id.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesFilter = filterStatus === "all" || caseItem.status === filterStatus;
     return matchesSearch && matchesFilter;
   });
 
@@ -87,8 +72,8 @@ const Cases = () => {
             <h1 className="text-3xl font-bold text-gray-900">Case Management</h1>
             <p className="text-gray-600 mt-2">Track and manage investigation cases</p>
           </div>
-          {(user?.role === 'admin' || user?.role === 'police') && (
-            <button 
+          {(user?.role === "admin" || user?.role === "police") && (
+            <button
               onClick={() => setShowCreateModal(true)}
               className="bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 transition-colors flex items-center space-x-2"
             >
@@ -133,20 +118,33 @@ const Cases = () => {
         {/* Cases Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
           {filteredCases.map((caseItem) => (
-            <div key={caseItem.id} className="bg-white rounded-lg shadow hover:shadow-md transition-shadow">
+            <div
+              key={caseItem.id}
+              className="bg-white rounded-lg shadow hover:shadow-md transition-shadow"
+            >
               <div className="p-6">
                 <div className="flex items-start justify-between mb-4">
                   <div>
                     <h3 className="text-lg font-semibold text-gray-900 mb-1">
                       Case #{caseItem.id}
                     </h3>
-                    <p className="text-sm text-gray-600 line-clamp-2">{caseItem.title}</p>
+                    <p className="text-sm text-gray-600 line-clamp-2">
+                      {caseItem.title}
+                    </p>
                   </div>
                   <div className="flex flex-col items-end space-y-2">
-                    <span className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusBadge(caseItem.status)}`}>
+                    <span
+                      className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusBadge(
+                        caseItem.status
+                      )}`}
+                    >
                       {caseItem.status}
                     </span>
-                    <span className={`px-2 py-1 text-xs font-medium rounded-full ${getPriorityBadge(caseItem.priority)}`}>
+                    <span
+                      className={`px-2 py-1 text-xs font-medium rounded-full ${getPriorityBadge(
+                        caseItem.priority
+                      )}`}
+                    >
                       {caseItem.priority}
                     </span>
                   </div>
@@ -189,10 +187,14 @@ const Cases = () => {
         {showCreateModal && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
             <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
-              <h3 className="text-lg font-medium text-gray-900 mb-4">Create New Case</h3>
+              <h3 className="text-lg font-medium text-gray-900 mb-4">
+                Create New Case
+              </h3>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Case Title</label>
+                  <label className="block text-sm font-medium text-gray-700">
+                    Case Title
+                  </label>
                   <input
                     type="text"
                     className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-orange-500 focus:border-orange-500"
@@ -200,7 +202,9 @@ const Cases = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Description</label>
+                  <label className="block text-sm font-medium text-gray-700">
+                    Description
+                  </label>
                   <textarea
                     rows="3"
                     className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-orange-500 focus:border-orange-500"
@@ -209,7 +213,9 @@ const Cases = () => {
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700">Priority</label>
+                    <label className="block text-sm font-medium text-gray-700">
+                      Priority
+                    </label>
                     <select className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-orange-500 focus:border-orange-500">
                       <option value="low">Low</option>
                       <option value="medium">Medium</option>
@@ -217,7 +223,9 @@ const Cases = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700">Assigned To</label>
+                    <label className="block text-sm font-medium text-gray-700">
+                      Assigned To
+                    </label>
                     <select className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-orange-500 focus:border-orange-500">
                       <option value="">Select Officer</option>
                       <option value="detective_johnson">Detective Johnson</option>

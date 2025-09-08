@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
+import AdminLayout from './components/layout/AdminLayout';
 import './App.css';
 
 // Import your page components
@@ -9,6 +10,9 @@ import Login from './pages/Auth/Login';
 import Register from './pages/Auth/Register';
 import Dashboard from './pages/Dashboard';
 import AdminDashboard from './pages/Admin/AdminDashboard';
+import UsersManagement from './pages/Admin/UsersManagement';
+import ContactManagement from './pages/Admin/ContactManagement';
+import BlogManagement from './pages/Admin/BlogManagement';
 import PoliceDashboard from './pages/PoliceDashboard';
 import LawyerDashboard from './pages/LawyerDashboard';
 import JudgeDashboard from './pages/JudgeDashboard';
@@ -18,17 +22,24 @@ import Cases from './pages/Cases';
 import Users from './pages/Users';
 import Profile from './pages/Profile';
 import Security from './pages/Security';
-
+import ContactUs from './pages/ContactUs';
 
 // Protected Route Component
-const ProtectedRoute = ({ children }) => {
+const ProtectedRoute = ({ children, adminOnly = false }) => {
   const token = localStorage.getItem('token');
   const user = localStorage.getItem('user');
-  
+
   if (!token || !user) {
     return <Navigate to="/login" replace />;
   }
-  
+
+  if (adminOnly) {
+    const userData = JSON.parse(user);
+    if (userData.role !== 'admin') {
+      return <Navigate to="/dashboard" replace />;
+    }
+  }
+
   return children;
 };
 
@@ -54,167 +65,269 @@ const PublicLayout = ({ children }) => {
   );
 };
 
+// Placeholder components for missing admin pages
+const AdminEvidence = () => <div className="p-6"><h1 className="text-2xl font-bold">Evidence Monitor - Coming Soon</h1></div>;
+const AdminReports = () => <div className="p-6"><h1 className="text-2xl font-bold">Reports & Analytics - Coming Soon</h1></div>;
+const AdminSecurityAudit = () => <div className="p-6"><h1 className="text-2xl font-bold">Security Audit - Coming Soon</h1></div>;
+const AdminSettings = () => <div className="p-6"><h1 className="text-2xl font-bold">System Settings - Coming Soon</h1></div>;
+const AdminBackup = () => <div className="p-6"><h1 className="text-2xl font-bold">Database Backup - Coming Soon</h1></div>;
+
 function App() {
   return (
     <Router>
       <Routes>
         {/* Public Routes */}
-        <Route 
-          path="/login" 
+        <Route
+          path="/login"
           element={
             <PublicLayout>
               <Login />
             </PublicLayout>
-          } 
+          }
         />
-        
-        <Route 
-          path="/register" 
+
+        <Route
+          path="/register"
           element={
             <PublicLayout>
               <Register />
             </PublicLayout>
-          } 
+          }
         />
-        
+
         {/* Protected Routes with Layout */}
-        <Route 
-          path="/dashboard" 
+        <Route
+          path="/dashboard"
           element={
             <ProtectedRoute>
               <AuthenticatedLayout>
                 <Dashboard />
               </AuthenticatedLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        
-        <Route 
-          path="/admin-dashboard" 
-          element={
-            <ProtectedRoute>
-              <AuthenticatedLayout>
-                <AdminDashboard />
-              </AuthenticatedLayout>
-            </ProtectedRoute>
-          } 
-        />
-        
-        <Route 
-          path="/police-dashboard" 
+
+        <Route
+          path="/police-dashboard"
           element={
             <ProtectedRoute>
               <AuthenticatedLayout>
                 <PoliceDashboard />
               </AuthenticatedLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        
-        <Route 
-          path="/lawyer-dashboard" 
+
+        <Route
+          path="/lawyer-dashboard"
           element={
             <ProtectedRoute>
               <AuthenticatedLayout>
                 <LawyerDashboard />
               </AuthenticatedLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        
-        <Route 
-          path="/judge-dashboard" 
+
+        <Route
+          path="/judge-dashboard"
           element={
             <ProtectedRoute>
               <AuthenticatedLayout>
                 <JudgeDashboard />
               </AuthenticatedLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        
-        <Route 
-          path="/forensic-dashboard" 
+
+        <Route
+          path="/forensic-dashboard"
           element={
             <ProtectedRoute>
               <AuthenticatedLayout>
                 <ForensicDashboard />
               </AuthenticatedLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        
-        <Route 
-          path="/evidence" 
+
+        <Route
+          path="/evidence"
           element={
             <ProtectedRoute>
               <AuthenticatedLayout>
                 <Evidence />
               </AuthenticatedLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        
-        <Route 
-          path="/cases" 
+
+        <Route
+          path="/cases"
           element={
             <ProtectedRoute>
               <AuthenticatedLayout>
                 <Cases />
               </AuthenticatedLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        
-        <Route 
-          path="/users" 
+        <Route
+          path="/contact"
+          element={
+            <PublicLayout>
+              <ContactUs />
+            </PublicLayout>
+          }
+        />
+
+        <Route
+          path="/users"
           element={
             <ProtectedRoute>
               <AuthenticatedLayout>
                 <Users />
               </AuthenticatedLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        
-        <Route 
-          path="/profile" 
+
+        <Route
+          path="/profile"
           element={
             <ProtectedRoute>
               <AuthenticatedLayout>
                 <Profile />
               </AuthenticatedLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        
-        <Route 
-          path="/security" 
+
+        <Route
+          path="/security"
           element={
             <ProtectedRoute>
               <AuthenticatedLayout>
                 <Security />
               </AuthenticatedLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        
-       
-        
+
+        {/* Admin Routes with AdminLayout */}
+        <Route
+          path="/admin-dashboard"
+          element={
+            <ProtectedRoute adminOnly>
+              <AdminLayout>
+                <AdminDashboard />
+              </AdminLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin/users-management"
+          element={
+            <ProtectedRoute adminOnly>
+              <AdminLayout>
+                <UsersManagement />
+              </AdminLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin/contact-management"
+          element={
+            <ProtectedRoute adminOnly>
+              <AdminLayout>
+                <ContactManagement />
+              </AdminLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin/blog-management"
+          element={
+            <ProtectedRoute adminOnly>
+              <AdminLayout>
+                <BlogManagement />
+              </AdminLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin/evidence"
+          element={
+            <ProtectedRoute adminOnly>
+              <AdminLayout>
+                <AdminEvidence />
+              </AdminLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin/reports"
+          element={
+            <ProtectedRoute adminOnly>
+              <AdminLayout>
+                <AdminReports />
+              </AdminLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin/security"
+          element={
+            <ProtectedRoute adminOnly>
+              <AdminLayout>
+                <AdminSecurityAudit />
+              </AdminLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin/settings"
+          element={
+            <ProtectedRoute adminOnly>
+              <AdminLayout>
+                <AdminSettings />
+              </AdminLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin/backup"
+          element={
+            <ProtectedRoute adminOnly>
+              <AdminLayout>
+                <AdminBackup />
+              </AdminLayout>
+            </ProtectedRoute>
+          }
+        />
+
         {/* Default Redirect */}
         <Route path="/" element={<Navigate to="/login" replace />} />
-        
+
         {/* 404 Route */}
-        <Route 
-          path="*" 
+        <Route
+          path="*"
           element={
             <AuthenticatedLayout>
               <div className="flex items-center justify-center min-h-screen">
                 <div className="text-center">
                   <h1 className="text-4xl font-bold text-gray-900 mb-4">404</h1>
                   <p className="text-gray-600 mb-8">Page not found</p>
-                  <a 
-                    href="/dashboard" 
+                  <a
+                    href="/dashboard"
                     className="bg-orange-600 text-white px-6 py-3 rounded-lg hover:bg-orange-700 transition-colors"
                   >
                     Go to Dashboard
@@ -222,7 +335,7 @@ function App() {
                 </div>
               </div>
             </AuthenticatedLayout>
-          } 
+          }
         />
       </Routes>
     </Router>
