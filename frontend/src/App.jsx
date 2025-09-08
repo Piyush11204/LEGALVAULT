@@ -8,7 +8,7 @@ import './App.css';
 import Login from './pages/Auth/Login';
 import Register from './pages/Auth/Register';
 import Dashboard from './pages/Dashboard';
-import AdminDashboard from './pages/AdminDashboard';
+import AdminDashboard from './pages/Admin/AdminDashboard';
 import PoliceDashboard from './pages/PoliceDashboard';
 import LawyerDashboard from './pages/LawyerDashboard';
 import JudgeDashboard from './pages/JudgeDashboard';
