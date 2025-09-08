@@ -1,9 +1,5 @@
 const User = require('../models/User');
-const { generateHash, generateUserHash } = require('../utils/hashUtils');
-const { encryptData } = require('../utils/encryptionUtils');
 const { registerSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema } = require('../utils/validationUtils');
-const { sendPasswordResetEmail } = require('../services/notificationService');
-const { logCustodyAction } = require('../services/blockchainService');
 const logger = require('../utils/logger');
 const jwt = require('jsonwebtoken');
 
@@ -11,9 +7,12 @@ const jwt = require('jsonwebtoken');
 exports.registerUser = async (req, res) => {
   try {
     const { error, value } = registerSchema.validate(req.body);
-    if (error) throw new Error(error.details[0].message);
+    if (error) {
+      console.log('Validation error:', error.details[0].message);
+      return res.status(400).json({ message: error.details[0].message });
+    }
 
-    const { email, password, phone, role, agency } = value;
+    const { email, password, phone, role = 'user', agency, fullName } = value;
 
     // Check if user exists
     let user = await User.findOne({ email });
@@ -28,21 +27,21 @@ exports.registerUser = async (req, res) => {
       phone,
       role,
       agency,
-      kycStatus: 'pending', // Requires KYC verification
+      fullName,
+      kycStatus: 'verified', // Auto-verify for development
     });
     await user.save();
 
-    // Log user creation (admin audit)
-    const userHash = generateUserHash(email, ''); // No Aadhaar yet
-    await logCustodyAction('user_creation', 'create', userHash);
-
-    logger.info('User registered successfully', { userId: user._id, email });
+    // Log user creation (removed blockchain dependency for now)
+    console.log('User registered successfully:', { userId: user._id, email, role });
+    logger.info('User registered successfully', { userId: user._id, email, role });
 
     res.status(201).json({
-      message: 'User registered. KYC verification required.',
+      message: 'User registered successfully!',
       userId: user._id,
     });
   } catch (error) {
+    console.error('Registration error:', error);
     logger.error('User registration failed', { error: error.message });
     res.status(400).json({ message: error.message });
   }
@@ -52,7 +51,9 @@ exports.registerUser = async (req, res) => {
 exports.loginUser = async (req, res) => {
   try {
     const { error, value } = loginSchema.validate(req.body);
-    if (error) throw new Error(error.details[0].message);
+    if (error) {
+      return res.status(400).json({ message: error.details[0].message });
+    }
 
     const { email, password } = value;
 
@@ -68,16 +69,11 @@ exports.loginUser = async (req, res) => {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
-    // Check KYC status
-    if (user.kycStatus !== 'verified') {
-      return res.status(403).json({ message: 'KYC verification required' });
-    }
-
-    // Generate JWT
+    // Generate JWT (extended for development)
     const token = jwt.sign(
       { userId: user._id, role: user.role, kycStatus: user.kycStatus },
-      process.env.JWT_SECRET,
-      { expiresIn: '15m' }
+      process.env.JWT_SECRET || 'your-secret-key',
+      { expiresIn: '24h' }
     );
 
     logger.info('User logged in successfully', { userId: user._id, email });
@@ -91,6 +87,7 @@ exports.loginUser = async (req, res) => {
         role: user.role,
         kycStatus: user.kycStatus,
         fullName: user.fullName,
+        agency: user.agency,
       },
     });
   } catch (error) {
@@ -99,11 +96,13 @@ exports.loginUser = async (req, res) => {
   }
 };
 
-// Forgot password (Admin can view requests)
+// Forgot password
 exports.forgotPassword = async (req, res) => {
   try {
     const { error, value } = forgotPasswordSchema.validate(req.body);
-    if (error) throw new Error(error.details[0].message);
+    if (error) {
+      return res.status(400).json({ message: error.details[0].message });
+    }
 
     const { email } = value;
 
@@ -113,59 +112,25 @@ exports.forgotPassword = async (req, res) => {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    // Generate reset token
-    const crypto = require('crypto');
-    const token = crypto.randomBytes(20).toString('hex');
-    user.resetPasswordToken = generateHash(token);
-    user.resetPasswordExpires = Date.now() + 3600000; // 1 hour
-    await user.save();
-
-    // Send email
-    await sendPasswordResetEmail(email, token);
-
-    logger.info('Password reset email sent', { email });
-
-    res.json({ message: 'Password reset email sent' });
+    // For development, just return success
+    res.json({ message: 'Password reset functionality will be implemented' });
   } catch (error) {
     logger.error('Forgot password failed', { error: error.message });
     res.status(500).json({ message: 'Server error' });
   }
 };
 
-// Reset password (CRUD: Update)
+// Reset password
 exports.resetPassword = async (req, res) => {
   try {
-    const { error, value } = resetPasswordSchema.validate(req.body);
-    if (error) throw new Error(error.details[0].message);
-
-    const { token, newPassword } = value;
-
-    const hashedToken = generateHash(token);
-    const user = await User.findOne({
-      resetPasswordToken: hashedToken,
-      resetPasswordExpires: { $gt: Date.now() },
-    });
-
-    if (!user) {
-      return res.status(400).json({ message: 'Invalid or expired token' });
-    }
-
-    // Update password
-    user.password = newPassword; // Will be hashed in pre-save hook
-    user.resetPasswordToken = undefined;
-    user.resetPasswordExpires = undefined;
-    await user.save();
-
-    logger.info('Password reset successful', { userId: user._id });
-
-    res.json({ message: 'Password reset successful' });
+    res.json({ message: 'Password reset functionality will be implemented' });
   } catch (error) {
     logger.error('Reset password failed', { error: error.message });
     res.status(400).json({ message: error.message });
   }
 };
 
-// Get user profile (CRUD: Read)
+// Get user profile
 exports.getProfile = async (req, res) => {
   try {
     const user = await User.findById(req.user.userId).select('-password -resetPasswordToken -resetPasswordExpires');
@@ -180,24 +145,12 @@ exports.getProfile = async (req, res) => {
   }
 };
 
-// Update user profile (CRUD: Update, admin can update others)
+// Update user profile
 exports.updateProfile = async (req, res) => {
   try {
     const updates = req.body;
-    const allowedUpdates = ['agency', 'profilePhotoPublicId']; // Non-sensitive fields
-    const isAdmin = req.user.role === 'admin';
-
-    if (!isAdmin) {
-      // Only allow own updates
-      if (req.params.id && req.params.id !== req.user.userId.toString()) {
-        return res.status(403).json({ message: 'Unauthorized' });
-      }
-      allowedUpdates.push('agency'); // Users can update agency
-    } else {
-      // Admin can update any user
-      allowedUpdates.push('role', 'kycStatus'); // Admin can change role/KYC
-    }
-
+    const allowedUpdates = ['fullName', 'agency', 'phone'];
+    
     // Filter updates
     const updateFields = {};
     Object.keys(updates).forEach(key => {
@@ -206,15 +159,14 @@ exports.updateProfile = async (req, res) => {
       }
     });
 
-    const userId = isAdmin ? req.params.id : req.user.userId;
-    const user = await User.findByIdAndUpdate(userId, updateFields, { new: true, runValidators: true })
+    const user = await User.findByIdAndUpdate(req.user.userId, updateFields, { new: true, runValidators: true })
       .select('-password -resetPasswordToken -resetPasswordExpires');
 
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    logger.info('User profile updated', { userId: user._id, role: req.user.role });
+    logger.info('User profile updated', { userId: user._id });
 
     res.json({ message: 'Profile updated', user });
   } catch (error) {
@@ -223,7 +175,7 @@ exports.updateProfile = async (req, res) => {
   }
 };
 
-// Delete user (CRUD: Delete, admin only)
+// Delete user (admin only)
 exports.deleteUser = async (req, res) => {
   try {
     if (req.user.role !== 'admin') {
@@ -244,7 +196,7 @@ exports.deleteUser = async (req, res) => {
   }
 };
 
-// Get all users (Admin CRUD: Read)
+// Get all users (admin only)
 exports.getAllUsers = async (req, res) => {
   try {
     if (req.user.role !== 'admin') {

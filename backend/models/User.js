@@ -67,7 +67,8 @@ const userSchema = new mongoose.Schema({
   },
   role: {
     type: String,
-    enum: ['officer', 'forensic', 'legal', 'admin'],
+    enum: ['user', 'admin', 'police', 'lawyer', 'judge', 'forensic_expert'], // Updated to match frontend
+    default: 'user', // Default role
     required: true,
   },
   agency: {

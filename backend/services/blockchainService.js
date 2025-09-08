@@ -1,55 +1,41 @@
-// const { ethers } = require('ethers');
-// const { abi, address } = require('../config/blockchain'); // Assumes contract ABI and address
-// const provider = new ethers.providers.JsonRpcProvider(process.env.INFURA_URL);
-// const wallet = new ethers.Wallet(process.env.PRIVATE_KEY, provider);
-// const contract = new ethers.Contract(address, abi, wallet);
+// Mock blockchain service for development
+const logger = require('../utils/logger');
 
-// // Add evidence to blockchain
-// async function addEvidence(evidenceId, hash, cloudinaryUrl, uploaderHash) {
-//   try {
-//     const tx = await contract.addEvidence(evidenceId, hash, cloudinaryUrl, uploaderHash);
-//     await tx.wait();
-//     return tx.hash;
-//   } catch (error) {
-//     throw new Error(`Blockchain evidence addition failed: ${error.message}`);
-//   }
-// }
+// Mock function for logging custody actions
+const logCustodyAction = async (action, type, hash, metadata = {}) => {
+  try {
+    // For development, just log to console
+    logger.info('Blockchain action logged', {
+      action,
+      type,
+      hash,
+      metadata,
+      timestamp: new Date().toISOString()
+    });
+    
+    // Return a mock transaction hash
+    return {
+      success: true,
+      transactionHash: `0x${Math.random().toString(16).substr(2, 64)}`,
+      blockNumber: Math.floor(Math.random() * 1000000)
+    };
+  } catch (error) {
+    logger.error('Blockchain logging failed', { error: error.message });
+    return {
+      success: false,
+      error: error.message
+    };
+  }
+};
 
-// // Log custody action
-// async function logCustodyAction(evidenceId, action, userHash) {
-//   try {
-//     const tx = await contract.logCustodyAction(evidenceId, action, userHash);
-//     await tx.wait();
-//     return tx.hash;
-//   } catch (error) {
-//     throw new Error(`Blockchain custody log failed: ${error.message}`);
-//   }
-// }
+// Mock function for generating user hash
+const generateUserHash = (email, aadhaar = '') => {
+  const crypto = require('crypto');
+  return crypto.createHash('sha256').update(email + aadhaar).digest('hex');
+};
 
-// // Verify evidence hash
-// async function verifyEvidence(evidenceId, providedHash) {
-//   try {
-//     const isValid = await contract.verifyEvidence(evidenceId, providedHash);
-//     return isValid;
-//   } catch (error) {
-//     throw new Error(`Blockchain verification failed: ${error.message}`);
-//   }
-// }
-
-// // Get custody logs
-// async function getCustodyLogs(evidenceId) {
-//   try {
-//     const logs = await contract.getCustodyLogs(evidenceId);
-//     return logs;
-//   } catch (error) {
-//     throw new Error(`Blockchain log retrieval failed: ${error.message}`);
-//   }
-// }
-
-// module.exports = {
-//   addEvidence,
-//   logCustodyAction,
-//   verifyEvidence,
-//   getCustodyLogs,
-// };
+module.exports = {
+  logCustodyAction,
+  generateUserHash
+};
 

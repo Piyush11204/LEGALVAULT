@@ -4,6 +4,8 @@ require('dotenv').config();
 const express = require("express");
 const mongoose = require("mongoose");
 const authRoutes = require("./routes/authRoutes");
+const cors = require("cors");
+
 // const evidenceRoutes = require("./routes/evidenceRoutes");
 // const custodyRoutes = require("./routes/custodyRoutes");
 // const enhancementRoutes = require("./routes/enhancementRoutes");
@@ -15,7 +17,7 @@ const app = express();
 // Middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-
+app.use(cors());
 // Routes
 app.use("/api/auth", authRoutes);
 // app.use("/api/evidence", evidenceRoutes);
