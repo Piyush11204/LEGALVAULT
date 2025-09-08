@@ -23,6 +23,7 @@ import Users from './pages/Users';
 import Profile from './pages/Profile';
 import Security from './pages/Security';
 import ContactUs from './pages/ContactUs';
+import AboutUs from './pages/AboutUs';
 
 // Protected Route Component
 const ProtectedRoute = ({ children, adminOnly = false }) => {
@@ -48,7 +49,7 @@ const AuthenticatedLayout = ({ children }) => {
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
       <Header />
-      <main className="flex-1">
+      <main className="flex-1 mt-16">
         {children}
       </main>
       <Footer />
@@ -60,6 +61,7 @@ const AuthenticatedLayout = ({ children }) => {
 const PublicLayout = ({ children }) => {
   return (
     <div className="min-h-screen bg-gray-50">
+
       {children}
     </div>
   );
@@ -172,15 +174,27 @@ function App() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="/contact"
           element={
-            <PublicLayout>
-              <ContactUs />
-            </PublicLayout>
+            <ProtectedRoute>
+              <AuthenticatedLayout>
+                <ContactUs />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
           }
         />
-
+          <Route
+          path="/about"
+          element={
+            <ProtectedRoute>
+              <AuthenticatedLayout>
+                <AboutUs />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/users"
           element={

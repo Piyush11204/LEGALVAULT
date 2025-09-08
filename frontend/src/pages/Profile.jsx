@@ -1,15 +1,77 @@
 import React, { useState, useEffect } from 'react';
-import { User, Mail, Phone, Building, Calendar, Edit2, Save, X, Shield } from 'lucide-react';
+import { 
+  User, 
+  Mail, 
+  Phone, 
+  Building, 
+  Calendar, 
+  Edit2, 
+  Save, 
+  X, 
+  Shield, 
+  MapPin, 
+  Globe,
+  Award,
+  Lock,
+  Key,
+  Activity,
+  FileText,
+  Clock,
+  Settings,
+  Camera,
+  Upload,
+  Check,
+  AlertCircle,
+  Eye,
+  EyeOff,
+  Briefcase,
+  GraduationCap,
+  Star,
+  Bell
+} from 'lucide-react';
 
 const Profile = () => {
   const [user, setUser] = useState(null);
+  const [activeTab, setActiveTab] = useState('personal');
   const [isEditing, setIsEditing] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [showPasswordChange, setShowPasswordChange] = useState(false);
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
     phone: '',
     agency: '',
-    role: ''
+    role: '',
+    address: '',
+    city: '',
+    state: '',
+    pincode: '',
+    country: 'India',
+    designation: '',
+    department: '',
+    experience: '',
+    qualification: '',
+    specialization: '',
+    languages: '',
+    bio: '',
+    website: '',
+    linkedin: '',
+    emergencyContact: '',
+    emergencyPhone: ''
+  });
+  const [passwordData, setPasswordData] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: ''
+  });
+  const [notifications, setNotifications] = useState({
+    emailNotifications: true,
+    smsNotifications: false,
+    caseUpdates: true,
+    systemAlerts: true,
+    securityAlerts: true
   });
 
   useEffect(() => {
@@ -22,7 +84,30 @@ const Profile = () => {
         email: parsedUser.email || '',
         phone: parsedUser.phone || '',
         agency: parsedUser.agency || '',
-        role: parsedUser.role || ''
+        role: parsedUser.role || '',
+        address: parsedUser.address || '',
+        city: parsedUser.city || '',
+        state: parsedUser.state || '',
+        pincode: parsedUser.pincode || '',
+        country: parsedUser.country || 'India',
+        designation: parsedUser.designation || '',
+        department: parsedUser.department || '',
+        experience: parsedUser.experience || '',
+        qualification: parsedUser.qualification || '',
+        specialization: parsedUser.specialization || '',
+        languages: parsedUser.languages || '',
+        bio: parsedUser.bio || '',
+        website: parsedUser.website || '',
+        linkedin: parsedUser.linkedin || '',
+        emergencyContact: parsedUser.emergencyContact || '',
+        emergencyPhone: parsedUser.emergencyPhone || ''
+      });
+      setNotifications({
+        emailNotifications: parsedUser.emailNotifications ?? true,
+        smsNotifications: parsedUser.smsNotifications ?? false,
+        caseUpdates: parsedUser.caseUpdates ?? true,
+        systemAlerts: parsedUser.systemAlerts ?? true,
+        securityAlerts: parsedUser.securityAlerts ?? true
       });
     }
   }, []);
@@ -35,15 +120,55 @@ const Profile = () => {
     }));
   };
 
+  const handlePasswordChange = (e) => {
+    const { name, value } = e.target;
+    setPasswordData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  const handleNotificationChange = (e) => {
+    const { name, checked } = e.target;
+    setNotifications(prev => ({
+      ...prev,
+      [name]: checked
+    }));
+  };
+
   const handleSave = async () => {
-    // TODO: API call to update profile
+    setLoading(true);
     try {
-      const updatedUser = { ...user, ...formData };
+      // Simulate API call
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      const updatedUser = { ...user, ...formData, ...notifications };
       setUser(updatedUser);
       localStorage.setItem('user', JSON.stringify(updatedUser));
       setIsEditing(false);
     } catch (error) {
       console.error('Error updating profile:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePasswordUpdate = async () => {
+    if (passwordData.newPassword !== passwordData.confirmPassword) {
+      alert('New passwords do not match');
+      return;
+    }
+    setLoading(true);
+    try {
+      // Simulate API call
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      setShowPasswordChange(false);
+      alert('Password updated successfully');
+    } catch (error) {
+      console.error('Error updating password:', error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -53,7 +178,23 @@ const Profile = () => {
       email: user?.email || '',
       phone: user?.phone || '',
       agency: user?.agency || '',
-      role: user?.role || ''
+      role: user?.role || '',
+      address: user?.address || '',
+      city: user?.city || '',
+      state: user?.state || '',
+      pincode: user?.pincode || '',
+      country: user?.country || 'India',
+      designation: user?.designation || '',
+      department: user?.department || '',
+      experience: user?.experience || '',
+      qualification: user?.qualification || '',
+      specialization: user?.specialization || '',
+      languages: user?.languages || '',
+      bio: user?.bio || '',
+      website: user?.website || '',
+      linkedin: user?.linkedin || '',
+      emergencyContact: user?.emergencyContact || '',
+      emergencyPhone: user?.emergencyPhone || ''
     });
     setIsEditing(false);
   };
@@ -64,9 +205,19 @@ const Profile = () => {
       'police': 'Police Officer',
       'lawyer': 'Legal Counsel',
       'judge': 'Judge',
-      'forensic_expert': 'Forensic Expert'
+      'forensic_expert': 'Forensic Expert',
+      'user': 'User'
     };
     return roleMap[role] || role;
+  };
+
+  const getProfileCompleteness = () => {
+    const fields = [
+      formData.fullName, formData.phone, formData.agency, formData.address,
+      formData.city, formData.state, formData.designation, formData.qualification
+    ];
+    const completed = fields.filter(field => field && field.trim() !== '').length;
+    return Math.round((completed / fields.length) * 100);
   };
 
   if (!user) {
@@ -77,158 +228,690 @@ const Profile = () => {
     );
   }
 
+  const tabs = [
+    { id: 'personal', label: 'Personal Info', icon: User },
+    { id: 'professional', label: 'Professional', icon: Briefcase },
+    { id: 'security', label: 'Security', icon: Shield },
+    { id: 'notifications', label: 'Notifications', icon: Bell },
+    { id: 'activity', label: 'Activity', icon: Activity }
+  ];
+
   return (
-    <div className="max-w-4xl mx-auto py-6 sm:px-6 lg:px-8">
-      <div className="px-4 py-6 sm:px-0">
-        {/* Header */}
-        <div className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">Profile Settings</h1>
-            <p className="text-gray-600 mt-2">Manage your account information</p>
-          </div>
-          {!isEditing ? (
-            <button
-              onClick={() => setIsEditing(true)}
-              className="bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 transition-colors flex items-center space-x-2"
-            >
-              <Edit2 className="w-4 h-4" />
-              <span>Edit Profile</span>
-            </button>
-          ) : (
-            <div className="flex space-x-2">
-              <button
-                onClick={handleSave}
-                className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors flex items-center space-x-2"
-              >
-                <Save className="w-4 h-4" />
-                <span>Save</span>
-              </button>
-              <button
-                onClick={handleCancel}
-                className="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors flex items-center space-x-2"
-              >
-                <X className="w-4 h-4" />
-                <span>Cancel</span>
-              </button>
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        <div className="px-4 py-6 sm:px-0">
+          {/* Header */}
+          <div className="flex justify-between items-center mb-8">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">Profile Settings</h1>
+              <p className="text-gray-600 mt-2">Manage your account information and preferences</p>
             </div>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Profile Card */}
-          <div className="lg:col-span-1">
-            <div className="bg-white rounded-lg shadow p-6">
-              <div className="text-center">
-                <div className="w-24 h-24 bg-orange-600 rounded-full flex items-center justify-center text-white text-2xl font-bold mx-auto mb-4">
-                  {user.fullName?.split(' ').map(n => n[0]).join('').toUpperCase() || 'U'}
-                </div>
-                <h3 className="text-xl font-semibold text-gray-900">{user.fullName || user.email}</h3>
-                <p className="text-gray-600">{getRoleDisplayName(user.role)}</p>
-                <span className="inline-block mt-2 px-3 py-1 text-sm font-medium text-orange-700 bg-orange-100 rounded-full">
-                  Active
-                </span>
+            {activeTab === 'personal' && !isEditing ? (
+              <button
+                onClick={() => setIsEditing(true)}
+                className="bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 transition-colors flex items-center space-x-2"
+              >
+                <Edit2 className="w-4 h-4" />
+                <span>Edit Profile</span>
+              </button>
+            ) : activeTab === 'personal' && isEditing ? (
+              <div className="flex space-x-2">
+                <button
+                  onClick={handleSave}
+                  disabled={loading}
+                  className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors flex items-center space-x-2 disabled:opacity-50"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>{loading ? 'Saving...' : 'Save'}</span>
+                </button>
+                <button
+                  onClick={handleCancel}
+                  className="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors flex items-center space-x-2"
+                >
+                  <X className="w-4 h-4" />
+                  <span>Cancel</span>
+                </button>
               </div>
-              
-              <div className="mt-6 space-y-4">
-                <div className="flex items-center text-sm text-gray-600">
-                  <Calendar className="w-4 h-4 mr-2" />
-                  <span>Joined {new Date().getFullYear()}</span>
-                </div>
-                <div className="flex items-center text-sm text-gray-600">
-                  <Shield className="w-4 h-4 mr-2" />
-                  <span>Verified Account</span>
-                </div>
-              </div>
-            </div>
+            ) : null}
           </div>
 
-          {/* Profile Information */}
-          <div className="lg:col-span-2">
-            <div className="bg-white rounded-lg shadow p-6">
-              <h3 className="text-lg font-medium text-gray-900 mb-6">Personal Information</h3>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Full Name
-                  </label>
-                  {isEditing ? (
-                    <input
-                      type="text"
-                      name="fullName"
-                      value={formData.fullName}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500"
-                    />
-                  ) : (
-                    <div className="flex items-center">
-                      <User className="w-4 h-4 mr-2 text-gray-400" />
-                      <span className="text-gray-900">{user.fullName || 'Not provided'}</span>
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            {/* Sidebar */}
+            <div className="lg:col-span-1">
+              {/* Profile Card */}
+              <div className="bg-white rounded-lg shadow p-6 mb-6">
+                <div className="text-center">
+                  <div className="relative">
+                    <div className="w-24 h-24 bg-orange-600 rounded-full flex items-center justify-center text-white text-2xl font-bold mx-auto mb-4">
+                      {user.fullName?.split(' ').map(n => n[0]).join('').toUpperCase() || 'U'}
                     </div>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Email Address
-                  </label>
-                  <div className="flex items-center">
-                    <Mail className="w-4 h-4 mr-2 text-gray-400" />
-                    <span className="text-gray-900">{user.email}</span>
+                    <button className="absolute bottom-0 right-1/2 transform translate-x-1/2 translate-y-1/2 bg-white rounded-full p-2 shadow-lg hover:bg-gray-50">
+                      <Camera className="w-4 h-4 text-gray-600" />
+                    </button>
                   </div>
-                  <p className="text-sm text-gray-500 mt-1">Email cannot be changed</p>
+                  <h3 className="text-xl font-semibold text-gray-900">{user.fullName || user.email}</h3>
+                  <p className="text-gray-600">{getRoleDisplayName(user.role)}</p>
+                  <span className="inline-block mt-2 px-3 py-1 text-sm font-medium text-orange-700 bg-orange-100 rounded-full">
+                    Active
+                  </span>
                 </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Phone Number
-                  </label>
-                  {isEditing ? (
-                    <input
-                      type="tel"
-                      name="phone"
-                      value={formData.phone}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500"
-                    />
-                  ) : (
-                    <div className="flex items-center">
-                      <Phone className="w-4 h-4 mr-2 text-gray-400" />
-                      <span className="text-gray-900">{user.phone || 'Not provided'}</span>
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Agency/Department
-                  </label>
-                  {isEditing ? (
-                    <input
-                      type="text"
-                      name="agency"
-                      value={formData.agency}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500"
-                    />
-                  ) : (
-                    <div className="flex items-center">
-                      <Building className="w-4 h-4 mr-2 text-gray-400" />
-                      <span className="text-gray-900">{user.agency || 'Not provided'}</span>
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Role
-                  </label>
-                  <div className="flex items-center">
-                    <Shield className="w-4 h-4 mr-2 text-gray-400" />
-                    <span className="text-gray-900">{getRoleDisplayName(user.role)}</span>
+                
+                <div className="mt-6 space-y-4">
+                  <div className="flex items-center text-sm text-gray-600">
+                    <Calendar className="w-4 h-4 mr-2" />
+                    <span>Joined {new Date().getFullYear()}</span>
                   </div>
-                  <p className="text-sm text-gray-500 mt-1">Role cannot be changed</p>
+                  <div className="flex items-center text-sm text-gray-600">
+                    <Shield className="w-4 h-4 mr-2" />
+                    <span>Verified Account</span>
+                  </div>
+                  <div className="flex items-center text-sm text-gray-600">
+                    <Star className="w-4 h-4 mr-2" />
+                    <span>Profile {getProfileCompleteness()}% Complete</span>
+                  </div>
                 </div>
+
+                {/* Profile Completeness */}
+                <div className="mt-4">
+                  <div className="flex justify-between text-sm text-gray-600 mb-1">
+                    <span>Profile Completeness</span>
+                    <span>{getProfileCompleteness()}%</span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div 
+                      className="bg-orange-600 h-2 rounded-full transition-all duration-300"
+                      style={{ width: `${getProfileCompleteness()}%` }}
+                    ></div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Navigation Tabs */}
+              <div className="bg-white rounded-lg shadow">
+                <nav className="space-y-1 p-4">
+                  {tabs.map((tab) => {
+                    const Icon = tab.icon;
+                    return (
+                      <button
+                        key={tab.id}
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`w-full flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                          activeTab === tab.id
+                            ? 'bg-orange-100 text-orange-700'
+                            : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4 mr-3" />
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </nav>
+              </div>
+            </div>
+
+            {/* Main Content */}
+            <div className="lg:col-span-3">
+              <div className="bg-white rounded-lg shadow">
+                {/* Personal Information Tab */}
+                {activeTab === 'personal' && (
+                  <div className="p-6">
+                    <h3 className="text-lg font-medium text-gray-900 mb-6">Personal Information</h3>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Full Name *
+                        </label>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            name="fullName"
+                            value={formData.fullName}
+                            onChange={handleInputChange}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500"
+                            placeholder="Enter your full name"
+                          />
+                        ) : (
+                          <div className="flex items-center">
+                            <User className="w-4 h-4 mr-2 text-gray-400" />
+                            <span className="text-gray-900">{user.fullName || 'Not provided'}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Email Address
+                        </label>
+                        <div className="flex items-center">
+                          <Mail className="w-4 h-4 mr-2 text-gray-400" />
+                          <span className="text-gray-900">{user.email}</span>
+                        </div>
+                        <p className="text-sm text-gray-500 mt-1">Email cannot be changed</p>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Phone Number *
+                        </label>
+                        {isEditing ? (
+                          <input
+                            type="tel"
+                            name="phone"
+                            value={formData.phone}
+                            onChange={handleInputChange}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500"
+                            placeholder="+91 XXXXX XXXXX"
+                          />
+                        ) : (
+                          <div className="flex items-center">
+                            <Phone className="w-4 h-4 mr-2 text-gray-400" />
+                            <span className="text-gray-900">{user.phone || 'Not provided'}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Address
+                        </label>
+                        {isEditing ? (
+                          <textarea
+                            name="address"
+                            value={formData.address}
+                            onChange={handleInputChange}
+                            rows="2"
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500"
+                            placeholder="Enter your address"
+                          />
+                        ) : (
+                          <div className="flex items-start">
+                            <MapPin className="w-4 h-4 mr-2 text-gray-400 mt-0.5" />
+                            <span className="text-gray-900">{user.address || 'Not provided'}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          City
+                        </label>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            name="city"
+                            value={formData.city}
+                            onChange={handleInputChange}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500"
+                            placeholder="Enter your city"
+                          />
+                        ) : (
+                          <span className="text-gray-900">{user.city || 'Not provided'}</span>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          State
+                        </label>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            name="state"
+                            value={formData.state}
+                            onChange={handleInputChange}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500"
+                            placeholder="Enter your state"
+                          />
+                        ) : (
+                          <span className="text-gray-900">{user.state || 'Not provided'}</span>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          PIN Code
+                        </label>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            name="pincode"
+                            value={formData.pincode}
+                            onChange={handleInputChange}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500"
+                            placeholder="Enter PIN code"
+                          />
+                        ) : (
+                          <span className="text-gray-900">{user.pincode || 'Not provided'}</span>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Country
+                        </label>
+                        {isEditing ? (
+                          <select
+                            name="country"
+                            value={formData.country}
+                            onChange={handleInputChange}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500"
+                          >
+                            <option value="India">India</option>
+                            <option value="USA">USA</option>
+                            <option value="UK">UK</option>
+                            <option value="Canada">Canada</option>
+                          </select>
+                        ) : (
+                          <div className="flex items-center">
+                            <Globe className="w-4 h-4 mr-2 text-gray-400" />
+                            <span className="text-gray-900">{user.country || 'India'}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Emergency Contact */}
+                    <div className="mt-8 pt-6 border-t border-gray-200">
+                      <h4 className="text-md font-medium text-gray-900 mb-4">Emergency Contact</h4>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Contact Name
+                          </label>
+                          {isEditing ? (
+                            <input
+                              type="text"
+                              name="emergencyContact"
+                              value={formData.emergencyContact}
+                              onChange={handleInputChange}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500"
+                              placeholder="Emergency contact name"
+                            />
+                          ) : (
+                            <span className="text-gray-900">{user.emergencyContact || 'Not provided'}</span>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Contact Phone
+                          </label>
+                          {isEditing ? (
+                            <input
+                              type="tel"
+                              name="emergencyPhone"
+                              value={formData.emergencyPhone}
+                              onChange={handleInputChange}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500"
+                              placeholder="Emergency contact phone"
+                            />
+                          ) : (
+                            <span className="text-gray-900">{user.emergencyPhone || 'Not provided'}</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Professional Information Tab */}
+                {activeTab === 'professional' && (
+                  <div className="p-6">
+                    <h3 className="text-lg font-medium text-gray-900 mb-6">Professional Information</h3>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Agency/Organization
+                        </label>
+                        <div className="flex items-center">
+                          <Building className="w-4 h-4 mr-2 text-gray-400" />
+                          <span className="text-gray-900">{user.agency || 'Not provided'}</span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Role
+                        </label>
+                        <div className="flex items-center">
+                          <Shield className="w-4 h-4 mr-2 text-gray-400" />
+                          <span className="text-gray-900">{getRoleDisplayName(user.role)}</span>
+                        </div>
+                        <p className="text-sm text-gray-500 mt-1">Role cannot be changed</p>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Designation
+                        </label>
+                        <span className="text-gray-900">{user.designation || 'Not provided'}</span>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Department
+                        </label>
+                        <span className="text-gray-900">{user.department || 'Not provided'}</span>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Experience
+                        </label>
+                        <span className="text-gray-900">{user.experience || 'Not provided'}</span>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Qualification
+                        </label>
+                        <div className="flex items-center">
+                          <GraduationCap className="w-4 h-4 mr-2 text-gray-400" />
+                          <span className="text-gray-900">{user.qualification || 'Not provided'}</span>
+                        </div>
+                      </div>
+
+                      <div className="md:col-span-2">
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Specialization
+                        </label>
+                        <span className="text-gray-900">{user.specialization || 'Not provided'}</span>
+                      </div>
+
+                      <div className="md:col-span-2">
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Languages Known
+                        </label>
+                        <span className="text-gray-900">{user.languages || 'Not provided'}</span>
+                      </div>
+
+                      <div className="md:col-span-2">
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Professional Bio
+                        </label>
+                        <p className="text-gray-900">{user.bio || 'Not provided'}</p>
+                      </div>
+                    </div>
+
+                    {/* Professional Links */}
+                    <div className="mt-8 pt-6 border-t border-gray-200">
+                      <h4 className="text-md font-medium text-gray-900 mb-4">Professional Links</h4>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Website
+                          </label>
+                          <span className="text-gray-900">{user.website || 'Not provided'}</span>
+                        </div>
+
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            LinkedIn
+                          </label>
+                          <span className="text-gray-900">{user.linkedin || 'Not provided'}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Security Tab */}
+                {activeTab === 'security' && (
+                  <div className="p-6">
+                    <h3 className="text-lg font-medium text-gray-900 mb-6">Security Settings</h3>
+                    
+                    {/* Password Change */}
+                    <div className="bg-gray-50 rounded-lg p-4 mb-6">
+                      <div className="flex justify-between items-center">
+                        <div>
+                          <h4 className="text-md font-medium text-gray-900">Password</h4>
+                          <p className="text-sm text-gray-600">Last changed 30 days ago</p>
+                        </div>
+                        <button
+                          onClick={() => setShowPasswordChange(!showPasswordChange)}
+                          className="bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 transition-colors"
+                        >
+                          Change Password
+                        </button>
+                      </div>
+
+                      {showPasswordChange && (
+                        <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                              Current Password
+                            </label>
+                            <div className="relative">
+                              <input
+                                type={showCurrentPassword ? "text" : "password"}
+                                name="currentPassword"
+                                value={passwordData.currentPassword}
+                                onChange={handlePasswordChange}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                                className="absolute right-3 top-1/2 transform -translate-y-1/2"
+                              >
+                                {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                              </button>
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                              New Password
+                            </label>
+                            <div className="relative">
+                              <input
+                                type={showNewPassword ? "text" : "password"}
+                                name="newPassword"
+                                value={passwordData.newPassword}
+                                onChange={handlePasswordChange}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setShowNewPassword(!showNewPassword)}
+                                className="absolute right-3 top-1/2 transform -translate-y-1/2"
+                              >
+                                {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                              </button>
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                              Confirm Password
+                            </label>
+                            <input
+                              type="password"
+                              name="confirmPassword"
+                              value={passwordData.confirmPassword}
+                              onChange={handlePasswordChange}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500"
+                            />
+                          </div>
+
+                          <div className="md:col-span-3">
+                            <button
+                              onClick={handlePasswordUpdate}
+                              disabled={loading}
+                              className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50"
+                            >
+                              {loading ? 'Updating...' : 'Update Password'}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Two-Factor Authentication */}
+                    <div className="bg-gray-50 rounded-lg p-4 mb-6">
+                      <div className="flex justify-between items-center">
+                        <div>
+                          <h4 className="text-md font-medium text-gray-900">Two-Factor Authentication</h4>
+                          <p className="text-sm text-gray-600">Add an extra layer of security</p>
+                        </div>
+                        <button className="bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 transition-colors">
+                          Enable 2FA
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Login Sessions */}
+                    <div className="bg-gray-50 rounded-lg p-4">
+                      <h4 className="text-md font-medium text-gray-900 mb-4">Active Sessions</h4>
+                      <div className="space-y-3">
+                        <div className="flex justify-between items-center p-3 bg-white rounded border">
+                          <div>
+                            <p className="font-medium">Current Session</p>
+                            <p className="text-sm text-gray-600">Chrome on Windows • Mumbai, India</p>
+                          </div>
+                          <span className="text-green-600 text-sm">Active</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Notifications Tab */}
+                {activeTab === 'notifications' && (
+                  <div className="p-6">
+                    <h3 className="text-lg font-medium text-gray-900 mb-6">Notification Preferences</h3>
+                    
+                    <div className="space-y-6">
+                      <div className="flex justify-between items-center">
+                        <div>
+                          <h4 className="text-md font-medium text-gray-900">Email Notifications</h4>
+                          <p className="text-sm text-gray-600">Receive notifications via email</p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          name="emailNotifications"
+                          checked={notifications.emailNotifications}
+                          onChange={handleNotificationChange}
+                          className="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300 rounded"
+                        />
+                      </div>
+
+                      <div className="flex justify-between items-center">
+                        <div>
+                          <h4 className="text-md font-medium text-gray-900">SMS Notifications</h4>
+                          <p className="text-sm text-gray-600">Receive notifications via SMS</p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          name="smsNotifications"
+                          checked={notifications.smsNotifications}
+                          onChange={handleNotificationChange}
+                          className="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300 rounded"
+                        />
+                      </div>
+
+                      <div className="flex justify-between items-center">
+                        <div>
+                          <h4 className="text-md font-medium text-gray-900">Case Updates</h4>
+                          <p className="text-sm text-gray-600">Get notified about case status changes</p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          name="caseUpdates"
+                          checked={notifications.caseUpdates}
+                          onChange={handleNotificationChange}
+                          className="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300 rounded"
+                        />
+                      </div>
+
+                      <div className="flex justify-between items-center">
+                        <div>
+                          <h4 className="text-md font-medium text-gray-900">System Alerts</h4>
+                          <p className="text-sm text-gray-600">Important system announcements</p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          name="systemAlerts"
+                          checked={notifications.systemAlerts}
+                          onChange={handleNotificationChange}
+                          className="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300 rounded"
+                        />
+                      </div>
+
+                      <div className="flex justify-between items-center">
+                        <div>
+                          <h4 className="text-md font-medium text-gray-900">Security Alerts</h4>
+                          <p className="text-sm text-gray-600">Security-related notifications</p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          name="securityAlerts"
+                          checked={notifications.securityAlerts}
+                          onChange={handleNotificationChange}
+                          className="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300 rounded"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="mt-8 pt-6 border-t border-gray-200">
+                      <button
+                        onClick={handleSave}
+                        disabled={loading}
+                        className="bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 transition-colors disabled:opacity-50"
+                      >
+                        {loading ? 'Saving...' : 'Save Preferences'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Activity Tab */}
+                {activeTab === 'activity' && (
+                  <div className="p-6">
+                    <h3 className="text-lg font-medium text-gray-900 mb-6">Recent Activity</h3>
+                    
+                    <div className="space-y-4">
+                      <div className="flex items-start space-x-3 p-4 bg-gray-50 rounded-lg">
+                        <div className="flex-shrink-0">
+                          <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                            <Check className="w-4 h-4 text-green-600" />
+                          </div>
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-sm font-medium text-gray-900">Profile updated successfully</p>
+                          <p className="text-sm text-gray-600">2 hours ago</p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start space-x-3 p-4 bg-gray-50 rounded-lg">
+                        <div className="flex-shrink-0">
+                          <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                            <Shield className="w-4 h-4 text-blue-600" />
+                          </div>
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-sm font-medium text-gray-900">Login from new device</p>
+                          <p className="text-sm text-gray-600">1 day ago</p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start space-x-3 p-4 bg-gray-50 rounded-lg">
+                        <div className="flex-shrink-0">
+                          <div className="w-8 h-8 bg-orange-100 rounded-full flex items-center justify-center">
+                            <FileText className="w-4 h-4 text-orange-600" />
+                          </div>
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-sm font-medium text-gray-900">Case document uploaded</p>
+                          <p className="text-sm text-gray-600">3 days ago</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>

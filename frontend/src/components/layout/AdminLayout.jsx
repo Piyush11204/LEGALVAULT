@@ -37,6 +37,9 @@ const AdminLayout = ({ children }) => {
     localStorage.removeItem('user');
     navigate('/login');
   };
+    const handleback = () => {
+    navigate('/dashboard');
+    }
 
   return (
     <div className="h-screen flex overflow-hidden bg-gray-100">
@@ -88,7 +91,7 @@ const AdminLayout = ({ children }) => {
             <div className="ml-4 flex items-center md:ml-6">
               <span className="text-sm text-gray-700 mr-4">Administrator</span>
               <button
-                onClick={handleLogout}
+                onClick={handleback}
                 className="bg-red-600 p-1 rounded-full text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
               >
                 <LogOut className="h-5 w-5" />

@@ -8,7 +8,10 @@ import {
   Settings,
   Shield,
   Menu,
-  X
+  X,
+  Phone,
+  FileText,
+  Info
 } from 'lucide-react';
 
 const Header = () => {
@@ -46,7 +49,7 @@ const Header = () => {
 
   const getDashboardRoute = (role) => {
     const routeMap = {
-      'admin': '/admin/dashboard',
+      'admin': '/admin-dashboard',
       'police': '/police/dashboard',
       'lawyer': '/lawyer/dashboard',
       'judge': '/judge/dashboard',
@@ -64,15 +67,15 @@ const Header = () => {
   // Show loading or redirect if no user
   if (!user) {
     return (
-      <header className="bg-gradient-to-r from-orange-600 via-white to-green-600 shadow-lg border-b-4 border-orange-500">
-        <div className="bg-orange-700 text-white py-1">
-          <div className="max-w-7xl mx-auto px-4 text-sm text-center">
+      <header className="bg-gradient-to-r from-orange-600 via-white to-green-600 shadow-lg border-b-2 border-orange-500">
+        <div className="bg-orange-700 text-white py-0.5">
+          <div className="max-w-7xl mx-auto px-4 text-xs text-center">
             Government of India | Ministry of Law & Justice | Digital India Initiative
           </div>
         </div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-center h-16">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-600"></div>
+          <div className="flex items-center justify-center h-12">
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-orange-600"></div>
           </div>
         </div>
       </header>
@@ -80,109 +83,130 @@ const Header = () => {
   }
 
   return (
-    <header className="bg-gradient-to-r from-orange-600 via-white to-green-600 shadow-lg border-b-4 border-orange-500">
-      {/* Government Banner */}
-      <div className="bg-orange-700 text-white py-1">
-        <div className="max-w-7xl mx-auto px-4 text-sm text-center">
+    <header className="bg-gradient-to-r from-orange-600 fixed w-full via-white to-green-600 shadow-lg border-b-2 border-orange-500">
+      {/* Government Banner - Reduced height */}
+      <div className="bg-orange-700 text-white py-0.5">
+        <div className="max-w-7xl mx-auto px-4 text-xs text-center">
           Government of India | Ministry of Law & Justice | Digital India Initiative
         </div>
       </div>
 
-      {/* Main Header */}
+      {/* Main Header - Reduced height */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          {/* Logo and Title */}
-          <div className="flex items-center space-x-4">
-            <div className="flex items-center space-x-2">
-              <Scale className="w-8 h-8 text-orange-600" />
-              <div className="text-xl font-bold text-gray-900">LEGALVAULT</div>
-            </div>
-            <div className="hidden md:block text-sm text-gray-600">
-              Digital Evidence Management System
-            </div>
-          </div>
+        <div className="flex items-center justify-between h-12">
 
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-6">
+                  <div className="flex items-center space-x-3">
+                    <a href="/dashboard" className="flex items-center space-x-2 hover:opacity-80 transition-opacity">
+                      <Scale className="w-6 h-6 text-orange-600" />
+                      <div className="text-lg font-bold text-gray-900">LEGALVAULT</div>
+                    </a>
+                    <div className="hidden lg:block text-xs text-gray-600">
+                      Digital Evidence Management System
+                    </div>
+                  </div>
+
+                  {/* Desktop Navigation - Compact */}
+          <div className="hidden md:flex items-center space-x-4">
             {/* Dashboard Link */}
             <a 
               href={getDashboardRoute(user.role)}
-              className="text-gray-700 hover:text-orange-600 transition-colors"
+              className="text-gray-700 hover:text-orange-600 transition-colors text-sm font-medium"
             >
               Dashboard
+            </a>
+
+            {/* Cases Link - Available to all users */}
+            <a 
+              href="/cases" 
+              className="flex items-center text-gray-700 hover:text-orange-600 transition-colors text-sm font-medium"
+            >
+              <FileText className="w-3 h-3 mr-1" />
+              Cases
+            </a>
+
+            {/* About Link */}
+            <a 
+              href="/about" 
+              className="flex items-center text-gray-700 hover:text-orange-600 transition-colors text-sm font-medium"
+            >
+              <Info className="w-3 h-3 mr-1" />
+              About
+            </a>
+
+            {/* Contact Us Link */}
+            <a 
+              href="/contact" 
+              className="flex items-center text-gray-700 hover:text-orange-600 transition-colors text-sm font-medium"
+            >
+              <Phone className="w-3 h-3 mr-1" />
+              Contact
             </a>
 
             {/* Role-specific links */}
             {user.role === 'admin' && (
               <>
-                <a href="/admin/users-management" className="text-gray-700 hover:text-orange-600 transition-colors">
+                <a href="/admin/users-management" className="text-gray-700 hover:text-orange-600 transition-colors text-sm">
                   Users
                 </a>
-                <a href="/admin/contact-management" className="text-gray-700 hover:text-orange-600 transition-colors">
+                <a href="/admin/contact-management" className="text-gray-700 hover:text-orange-600 transition-colors text-sm">
                   Messages
                 </a>
               </>
             )}
 
             {(user.role === 'police' || user.role === 'admin') && (
-              <a href="/evidence" className="text-gray-700 hover:text-orange-600 transition-colors">
+              <a href="/evidence" className="text-gray-700 hover:text-orange-600 transition-colors text-sm">
                 Evidence
               </a>
             )}
 
-            {(user.role === 'lawyer' || user.role === 'judge') && (
-              <a href="/cases" className="text-gray-700 hover:text-orange-600 transition-colors">
-                Cases
-              </a>
-            )}
-
-            {/* Notifications */}
-            <button className="relative p-2 text-gray-700 hover:text-orange-600 transition-colors">
-              <Bell className="w-5 h-5" />
-              <span className="absolute top-0 right-0 h-2 w-2 bg-red-500 rounded-full"></span>
+            {/* Notifications - Compact */}
+            <button className="relative p-1 text-gray-700 hover:text-orange-600 transition-colors">
+              <Bell className="w-4 h-4" />
+              <span className="absolute top-0 right-0 h-1.5 w-1.5 bg-red-500 rounded-full"></span>
             </button>
 
-            {/* User Dropdown */}
+            {/* User Dropdown - Compact */}
             <div className="relative">
               <button
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                className="flex items-center space-x-3 p-2 rounded-lg hover:bg-gray-100 transition-colors"
+                className="flex items-center space-x-2 p-1 rounded-lg hover:bg-gray-100 transition-colors"
               >
-                <div className="w-8 h-8 bg-orange-600 rounded-full flex items-center justify-center text-white font-semibold">
+                <div className="w-6 h-6 bg-orange-600 rounded-full flex items-center justify-center text-white font-semibold text-xs">
                   {getInitials(getDisplayName(user))}
                 </div>
-                <div className="text-left">
-                  <div className="text-sm font-medium text-gray-900">
+                <div className="text-left hidden lg:block">
+                  <div className="text-xs font-medium text-gray-900">
                     {getDisplayName(user)}
                   </div>
                   <div className="text-xs text-gray-600">
                     {getRoleDisplayName(user.role)}
                   </div>
                 </div>
-                <ChevronDown className="w-4 h-4 text-gray-500" />
+                <ChevronDown className="w-3 h-3 text-gray-500" />
               </button>
 
               {/* Dropdown Menu */}
               {isDropdownOpen && (
                 <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
-                  <div className="p-4 border-b border-gray-200">
+                  <div className="p-3 border-b border-gray-200">
                     <div className="flex items-center space-x-3">
-                      <div className="w-12 h-12 bg-orange-600 rounded-full flex items-center justify-center text-white font-semibold">
+                      <div className="w-10 h-10 bg-orange-600 rounded-full flex items-center justify-center text-white font-semibold">
                         {getInitials(getDisplayName(user))}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="font-medium text-gray-900 truncate">
+                        <div className="font-medium text-gray-900 truncate text-sm">
                           {getDisplayName(user)}
                         </div>
-                        <div className="text-sm text-gray-600 truncate">{user.email}</div>
-                        <span className="inline-block mt-1 px-2 py-1 text-xs font-medium text-orange-700 bg-orange-100 rounded-full">
+                        <div className="text-xs text-gray-600 truncate">{user.email}</div>
+                        <span className="inline-block mt-1 px-2 py-0.5 text-xs font-medium text-orange-700 bg-orange-100 rounded-full">
                           {getRoleDisplayName(user.role)}
                         </span>
                       </div>
                     </div>
                   </div>
                   
-                  <div className="py-2">
+                  <div className="py-1">
                     <a 
                       href={getDashboardRoute(user.role)}
                       className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
@@ -206,7 +230,7 @@ const Header = () => {
                     </a>
                   </div>
                   
-                  <div className="border-t border-gray-200 py-2">
+                  <div className="border-t border-gray-200 py-1">
                     <button
                       onClick={handleLogout}
                       className="flex items-center w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50"
@@ -224,9 +248,9 @@ const Header = () => {
           <div className="md:hidden">
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-2 text-gray-700 hover:text-orange-600"
+              className="p-1 text-gray-700 hover:text-orange-600"
             >
-              {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
@@ -235,17 +259,17 @@ const Header = () => {
         {isMobileMenuOpen && (
           <div className="md:hidden bg-white border-t border-gray-200">
             <div className="px-4 py-2 space-y-1">
-              {/* Mobile User Info */}
-              <div className="flex items-center space-x-3 px-3 py-4 border-b border-gray-200">
-                <div className="w-10 h-10 bg-orange-600 rounded-full flex items-center justify-center text-white font-semibold">
+              {/* Mobile User Info - Compact */}
+              <div className="flex items-center space-x-3 px-3 py-3 border-b border-gray-200">
+                <div className="w-8 h-8 bg-orange-600 rounded-full flex items-center justify-center text-white font-semibold text-sm">
                   {getInitials(getDisplayName(user))}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="font-medium text-gray-900 truncate">
+                  <div className="font-medium text-gray-900 truncate text-sm">
                     {getDisplayName(user)}
                   </div>
-                  <div className="text-sm text-gray-600 truncate">{user.email}</div>
-                  <span className="inline-block mt-1 px-2 py-1 text-xs font-medium text-orange-700 bg-orange-100 rounded-full">
+                  <div className="text-xs text-gray-600 truncate">{user.email}</div>
+                  <span className="inline-block mt-1 px-2 py-0.5 text-xs font-medium text-orange-700 bg-orange-100 rounded-full">
                     {getRoleDisplayName(user.role)}
                   </span>
                 </div>
@@ -254,33 +278,67 @@ const Header = () => {
               {/* Mobile Navigation Links */}
               <a 
                 href={getDashboardRoute(user.role)} 
-                className="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md"
+                className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm"
               >
+                <Shield className="w-4 h-4 mr-2" />
                 Dashboard
+              </a>
+              
+              <a 
+                href="/cases"
+                className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm"
+              >
+                <FileText className="w-4 h-4 mr-2" />
+                Cases
+              </a>
+              
+              <a 
+                href="/about"
+                className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm"
+              >
+                <Info className="w-4 h-4 mr-2" />
+                About
+              </a>
+              
+              <a 
+                href="/contact"
+                className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm"
+              >
+                <Phone className="w-4 h-4 mr-2" />
+                Contact Us
               </a>
               
               {user.role === 'admin' && (
                 <>
-                  <a href="/admin/users-management" className="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md">
+                  <a href="/admin/users-management" className="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm">
                     Users Management
                   </a>
-                  <a href="/admin/contact-management" className="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md">
+                  <a href="/admin/contact-management" className="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm">
                     Contact Messages
                   </a>
                 </>
               )}
 
-              <a href="/profile" className="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md">
+              {(user.role === 'police' || user.role === 'admin') && (
+                <a href="/evidence" className="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm">
+                  Evidence
+                </a>
+              )}
+
+              <a href="/profile" className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm">
+                <User className="w-4 h-4 mr-2" />
                 Profile
               </a>
-              <a href="/security" className="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md">
+              <a href="/security" className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm">
+                <Settings className="w-4 h-4 mr-2" />
                 Security
               </a>
               
               <button
                 onClick={handleLogout}
-                className="block w-full text-left px-3 py-2 text-red-600 hover:bg-red-50 rounded-md"
+                className="flex items-center w-full text-left px-3 py-2 text-red-600 hover:bg-red-50 rounded-md text-sm"
               >
+                <LogOut className="w-4 h-4 mr-2" />
                 Sign Out
               </button>
             </div>
