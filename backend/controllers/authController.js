@@ -4,8 +4,8 @@ const logger = require('../utils/logger');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
 
-// Add activity logging helper function
-const logUserActivity = async (userId, action, details = '', req = null) => {
+// Enhanced activity logging helper function
+const logUserActivity = async (userId, action, details = '', req = null, category = 'system', severity = 'low', metadata = {}) => {
   try {
     const user = await User.findById(userId);
     if (!user) return;
@@ -14,25 +14,62 @@ const logUserActivity = async (userId, action, details = '', req = null) => {
       user.activityLog = [];
     }
 
-    const clientIP = req ? (req.ip || req.connection.remoteAddress || req.socket.remoteAddress) : 'Unknown';
+    // Enhanced IP detection
+    const clientIP = req ? (
+      req.headers['x-forwarded-for'] || 
+      req.headers['x-real-ip'] || 
+      req.connection.remoteAddress || 
+      req.socket.remoteAddress ||
+      (req.connection.socket ? req.connection.socket.remoteAddress : null) ||
+      req.ip ||
+      '127.0.0.1'
+    ).split(',')[0].trim() : 'System';
+
     const userAgent = req ? (req.get('User-Agent') || 'Unknown') : 'System';
 
-    user.activityLog.unshift({
+    // Create enhanced activity entry
+    const activityEntry = {
       action,
       timestamp: new Date(),
       ipAddress: clientIP,
       userAgent,
-      details
-    });
+      details,
+      category,
+      severity,
+      metadata: {
+        ...metadata,
+        sessionId: req?.sessionID,
+        referer: req?.get('Referer'),
+        acceptLanguage: req?.get('Accept-Language')
+      }
+    };
 
-    // Keep only last 100 activity entries
-    if (user.activityLog.length > 100) {
-      user.activityLog = user.activityLog.slice(0, 100);
+    user.activityLog.unshift(activityEntry);
+
+    // Keep only last 200 activity entries per user
+    if (user.activityLog.length > 200) {
+      user.activityLog = user.activityLog.slice(0, 200);
     }
 
     await user.save();
+    
+    // Enhanced logging with more context
+    logger.info('User activity logged', {
+      userId,
+      action,
+      category,
+      severity,
+      ipAddress: clientIP,
+      timestamp: activityEntry.timestamp
+    });
+
   } catch (error) {
-    logger.error('Failed to log user activity', { error: error.message, userId, action });
+    logger.error('Failed to log user activity', { 
+      error: error.message, 
+      userId, 
+      action,
+      stack: error.stack 
+    });
   }
 };
 
@@ -53,7 +90,7 @@ const registerUser = async (req, res) => {
       return res.status(400).json({ message: 'User already exists' });
     }
 
-    // Create new user
+    // Create new user with proper initialization
     user = new User({
       email,
       password,
@@ -62,8 +99,17 @@ const registerUser = async (req, res) => {
       agency,
       fullName,
       kycStatus: 'verified', // Auto-verify for development
+      loginCount: 0,
+      ipAddresses: [],
+      activityLog: []
     });
     await user.save();
+
+    // Log registration activity
+    await logUserActivity(user._id, 'register', 'User account created successfully', req, 'authentication', 'low', {
+      initialRole: role,
+      agency
+    });
 
     // Log user creation
     console.log('User registered successfully:', { userId: user._id, email, role });
@@ -93,6 +139,7 @@ const loginUser = async (req, res) => {
     // Find user by email
     const user = await User.findOne({ email: email.toLowerCase() });
     if (!user) {
+      // Log failed login attempt
       logger.error('Login failed - user not found', { email });
       return res.status(400).json({ message: 'Invalid credentials' });
     }
@@ -100,6 +147,7 @@ const loginUser = async (req, res) => {
     // Check if user is banned
     if (user.banned) {
       logger.warn('Banned user attempted login', { userId: user._id, email });
+      await logUserActivity(user._id, 'login', 'Banned user attempted login', req, 'security', 'high');
       return res.status(403).json({ message: 'Account is banned. Please contact administrator.' });
     }
 
@@ -107,43 +155,56 @@ const loginUser = async (req, res) => {
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
       logger.error('Login failed - invalid password', { email });
+      await logUserActivity(user._id, 'login', 'Failed login attempt - invalid password', req, 'security', 'medium');
       return res.status(400).json({ message: 'Invalid credentials' });
     }
 
+    // Enhanced IP detection
+    const clientIP = req.headers['x-forwarded-for'] || 
+                    req.headers['x-real-ip'] || 
+                    req.connection.remoteAddress || 
+                    req.socket.remoteAddress ||
+                    (req.connection.socket ? req.connection.socket.remoteAddress : null) ||
+                    req.ip ||
+                    '127.0.0.1';
+
+    const cleanIP = clientIP.split(',')[0].trim();
+
+    // Determine if this is a new IP
+    const isNewIP = !user.ipAddresses || !user.ipAddresses.includes(cleanIP);
+
     // Update login tracking
-    const clientIP = req.ip || req.connection.remoteAddress || req.socket.remoteAddress;
     user.lastLoginAt = new Date();
     user.loginCount = (user.loginCount || 0) + 1;
     
-    // Track IP addresses (keep last 10)
+    // Track IP addresses (keep last 15 unique)
     if (!user.ipAddresses) {
       user.ipAddresses = [];
     }
-    if (!user.ipAddresses.includes(clientIP)) {
-      user.ipAddresses.unshift(clientIP);
-      if (user.ipAddresses.length > 10) {
-        user.ipAddresses = user.ipAddresses.slice(0, 10);
-      }
-    }
-
-    // Add to activity log
-    if (!user.activityLog) {
-      user.activityLog = [];
-    }
-    user.activityLog.unshift({
-      action: 'login',
-      timestamp: new Date(),
-      ipAddress: clientIP,
-      userAgent: req.get('User-Agent') || 'Unknown',
-      details: 'User logged in successfully'
-    });
     
-    // Keep only last 100 activity entries
-    if (user.activityLog.length > 100) {
-      user.activityLog = user.activityLog.slice(0, 100);
+    if (!user.ipAddresses.includes(cleanIP)) {
+      user.ipAddresses.unshift(cleanIP);
+      if (user.ipAddresses.length > 15) {
+        user.ipAddresses = user.ipAddresses.slice(0, 15);
+      }
+    } else {
+      // Move existing IP to front (most recent)
+      user.ipAddresses = user.ipAddresses.filter(ip => ip !== cleanIP);
+      user.ipAddresses.unshift(cleanIP);
     }
 
+    // Save user first
     await user.save();
+
+    // Enhanced login activity logging
+    const loginDetails = `Successful login from ${cleanIP}${isNewIP ? ' (New IP)' : ''}`;
+    const loginSeverity = isNewIP ? 'medium' : 'low';
+    
+    await logUserActivity(user._id, 'login', loginDetails, req, 'authentication', loginSeverity, {
+      loginCount: user.loginCount,
+      isNewIP,
+      userAgent: req.get('User-Agent')
+    });
 
     // Generate JWT token
     const token = jwt.sign(
@@ -159,8 +220,9 @@ const loginUser = async (req, res) => {
     logger.info('User logged in successfully', { 
       userId: user._id, 
       email: user.email,
-      ipAddress: clientIP,
-      loginCount: user.loginCount
+      ipAddress: cleanIP,
+      loginCount: user.loginCount,
+      isNewIP
     });
 
     // Return user data without password
@@ -170,7 +232,9 @@ const loginUser = async (req, res) => {
       fullName: user.fullName,
       role: user.role,
       kycStatus: user.kycStatus,
-      agency: user.agency
+      agency: user.agency,
+      loginCount: user.loginCount,
+      lastLoginAt: user.lastLoginAt
     };
 
     res.json({
@@ -180,7 +244,8 @@ const loginUser = async (req, res) => {
     });
 
   } catch (error) {
-    logger.error('User login failed', { error: error.message });
+    console.error('Login error:', error);
+    logger.error('User login failed', { error: error.message, stack: error.stack });
     res.status(500).json({ message: 'Server error during login' });
   }
 };
@@ -621,6 +686,237 @@ const getUserById = async (req, res) => {
   }
 };
 
+// Export activity log to CSV (admin only)
+const exportActivityLog = async (req, res) => {
+  try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Admin access required' });
+    }
+
+    const { userId } = req.params;
+    
+    // Find user with activity log
+    const user = await User.findById(userId).select('activityLog email fullName');
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    // Check if user has activity log
+    if (!user.activityLog || user.activityLog.length === 0) {
+      return res.status(200).json({ message: 'No activity data available for export' });
+    }
+
+    // Convert to CSV format with enhanced data and proper escaping
+    const csvData = user.activityLog.map(activity => ({
+      timestamp: new Date(activity.timestamp).toISOString(),
+      action: activity.action || 'unknown',
+      category: activity.category || 'system',
+      severity: activity.severity || 'low',
+      details: (activity.details || '').replace(/"/g, '""'), // Escape quotes for CSV
+      ipAddress: activity.ipAddress || 'unknown',
+      userAgent: (activity.userAgent || 'unknown').replace(/"/g, '""'), // Escape quotes
+      sessionId: activity.metadata?.sessionId || '',
+      referer: activity.metadata?.referer || '',
+      acceptLanguage: activity.metadata?.acceptLanguage || ''
+    }));
+
+    // Generate filename with timestamp
+    const timestamp = new Date().toISOString().split('T')[0];
+    const filename = `${user.email.replace(/[@.]/g, '_')}_activity_log_${timestamp}.csv`;
+
+    // Set response headers for CSV download
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    
+    // Enhanced CSV generation with proper headers
+    const csvHeaders = [
+      'Timestamp',
+      'Action', 
+      'Category',
+      'Severity',
+      'Details',
+      'IP Address',
+      'User Agent',
+      'Session ID',
+      'Referer',
+      'Accept Language'
+    ];
+    
+    const csvContent = [
+      csvHeaders.join(','),
+      ...csvData.map(row => 
+        `"${row.timestamp}","${row.action}","${row.category}","${row.severity}","${row.details}","${row.ipAddress}","${row.userAgent}","${row.sessionId}","${row.referer}","${row.acceptLanguage}"`
+      )
+    ].join('\n');
+
+    // Add BOM for UTF-8 encoding (helps with Excel compatibility)
+    const BOM = '\uFEFF';
+    res.send(BOM + csvContent);
+    
+    // Log the export activity for both admin and target user
+    try {
+      await logUserActivity(
+        req.user.userId, 
+        'export_activity_log', 
+        `Exported activity log for user: ${user.email} (${csvData.length} entries)`, 
+        req, 
+        'admin', 
+        'low',
+        {
+          targetUserId: userId,
+          targetUserEmail: user.email,
+          exportedEntries: csvData.length,
+          exportFormat: 'CSV'
+        }
+      );
+
+      await logUserActivity(
+        userId,
+        'activity_log_exported',
+        `Activity log exported by admin (${csvData.length} entries)`,
+        req,
+        'admin',
+        'low',
+        {
+          exportedBy: req.user.userId,
+          exportedEntries: csvData.length,
+          exportFormat: 'CSV'
+        }
+      );
+    } catch (logError) {
+      console.error('Failed to log export activity:', logError);
+      // Don't fail the export if logging fails
+    }
+
+    console.log(`Activity log exported for user ${user.email} by admin ${req.user.userId}`);
+
+  } catch (error) {
+    console.error('Export activity error:', error);
+    
+    // Log the error
+    try {
+      await logUserActivity(
+        req.user.userId,
+        'export_activity_log_failed',
+        `Failed to export activity log: ${error.message}`,
+        req,
+        'admin',
+        'medium',
+        {
+          targetUserId: req.params.userId,
+          errorMessage: error.message
+        }
+      );
+    } catch (logError) {
+      console.error('Failed to log export error:', logError);
+    }
+
+    res.status(500).json({ 
+      message: 'Failed to export activity log', 
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error'
+    });
+  }
+};
+
+// Get activity statistics (admin only)
+const getActivityStats = async (req, res) => {
+  try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Admin access required' });
+    }
+
+    const { userId } = req.params;
+    
+    const user = await User.findById(userId).select('activityLog email fullName loginCount ipAddresses lastLoginAt');
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const activities = user.activityLog || [];
+    const now = new Date();
+    
+    // Calculate statistics
+    const stats = {
+      totalActivities: activities.length,
+      loginCount: user.loginCount || 0,
+      uniqueIPs: user.ipAddresses?.length || 0,
+      lastLoginAt: user.lastLoginAt,
+      lastActivity: activities.length > 0 ? activities[0].timestamp : null,
+      
+      // Time-based activity counts
+      last24Hours: activities.filter(a => (now - new Date(a.timestamp)) / (1000 * 60 * 60) <= 24).length,
+      last7Days: activities.filter(a => (now - new Date(a.timestamp)) / (1000 * 60 * 60 * 24) <= 7).length,
+      last30Days: activities.filter(a => (now - new Date(a.timestamp)) / (1000 * 60 * 60 * 24) <= 30).length,
+      
+      // Category breakdown
+      byCategory: activities.reduce((acc, activity) => {
+        const category = activity.category || 'unknown';
+        acc[category] = (acc[category] || 0) + 1;
+        return acc;
+      }, {}),
+      
+      // Severity breakdown
+      bySeverity: activities.reduce((acc, activity) => {
+        const severity = activity.severity || 'low';
+        acc[severity] = (acc[severity] || 0) + 1;
+        return acc;
+      }, {}),
+      
+      // Action breakdown (top 10)
+      byAction: Object.entries(
+        activities.reduce((acc, activity) => {
+          const action = activity.action || 'unknown';
+          acc[action] = (acc[action] || 0) + 1;
+          return acc;
+        }, {})
+      ).sort(([,a], [,b]) => b - a).slice(0, 10).reduce((acc, [action, count]) => {
+        acc[action] = count;
+        return acc;
+      }, {}),
+
+      // Recent activity summary (last 10 activities)
+      recentActivities: activities.slice(0, 10).map(activity => ({
+        action: activity.action,
+        timestamp: activity.timestamp,
+        category: activity.category,
+        severity: activity.severity,
+        ipAddress: activity.ipAddress
+      }))
+    };
+
+    // Log statistics access
+    await logUserActivity(
+      req.user.userId,
+      'view_activity_stats',
+      `Viewed activity statistics for user: ${user.email}`,
+      req,
+      'admin',
+      'low',
+      {
+        targetUserId: userId,
+        targetUserEmail: user.email,
+        totalActivities: stats.totalActivities
+      }
+    );
+
+    res.json({
+      user: {
+        _id: user._id,
+        email: user.email,
+        fullName: user.fullName
+      },
+      statistics: stats
+    });
+
+  } catch (error) {
+    console.error('Get activity stats error:', error);
+    res.status(500).json({ 
+      message: 'Failed to get activity statistics',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error'
+    });
+  }
+};
+
 // Export all functions
 module.exports = {
   registerUser,
@@ -636,6 +932,8 @@ module.exports = {
   banUser,
   addAdminNote,
   getUserById,
+  exportActivityLog,
+  getActivityStats,
   logUserActivity
 };
 

@@ -24,8 +24,12 @@ import {
   EyeOff,
   Trash2,
   Save,
-  X
+  X,
+  RefreshCw
 } from 'lucide-react';
+
+// Import the separate UserActivity component
+import UserActivity from './UserActivity';
 
 const UserDetails = () => {
   const { userId } = useParams();
@@ -49,6 +53,7 @@ const UserDetails = () => {
   const fetchUserDetails = async () => {
     try {
       setLoading(true);
+      setError('');
       const token = localStorage.getItem('token');
       const response = await fetch(`http://localhost:5000/api/auth/users/${userId}`, {
         headers: {
@@ -99,7 +104,11 @@ const UserDetails = () => {
         setShowBanModal(false);
         setBanReason('');
         setError('');
-        alert(`User ${!user.banned ? 'banned' : 'unbanned'} successfully!`);
+        // Show success message
+        const action = !user.banned ? 'banned' : 'unbanned';
+        alert(`User ${action} successfully!`);
+        // Refresh user details to get updated activity log
+        setTimeout(fetchUserDetails, 1000);
       } else {
         const errorData = await response.json();
         setError(errorData.message || 'Failed to update ban status');
@@ -139,6 +148,8 @@ const UserDetails = () => {
         setNewNote('');
         setError('');
         alert('Admin note added successfully!');
+        // Refresh user details to get updated activity log
+        setTimeout(fetchUserDetails, 1000);
       } else {
         const errorData = await response.json();
         setError(errorData.message || 'Failed to add admin note');
@@ -149,6 +160,39 @@ const UserDetails = () => {
     } finally {
       setUpdating(false);
     }
+  };
+
+  const handleExportActivity = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`http://localhost:5000/api/auth/users/${userId}/activity/export`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = url;
+        a.download = `${user?.email}_activity_log_${new Date().toISOString().split('T')[0]}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+      } else {
+        setError('Failed to export activity log');
+      }
+    } catch (error) {
+      console.error('Error exporting activity:', error);
+      setError('Network error while exporting activity log');
+    }
+  };
+
+  const handleRefreshUserData = () => {
+    fetchUserDetails();
   };
 
   const getRoleDisplayName = (role) => {
@@ -192,57 +236,33 @@ const UserDetails = () => {
     );
   };
 
-  const getActivityIcon = (action) => {
-    const icons = {
-      'login': Activity,
-      'logout': Activity,
-      'role_updated': Shield,
-      'account_banned': Ban,
-      'account_unbanned': Unlock,
-      'admin_note_added': FileText,
-      'profile_updated': Edit,
-      'password_changed': Shield,
-      'kyc_updated': CheckCircle,
-      'evidence_uploaded': Plus,
-      'case_created': Plus,
-      'case_updated': Edit,
-      'default': Activity
-    };
-    return icons[action] || icons.default;
-  };
-
-  const getActivityColor = (action) => {
-    const colors = {
-      'login': 'bg-green-100 text-green-600',
-      'logout': 'bg-gray-100 text-gray-600',
-      'role_updated': 'bg-blue-100 text-blue-600',
-      'account_banned': 'bg-red-100 text-red-600',
-      'account_unbanned': 'bg-green-100 text-green-600',
-      'admin_note_added': 'bg-yellow-100 text-yellow-600',
-      'profile_updated': 'bg-indigo-100 text-indigo-600',
-      'password_changed': 'bg-purple-100 text-purple-600',
-      'kyc_updated': 'bg-emerald-100 text-emerald-600',
-      'default': 'bg-gray-100 text-gray-600'
-    };
-    return colors[action] || colors.default;
-  };
-
+  // Format action name for better readability
   const formatActionName = (action) => {
-    const names = {
+    const actionNames = {
       'login': 'User Login',
       'logout': 'User Logout',
-      'role_updated': 'Role Updated',
+      'register': 'Account Registration',
+      'role_updated': 'Role Changed',
       'account_banned': 'Account Banned',
-      'account_unbanned': 'Account Unbanned',
+      'account_unbanned': 'Account Restored',
       'admin_note_added': 'Admin Note Added',
-      'profile_updated': 'Profile Updated',
-      'password_changed': 'Password Changed',
-      'kyc_updated': 'KYC Status Updated',
+      'profile_updated': 'Profile Modified',
+      'password_changed': 'Password Updated',
+      'kyc_updated': 'KYC Status Changed',
       'evidence_uploaded': 'Evidence Uploaded',
       'case_created': 'Case Created',
-      'case_updated': 'Case Updated'
+      'case_updated': 'Case Modified',
+      'case_deleted': 'Case Deleted',
+      'evidence_deleted': 'Evidence Removed',
+      'view_user_details': 'User Profile Viewed',
+      'update_user_role': 'User Role Updated',
+      'update_user_status': 'User Status Updated',
+      'ban_user': 'User Ban Action',
+      'add_admin_note': 'Admin Note Created',
+      'export_activity_log': 'Activity Log Exported'
     };
-    return names[action] || action.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
+    
+    return actionNames[action] || action.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
   };
 
   if (loading) {
@@ -265,13 +285,21 @@ const UserDetails = () => {
           <div className="flex items-center justify-center h-64">
             <div className="text-center">
               <AlertCircle className="w-12 h-12 text-red-600 mx-auto mb-4" />
-              <p className="text-red-600">{error}</p>
-              <button 
-                onClick={() => navigate('/admin/users-management')}
-                className="mt-4 bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700"
-              >
-                Back to Users
-              </button>
+              <p className="text-red-600 mb-4">{error}</p>
+              <div className="space-x-3">
+                <button 
+                  onClick={fetchUserDetails}
+                  className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
+                >
+                  Try Again
+                </button>
+                <button 
+                  onClick={() => navigate('/admin/users-management')}
+                  className="bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700"
+                >
+                  Back to Users
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -283,7 +311,7 @@ const UserDetails = () => {
     { id: 'overview', label: 'Overview', icon: User },
     { id: 'history', label: 'History', icon: Clock },
     { id: 'notes', label: 'Admin Notes', icon: FileText },
-    { id: 'activity', label: 'Activity', icon: Activity }
+    { id: 'activity', label: 'Activity Log', icon: Activity }
   ];
 
   return (
@@ -294,7 +322,7 @@ const UserDetails = () => {
           <div className="flex items-center">
             <button
               onClick={() => navigate('/admin/users-management')}
-              className="mr-4 p-2 text-gray-600 hover:text-gray-800"
+              className="mr-4 p-2 text-gray-600 hover:text-gray-800 transition-colors"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
@@ -305,8 +333,15 @@ const UserDetails = () => {
           </div>
           <div className="flex space-x-3">
             <button
-              onClick={() => setShowNoteModal(true)}
+              onClick={handleRefreshUserData}
               className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center space-x-2"
+            >
+              <RefreshCw className="w-4 h-4" />
+              <span>Refresh</span>
+            </button>
+            <button
+              onClick={() => setShowNoteModal(true)}
+              className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors flex items-center space-x-2"
             >
               <Plus className="w-4 h-4" />
               <span>Add Note</span>
@@ -325,10 +360,17 @@ const UserDetails = () => {
           </div>
         </div>
 
+        {/* Error Display */}
         {error && (
           <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-md flex items-center">
             <AlertCircle className="w-5 h-5 text-red-500 mr-2" />
             <p className="text-red-600">{error}</p>
+            <button
+              onClick={() => setError('')}
+              className="ml-auto text-red-500 hover:text-red-700"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
         )}
 
@@ -360,7 +402,7 @@ const UserDetails = () => {
                 <div className="flex items-center justify-between">
                   <span className="text-gray-600">Last Login:</span>
                   <span className="text-xs">
-                    {user?.lastLoginAt ? new Date(user.lastLoginAt).toLocaleDateString() : 'Never'}
+                    {user?.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString() : 'Never'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
@@ -370,6 +412,10 @@ const UserDetails = () => {
                 <div className="flex items-center justify-between">
                   <span className="text-gray-600">Unique IPs:</span>
                   <span>{user?.ipAddresses?.length || 0}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-600">Total Activities:</span>
+                  <span>{user?.activityLog?.length || 0}</span>
                 </div>
               </div>
             </div>
@@ -391,6 +437,11 @@ const UserDetails = () => {
                     >
                       <Icon className="w-4 h-4 mr-3" />
                       {tab.label}
+                      {tab.id === 'activity' && user?.activityLog?.length > 0 && (
+                        <span className="ml-auto bg-orange-100 text-orange-700 text-xs px-2 py-0.5 rounded-full">
+                          {user.activityLog.length}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -634,7 +685,7 @@ const UserDetails = () => {
                         <div key={index} className="bg-gray-50 rounded-lg p-4">
                           <div className="flex justify-between items-start mb-2">
                             <p className="text-sm text-gray-600">
-                              Added by: {note.addedBy?.fullName || note.addedBy?.email || 'Unknown'}
+                              Added by: {note.addedBy?.fullName || note.addedBy?.email || 'Unknown Admin'}
                             </p>
                             <span className="text-xs text-gray-500">
                               {new Date(note.addedAt).toLocaleString()}
@@ -653,126 +704,13 @@ const UserDetails = () => {
                 </div>
               )}
 
-              {/* Activity Tab */}
+              {/* Activity Tab - Using Separate Component */}
               {activeTab === 'activity' && (
-                <div className="p-6">
-                  <h3 className="text-lg font-medium text-gray-900 mb-6">User Activity Log</h3>
-                  
-                  {/* Activity Statistics */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                    <div className="bg-green-50 rounded-lg p-4">
-                      <div className="flex items-center">
-                        <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center mr-3">
-                          <Activity className="w-4 h-4 text-green-600" />
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium text-gray-900">Total Logins</p>
-                          <p className="text-2xl font-bold text-green-600">{user?.loginCount || 0}</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="bg-blue-50 rounded-lg p-4">
-                      <div className="flex items-center">
-                        <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center mr-3">
-                          <Clock className="w-4 h-4 text-blue-600" />
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium text-gray-900">Last Login</p>
-                          <p className="text-sm font-semibold text-blue-600">
-                            {user?.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString() : 'Never'}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="bg-purple-50 rounded-lg p-4">
-                      <div className="flex items-center">
-                        <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center mr-3">
-                          <Globe className="w-4 h-4 text-purple-600" />
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium text-gray-900">Unique IPs</p>
-                          <p className="text-2xl font-bold text-purple-600">{user?.ipAddresses?.length || 0}</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Recent Activity */}
-                  <div className="space-y-4">
-                    <h4 className="text-md font-medium text-gray-900">Recent Activity</h4>
-                    
-                    {user?.activityLog && user.activityLog.length > 0 ? (
-                      <div className="space-y-3 max-h-96 overflow-y-auto">
-                        {user.activityLog.map((activity, index) => {
-                          const Icon = getActivityIcon(activity.action);
-                          return (
-                            <div key={index} className="bg-gray-50 rounded-lg p-4 hover:bg-gray-100 transition-colors">
-                              <div className="flex items-start space-x-3">
-                                <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${getActivityColor(activity.action)}`}>
-                                  <Icon className="w-4 h-4" />
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <div className="flex justify-between items-start">
-                                    <div>
-                                      <p className="text-sm font-medium text-gray-900">
-                                        {formatActionName(activity.action)}
-                                      </p>
-                                      {activity.details && (
-                                        <p className="text-sm text-gray-600 mt-1">{activity.details}</p>
-                                      )}
-                                      <div className="flex items-center space-x-4 mt-2">
-                                        <span className="text-xs text-gray-500">
-                                          <MapPin className="w-3 h-3 inline mr-1" />
-                                          IP: {activity.ipAddress || 'Unknown'}
-                                        </span>
-                                        {activity.userAgent && activity.userAgent !== 'Unknown' && (
-                                          <span className="text-xs text-gray-500 truncate" title={activity.userAgent}>
-                                            <Globe className="w-3 h-3 inline mr-1" />
-                                            {activity.userAgent.length > 30 ? activity.userAgent.substring(0, 30) + '...' : activity.userAgent}
-                                          </span>
-                                        )}
-                                      </div>
-                                    </div>
-                                    <span className="text-xs text-gray-500 flex-shrink-0">
-                                      {new Date(activity.timestamp).toLocaleString()}
-                                    </span>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div className="text-center py-8">
-                        <Activity className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                        <p className="text-gray-500">No activity recorded</p>
-                      </div>
-                    )}
-
-                    {/* IP Address History */}
-                    {user?.ipAddresses && user.ipAddresses.length > 0 && (
-                      <div className="mt-6 pt-6 border-t border-gray-200">
-                        <h4 className="text-md font-medium text-gray-900 mb-4">IP Address History</h4>
-                        <div className="bg-gray-50 rounded-lg p-4">
-                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-                            {user.ipAddresses.map((ip, index) => (
-                              <div key={index} className="flex items-center text-sm text-gray-700 bg-white rounded px-3 py-2">
-                                <MapPin className="w-3 h-3 mr-2 text-gray-400" />
-                                <span className="font-mono">{ip}</span>
-                                {index === 0 && (
-                                  <span className="ml-2 px-2 py-0.5 bg-green-100 text-green-600 text-xs rounded-full">Current</span>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
+                <UserActivity 
+                  user={user}
+                  onExportActivity={handleExportActivity}
+                  onRefresh={handleRefreshUserData}
+                />
               )}
             </div>
           </div>

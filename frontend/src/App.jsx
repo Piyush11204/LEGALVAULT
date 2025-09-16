@@ -10,8 +10,8 @@ import Login from './pages/Auth/Login';
 import Register from './pages/Auth/Register';
 import Dashboard from './pages/Dashboard';
 import AdminDashboard from './pages/Admin/AdminDashboard';
-import UsersManagement from './pages/Admin/UsersManagement';
-import UserDetails from './pages/Admin/UserDetails'; // Add this import
+import UsersManagement from './pages/Admin/UserManagement/UsersManagement';
+import UserDetails from './pages/Admin/UserManagement/Userdetails'; // Add this import
 import ContactManagement from './pages/Admin/ContactManagement';
 import BlogManagement from './pages/Admin/BlogManagement';
 import PoliceDashboard from './pages/PoliceDashboard';
