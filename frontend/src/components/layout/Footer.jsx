@@ -143,19 +143,19 @@ const Footer = () => {
               <h5 className="font-semibold text-gray-900 mb-3">Ministry Links</h5>
               <ul className="space-y-2 text-sm">
                 <li>
-                  <a href="#" className="text-gray-600 hover:text-orange-600 transition-colors duration-200 flex items-center">
+                  <a href="https://lawmin.gov.in/" className="text-gray-600 hover:text-orange-600 transition-colors duration-200 flex items-center">
                     <span>Ministry of Law & Justice</span>
                     <ExternalLink className="w-3 h-3 ml-1" />
                   </a>
                 </li>
                 <li>
-                  <a href="#" className="text-gray-600 hover:text-orange-600 transition-colors duration-200 flex items-center">
+                  <a href="https://xn--i1b5bzbybhfo5c8b4bxh.xn--11b7cb3a6a.xn--h2brj9c/en#" className="text-gray-600 hover:text-orange-600 transition-colors duration-200 flex items-center">
                     <span>Ministry of Home Affairs</span>
                     <ExternalLink className="w-3 h-3 ml-1" />
                   </a>
                 </li>
                 <li>
-                  <a href="#" className="text-gray-600 hover:text-orange-600 transition-colors duration-200 flex items-center">
+                  <a href="https://www.digitalindia.gov.in/" className="text-gray-600 hover:text-orange-600 transition-colors duration-200 flex items-center">
                     <span>Digital India</span>
                     <ExternalLink className="w-3 h-3 ml-1" />
                   </a>

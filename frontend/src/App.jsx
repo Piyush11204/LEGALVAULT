@@ -15,7 +15,7 @@ import UserDetails from './pages/Admin/UserManagement/Userdetails'; // Add this 
 import ContactManagement from './pages/Admin/ContactManagement';
 import BlogManagement from './pages/Admin/BlogManagement';
 import PoliceDashboard from './pages/PoliceDashboard';
-import LawyerDashboard from './pages/LawyerDashboard';
+import LawyerDashboard from './pages/Lawyer/LawyerDashboard';
 import JudgeDashboard from './pages/JudgeDashboard';
 import ForensicDashboard from './pages/ForensicDashboard';
 import Evidence from './pages/Evidence';
@@ -25,6 +25,10 @@ import Profile from './pages/Profile';
 import Security from './pages/Security';
 import ContactUs from './pages/ContactUs';
 import AboutUs from './pages/AboutUs';
+import TermsOfService from './pages/legal/TermsOfService';
+import PrivacyPolicy from './pages/legal/PrivacyPolicy';
+import SecurityPolicy from './pages/legal/SecurityPolicy';
+import LawPenal from './pages/Lawyer/LawPenal'; // Import LawPenal component
 
 // Protected Route Component
 const ProtectedRoute = ({ children, adminOnly = false }) => {
@@ -342,6 +346,11 @@ function App() {
           }
         />
 
+        {/* Legal Routes */}
+        <Route path="/terms" element={<TermsOfService />} />
+        <Route path="/privacy" element={<PrivacyPolicy />} />
+        <Route path="/security" element={<SecurityPolicy />} />
+
         {/* Default Redirect */}
         <Route path="/" element={<Navigate to="/login" replace />} />
 
@@ -363,6 +372,18 @@ function App() {
                 </div>
               </div>
             </AuthenticatedLayout>
+          }
+        />
+
+        {/* Lawyer Specific Routes */}
+        <Route
+          path="/lawyer/law-penal"
+          element={
+            <ProtectedRoute>
+              <AuthenticatedLayout>
+                <LawPenal />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
           }
         />
       </Routes>

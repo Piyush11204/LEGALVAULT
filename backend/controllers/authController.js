@@ -5,6 +5,8 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
 
 // Enhanced activity logging helper function
+
+// Enhanced activity logging helper function
 const logUserActivity = async (userId, action, details = '', req = null, category = 'system', severity = 'low', metadata = {}) => {
   try {
     const user = await User.findById(userId);
@@ -14,20 +16,28 @@ const logUserActivity = async (userId, action, details = '', req = null, categor
       user.activityLog = [];
     }
 
-    // Enhanced IP detection
-    const clientIP = req ? (
-      req.headers['x-forwarded-for'] || 
-      req.headers['x-real-ip'] || 
-      req.connection.remoteAddress || 
-      req.socket.remoteAddress ||
-      (req.connection.socket ? req.connection.socket.remoteAddress : null) ||
-      req.ip ||
-      '127.0.0.1'
-    ).split(',')[0].trim() : 'System';
+    // Enhanced IP detection with multiple fallbacks
+    const getClientIP = (req) => {
+      if (!req) return 'System';
+      
+      return (
+        req.headers['cf-connecting-ip'] ||          // Cloudflare
+        req.headers['x-real-ip'] ||                 // Nginx
+        req.headers['x-forwarded-for']?.split(',')[0]?.trim() ||  // Load balancer
+        req.connection?.remoteAddress ||            // Direct connection
+        req.socket?.remoteAddress ||                // Socket connection
+        req.connection?.socket?.remoteAddress ||    // Nested socket
+        req.ip ||                                   // Express default
+        '127.0.0.1'                                // Fallback
+      );
+    };
 
+    const clientIP = getClientIP(req);
     const userAgent = req ? (req.get('User-Agent') || 'Unknown') : 'System';
+    const method = req?.method || 'UNKNOWN';
+    const endpoint = req?.originalUrl || req?.url || 'unknown';
 
-    // Create enhanced activity entry
+    // Create enhanced activity entry with comprehensive metadata
     const activityEntry = {
       action,
       timestamp: new Date(),
@@ -40,37 +50,161 @@ const logUserActivity = async (userId, action, details = '', req = null, categor
         ...metadata,
         sessionId: req?.sessionID,
         referer: req?.get('Referer'),
-        acceptLanguage: req?.get('Accept-Language')
+        acceptLanguage: req?.get('Accept-Language'),
+        method,
+        endpoint,
+        statusCode: req?.statusCode,
+        responseTime: req?.responseTime,
+        timestamp: new Date().toISOString(),
+        userRole: user.role,
+        userId: userId.toString()
       }
     };
 
     user.activityLog.unshift(activityEntry);
 
-    // Keep only last 200 activity entries per user
-    if (user.activityLog.length > 200) {
-      user.activityLog = user.activityLog.slice(0, 200);
+    // Keep only last 500 activity entries per user (increased limit)
+    if (user.activityLog.length > 500) {
+      user.activityLog = user.activityLog.slice(0, 500);
     }
 
     await user.save();
     
     // Enhanced logging with more context
     logger.info('User activity logged', {
-      userId,
+      userId: userId.toString(),
       action,
       category,
       severity,
       ipAddress: clientIP,
-      timestamp: activityEntry.timestamp
+      method,
+      endpoint,
+      timestamp: activityEntry.timestamp,
+      details: details.substring(0, 100) // Limit details in logs
     });
 
   } catch (error) {
     logger.error('Failed to log user activity', { 
       error: error.message, 
-      userId, 
+      userId: userId?.toString(), 
       action,
-      stack: error.stack 
+      stack: error.stack.substring(0, 500) // Limit stack trace
     });
+    // Don't throw error to prevent breaking the main flow
   }
+};
+
+// Activity tracking middleware for all requests
+const activityTrackingMiddleware = async (req, res, next) => {
+  const startTime = Date.now();
+  
+  // Store original end function
+  const originalEnd = res.end;
+  
+  // Override res.end to capture response data
+  res.end = function(chunk, encoding) {
+    const responseTime = Date.now() - startTime;
+    req.responseTime = responseTime;
+    req.statusCode = res.statusCode;
+    
+    // Log API request activity if user is authenticated
+    if (req.user && req.user.userId) {
+      const activity = determineActivityFromRequest(req);
+      if (activity.shouldLog) {
+        setImmediate(() => {
+          logUserActivity(
+            req.user.userId,
+            activity.action,
+            activity.details,
+            req,
+            activity.category,
+            activity.severity,
+            {
+              responseTime,
+              statusCode: res.statusCode,
+              method: req.method,
+              endpoint: req.originalUrl
+            }
+          );
+        });
+      }
+    }
+    
+    // Call original end function
+    originalEnd.call(this, chunk, encoding);
+  };
+  
+  next();
+};
+
+// Determine activity type based on request
+const determineActivityFromRequest = (req) => {
+  const method = req.method;
+  const path = req.originalUrl || req.url;
+  const baseActivity = {
+    shouldLog: true,
+    action: 'api_request',
+    category: 'api',
+    severity: 'low',
+    details: `${method} ${path}`
+  };
+
+  // Authentication endpoints
+  if (path.includes('/auth/login')) {
+    return { ...baseActivity, action: 'login', category: 'authentication', details: 'User login attempt' };
+  }
+  if (path.includes('/auth/logout')) {
+    return { ...baseActivity, action: 'logout', category: 'authentication', details: 'User logout' };
+  }
+  if (path.includes('/auth/register')) {
+    return { ...baseActivity, action: 'register', category: 'authentication', details: 'User registration attempt' };
+  }
+
+  // Profile endpoints
+  if (path.includes('/auth/profile')) {
+    if (method === 'GET') {
+      return { ...baseActivity, action: 'profile_view', category: 'profile', details: 'User viewed profile' };
+    }
+    if (method === 'PUT' || method === 'PATCH') {
+      return { ...baseActivity, action: 'profile_update', category: 'profile', details: 'User updated profile' };
+    }
+  }
+
+  // Admin endpoints
+  if (path.includes('/auth/users')) {
+    if (method === 'GET' && path.match(/\/users\/[^/]+$/)) {
+      return { ...baseActivity, action: 'view_user_details', category: 'admin', details: 'Admin viewed user details' };
+    }
+    if (method === 'GET' && path === '/api/auth/users') {
+      return { ...baseActivity, action: 'users_list_view', category: 'admin', details: 'Admin viewed users list' };
+    }
+    if (path.includes('/role')) {
+      return { ...baseActivity, action: 'update_user_role', category: 'admin', details: 'Admin updated user role' };
+    }
+    if (path.includes('/status')) {
+      return { ...baseActivity, action: 'update_user_status', category: 'admin', details: 'Admin updated user status' };
+    }
+    if (path.includes('/ban')) {
+      return { ...baseActivity, action: 'ban_user', category: 'admin', details: 'Admin updated user ban status' };
+    }
+    if (path.includes('/notes')) {
+      return { ...baseActivity, action: 'add_admin_note', category: 'admin', details: 'Admin added note to user' };
+    }
+    if (path.includes('/activity/export')) {
+      return { ...baseActivity, action: 'export_activity_log', category: 'admin', details: 'Admin exported activity log' };
+    }
+    if (path.includes('/activity/stats')) {
+      return { ...baseActivity, action: 'view_activity_stats', category: 'admin', details: 'Admin viewed activity statistics' };
+    }
+  }
+
+  // Health check - don't log
+  if (path.includes('/health')) {
+    return { ...baseActivity, shouldLog: false };
+  }
+
+  // Default API request logging
+  return baseActivity;
 };
 
 // Register new user (CRUD: Create)
@@ -934,6 +1068,8 @@ module.exports = {
   getUserById,
   exportActivityLog,
   getActivityStats,
-  logUserActivity
+  logUserActivity,
+    activityTrackingMiddleware,
+  determineActivityFromRequest
 };
 
