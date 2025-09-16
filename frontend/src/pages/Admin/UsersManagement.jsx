@@ -1,5 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Plus, Edit, Trash2, Shield, CheckCircle, XCircle, Eye, Filter, Download } from 'lucide-react';
+import { 
+  Search, 
+  Plus, 
+  Edit, 
+  Trash2, 
+  Shield, 
+  CheckCircle, 
+  XCircle, 
+  Eye, 
+  Filter, 
+  Download,
+  UserCog,
+  AlertCircle,
+  X,
+  Save
+} from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 const UsersManagement = () => {
   const [users, setUsers] = useState([]);
@@ -12,6 +28,14 @@ const UsersManagement = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [showAddUser, setShowAddUser] = useState(false);
+  const [showRoleModal, setShowRoleModal] = useState(false);
+  const [showStatusModal, setShowStatusModal] = useState(false);
+  const [selectedUser, setSelectedUser] = useState(null);
+  const [newRole, setNewRole] = useState('');
+  const [newStatus, setNewStatus] = useState('');
+  const [reason, setReason] = useState('');
+  const [updating, setUpdating] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetchUsers();
@@ -35,6 +59,7 @@ const UsersManagement = () => {
         const data = await response.json();
         setUsers(data.users || []);
         setTotalPages(data.totalPages || 1);
+        setError('');
       } else {
         setError('Failed to fetch users');
       }
@@ -79,7 +104,7 @@ const UsersManagement = () => {
       });
 
       if (response.ok) {
-        fetchUsers(); // Refresh the users list
+        fetchUsers();
       } else {
         setError('Failed to delete user');
       }
@@ -87,6 +112,106 @@ const UsersManagement = () => {
       console.error('Error deleting user:', error);
       setError('Network error while deleting user');
     }
+  };
+
+  const handleUpdateRole = async () => {
+    if (!newRole || !reason.trim()) {
+      setError('Please select a role and provide a reason');
+      return;
+    }
+
+    try {
+      setUpdating(true);
+      const token = localStorage.getItem('token');
+      const response = await fetch(`http://localhost:5000/api/auth/users/${selectedUser._id}/role`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          role: newRole,
+          reason: reason
+        })
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setShowRoleModal(false);
+        setSelectedUser(null);
+        setNewRole('');
+        setReason('');
+        fetchUsers();
+        setError('');
+        alert('User role updated successfully!');
+      } else {
+        const errorData = await response.json();
+        setError(errorData.message || 'Failed to update user role');
+      }
+    } catch (error) {
+      console.error('Error updating user role:', error);
+      setError('Network error while updating user role');
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handleUpdateStatus = async () => {
+    if (!newStatus || !reason.trim()) {
+      setError('Please select a status and provide a reason');
+      return;
+    }
+
+    try {
+      setUpdating(true);
+      const token = localStorage.getItem('token');
+      const response = await fetch(`http://localhost:5000/api/auth/users/${selectedUser._id}/status`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          kycStatus: newStatus,
+          reason: reason
+        })
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setShowStatusModal(false);
+        setSelectedUser(null);
+        setNewStatus('');
+        setReason('');
+        fetchUsers();
+        setError('');
+        alert('User status updated successfully!');
+      } else {
+        const errorData = await response.json();
+        setError(errorData.message || 'Failed to update user status');
+      }
+    } catch (error) {
+      console.error('Error updating user status:', error);
+      setError('Network error while updating user status');
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const openRoleModal = (user) => {
+    setSelectedUser(user);
+    setNewRole(user.role);
+    setReason('');
+    setShowRoleModal(true);
+    setError('');
+  };
+
+  const openStatusModal = (user) => {
+    setSelectedUser(user);
+    setNewStatus(user.kycStatus);
+    setReason('');
+    setShowStatusModal(true);
+    setError('');
   };
 
   const getRoleDisplayName = (role) => {
@@ -158,7 +283,7 @@ const UsersManagement = () => {
         <div className="flex justify-between items-center mb-8">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">User Management</h1>
-            <p className="text-gray-600 mt-2">Manage system users and permissions</p>
+            <p className="text-gray-600 mt-2">Manage system users, roles and permissions</p>
           </div>
           <div className="flex space-x-3">
             <button
@@ -179,7 +304,8 @@ const UsersManagement = () => {
         </div>
 
         {error && (
-          <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-md">
+          <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-md flex items-center">
+            <AlertCircle className="w-5 h-5 text-red-500 mr-2" />
             <p className="text-red-600">{error}</p>
           </div>
         )}
@@ -288,15 +414,31 @@ const UsersManagement = () => {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                         <div className="flex items-center space-x-2">
-                          <button className="text-orange-600 hover:text-orange-700">
-                            <Eye className="w-4 h-4" />
+                          <button 
+                            onClick={() => openRoleModal(user)}
+                            className="text-orange-600 hover:text-orange-700 flex items-center"
+                            title="Update Role"
+                          >
+                            <UserCog className="w-4 h-4" />
                           </button>
-                          <button className="text-blue-600 hover:text-blue-700">
-                            <Edit className="w-4 h-4" />
+                          <button 
+                            onClick={() => openStatusModal(user)}
+                            className="text-blue-600 hover:text-blue-700 flex items-center"
+                            title="Update Status"
+                          >
+                            <Shield className="w-4 h-4" />
+                          </button>
+                          <button 
+                            onClick={() => navigate(`/admin/user-details/${user._id}`)}
+                            className="text-green-600 hover:text-green-700" 
+                            title="View Details"
+                          >
+                            <Eye className="w-4 h-4" />
                           </button>
                           <button 
                             onClick={() => handleDeleteUser(user._id)}
                             className="text-red-600 hover:text-red-700"
+                            title="Delete User"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -337,6 +479,160 @@ const UsersManagement = () => {
               >
                 Next
               </button>
+            </div>
+          </div>
+        )}
+
+        {/* Update Role Modal */}
+        {showRoleModal && (
+          <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+            <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-lg font-medium text-gray-900">Update User Role</h3>
+                <button
+                  onClick={() => setShowRoleModal(false)}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              
+              <div className="space-y-4">
+                <div>
+                  <p className="text-sm text-gray-600 mb-2">User: {selectedUser?.email}</p>
+                  <p className="text-sm text-gray-600 mb-4">Current Role: {getRoleDisplayName(selectedUser?.role)}</p>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">New Role</label>
+                  <select
+                    value={newRole}
+                    onChange={(e) => setNewRole(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500"
+                  >
+                    <option value="admin">Administrator</option>
+                    <option value="police">Police Officer</option>
+                    <option value="lawyer">Legal Counsel</option>
+                    <option value="judge">Judge</option>
+                    <option value="forensic_expert">Forensic Expert</option>
+                    <option value="user">User</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Reason for Change</label>
+                  <textarea
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    rows="3"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500"
+                    placeholder="Enter reason for role change..."
+                    required
+                  />
+                </div>
+
+                <div className="flex justify-end space-x-3">
+                  <button
+                    onClick={() => setShowRoleModal(false)}
+                    className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleUpdateRole}
+                    disabled={updating || !reason.trim()}
+                    className="px-4 py-2 text-sm font-medium text-white bg-orange-600 rounded-md hover:bg-orange-700 disabled:opacity-50 flex items-center"
+                  >
+                    {updating ? (
+                      <>
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                        Updating...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-4 h-4 mr-2" />
+                        Update Role
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Update Status Modal */}
+        {showStatusModal && (
+          <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+            <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-lg font-medium text-gray-900">Update User Status</h3>
+                <button
+                  onClick={() => setShowStatusModal(false)}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              
+              <div className="space-y-4">
+                <div>
+                  <p className="text-sm text-gray-600 mb-2">User: {selectedUser?.email}</p>
+                  <p className="text-sm text-gray-600 mb-4">Current Status: {selectedUser?.kycStatus}</p>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">New Status</label>
+                  <select
+                    value={newStatus}
+                    onChange={(e) => setNewStatus(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500"
+                  >
+                    <option value="verified">Verified</option>
+                    <option value="pending">Pending</option>
+                    <option value="rejected">Rejected</option>
+                    <option value="expired">Expired</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Reason for Change</label>
+                  <textarea
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    rows="3"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500"
+                    placeholder="Enter reason for status change..."
+                    required
+                  />
+                </div>
+
+                <div className="flex justify-end space-x-3">
+                  <button
+                    onClick={() => setShowStatusModal(false)}
+                    className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleUpdateStatus}
+                    disabled={updating || !reason.trim()}
+                    className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:opacity-50 flex items-center"
+                  >
+                    {updating ? (
+                      <>
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                        Updating...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-4 h-4 mr-2" />
+                        Update Status
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         )}

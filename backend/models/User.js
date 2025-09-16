@@ -6,101 +6,208 @@ const userSchema = new mongoose.Schema({
     type: String,
     required: true,
     unique: true,
-    trim: true,
     lowercase: true,
-    match: [/^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$/, 'Please enter a valid email'],
+    trim: true
   },
   password: {
     type: String,
     required: true,
-    minlength: 8,
+    minlength: 6
   },
   fullName: {
     type: String,
-    required: false, // Populated after KYC verification
+    trim: true
   },
-  dob: {
-    type: Date,
-    required: false, // Populated after KYC
-  },
-  gender: {
+  phone: {
     type: String,
-    enum: ['M', 'F', 'O'],
-    required: false, // Populated after KYC
+    trim: true
   },
+  role: {
+    type: String,
+    enum: ['admin', 'police', 'lawyer', 'judge', 'forensic_expert', 'user'],
+    default: 'user'
+  },
+  agency: {
+    type: String,
+    trim: true
+  },
+  kycStatus: {
+    type: String,
+    enum: ['verified', 'pending', 'rejected', 'expired'],
+    default: 'pending'
+  },
+  kycVerifiedAt: Date,
+  kycExpiry: Date,
+  
+  // Address information
   address: {
     line1: String,
     line2: String,
     city: String,
     state: String,
     pinCode: String,
+    country: { type: String, default: 'India' }
   },
-  phone: {
+  
+  // Personal information
+  dob: Date,
+  gender: {
     type: String,
-    required: true,
-    match: [/^\d{10}$/, 'Please enter a valid 10-digit phone number'],
+    enum: ['M', 'F', 'O']
   },
-  aadhaarHash: {
-    type: String, // Hashed Aadhaar number (SHA-256)
-    required: false,
+
+  // Login tracking - Fixed schema
+  lastLoginAt: {
+    type: Date,
+    default: null
   },
-  panNumber: {
-    type: String, // Encrypted if stored
-    required: false,
+  loginCount: {
+    type: Number,
+    default: 0,
+    min: 0
   },
-  kycStatus: {
+  ipAddresses: [{
     type: String,
-    enum: ['pending', 'verified', 'rejected', 'expired'],
-    default: 'pending',
+    validate: {
+      validator: function(v) {
+        return /^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$|^::1$|^localhost$/.test(v);
+      },
+      message: 'Invalid IP address format'
+    }
+  }],
+
+  // Activity logging - Enhanced schema
+  activityLog: [{
+    action: {
+      type: String,
+      required: true,
+      enum: [
+        'login', 'logout', 'register', 'profile_updated', 'password_changed',
+        'role_updated', 'kyc_updated', 'account_banned', 'account_unbanned',
+        'admin_note_added', 'evidence_uploaded', 'case_created', 'case_updated',
+        'case_deleted', 'evidence_deleted', 'view_user_details', 'update_user_role',
+        'update_user_status', 'ban_user', 'add_admin_note'
+      ]
+    },
+    timestamp: {
+      type: Date,
+      default: Date.now,
+      required: true
+    },
+    ipAddress: {
+      type: String,
+      default: 'Unknown'
+    },
+    userAgent: {
+      type: String,
+      default: 'Unknown'
+    },
+    details: {
+      type: String,
+      default: ''
+    },
+    category: {
+      type: String,
+      enum: ['authentication', 'profile', 'admin', 'system', 'security'],
+      default: 'system'
+    },
+    severity: {
+      type: String,
+      enum: ['low', 'medium', 'high', 'critical'],
+      default: 'low'
+    }
+ }],
+
+  // Account status
+  banned: {
+    type: Boolean,
+    default: false
   },
-  kycVerifiedAt: {
-    type: Date,
+  banUpdatedAt: Date,
+  banUpdatedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User'
   },
-  kycExpiry: {
-    type: Date,
-  },
-  resetPasswordToken: {
-    type: String, // Hashed token for password reset
-  },
-  resetPasswordExpires: {
-    type: Date,
-  },
-  role: {
-    type: String,
-    enum: ['user', 'admin', 'police', 'lawyer', 'judge', 'forensic_expert'], // Updated to match frontend
-    default: 'user', // Default role
-    required: true,
-  },
-  agency: {
-    type: String, // e.g., police department
-  },
-  profilePhotoPublicId: {
-    type: String, // Cloudinary public_id for profile photo
-  },
-  createdAt: {
-    type: Date,
-    default: Date.now,
-  },
-  updatedAt: {
-    type: Date,
-    default: Date.now,
-  },
+  
+  // History tracking
+  roleHistory: [{
+    oldRole: String,
+    newRole: String,
+    updatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User'
+    },
+    updatedAt: {
+      type: Date,
+      default: Date.now
+    },
+    reason: String
+  }],
+
+  statusHistory: [{
+    oldStatus: String,
+    newStatus: String,
+    updatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User'
+    },
+    updatedAt: {
+      type: Date,
+      default: Date.now
+    },
+    reason: String
+  }],
+
+  banHistory: [{
+    oldStatus: Boolean,
+    newStatus: Boolean,
+    updatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User'
+    },
+    updatedAt: {
+      type: Date,
+      default: Date.now
+    },
+    reason: String
+  }],
+
+  // Admin notes
+  adminNotes: [{
+    note: {
+      type: String,
+      required: true
+    },
+    addedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true
+    },
+    addedAt: {
+      type: Date,
+      default: Date.now
+    }
+  }],
+
+  // Password reset
+  resetPasswordToken: String,
+  resetPasswordExpires: Date
+}, {
+  timestamps: true
 });
 
-// Pre-save hook to hash password
-userSchema.pre('save', async function (next) {
-  if (this.isModified('password')) {
-    const salt = await bcrypt.genSalt(10);
+// Hash password before saving
+userSchema.pre('save', async function(next) {
+  if (!this.isModified('password')) return next();
+  
+  try {
+    const salt = await bcrypt.genSalt(12);
     this.password = await bcrypt.hash(this.password, salt);
+    next();
+  } catch (error) {
+    next(error);
   }
-  this.updatedAt = Date.now();
-  next();
 });
-
-// Method to compare passwords
-userSchema.methods.comparePassword = async function (candidatePassword) {
-  return await bcrypt.compare(candidatePassword, this.password);
-};
 
 module.exports = mongoose.model('User', userSchema);
 

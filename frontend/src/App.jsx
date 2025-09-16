@@ -11,6 +11,7 @@ import Register from './pages/Auth/Register';
 import Dashboard from './pages/Dashboard';
 import AdminDashboard from './pages/Admin/AdminDashboard';
 import UsersManagement from './pages/Admin/UsersManagement';
+import UserDetails from './pages/Admin/UserDetails'; // Add this import
 import ContactManagement from './pages/Admin/ContactManagement';
 import BlogManagement from './pages/Admin/BlogManagement';
 import PoliceDashboard from './pages/PoliceDashboard';
@@ -61,7 +62,6 @@ const AuthenticatedLayout = ({ children }) => {
 const PublicLayout = ({ children }) => {
   return (
     <div className="min-h-screen bg-gray-50">
-
       {children}
     </div>
   );
@@ -185,7 +185,8 @@ function App() {
             </ProtectedRoute>
           }
         />
-          <Route
+
+        <Route
           path="/about"
           element={
             <ProtectedRoute>
@@ -195,6 +196,7 @@ function App() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="/users"
           element={
@@ -246,6 +248,18 @@ function App() {
             <ProtectedRoute adminOnly>
               <AdminLayout>
                 <UsersManagement />
+              </AdminLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Add the new UserDetails route */}
+        <Route
+          path="/admin/user-details/:userId"
+          element={
+            <ProtectedRoute adminOnly>
+              <AdminLayout>
+                <UserDetails />
               </AdminLayout>
             </ProtectedRoute>
           }
