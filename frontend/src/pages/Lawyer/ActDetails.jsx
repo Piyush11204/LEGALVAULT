@@ -21,7 +21,9 @@ import {
   Tag,
   Eye,
   BookOpen,
-  Settings
+  Settings,
+  Scale,
+  CheckCircle
 } from 'lucide-react';
 
 const ActDetails = ({ act, onBack }) => {
@@ -148,7 +150,6 @@ const ActDetails = ({ act, onBack }) => {
     
     const text = `${act.shortName} Section ${sectionNumber}: ${sectionTitle}\n\n${sectionContent}`;
     navigator.clipboard.writeText(text).then(() => {
-      // You could replace this with a toast notification
       alert('Section copied to clipboard!');
     });
   };
@@ -192,87 +193,120 @@ const ActDetails = ({ act, onBack }) => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className={`bg-gradient-to-r ${
-        act.color === 'bg-red-600' ? 'from-red-600 to-red-700' : 
-        act.color === 'bg-blue-600' ? 'from-blue-600 to-blue-700' :
-        act.color === 'bg-green-600' ? 'from-green-600 to-green-700' :
-        act.color === 'bg-purple-600' ? 'from-purple-600 to-purple-700' :
-        act.color === 'bg-pink-600' ? 'from-pink-600 to-pink-700' :
-        act.color === 'bg-indigo-600' ? 'from-indigo-600 to-indigo-700' :
-        act.color === 'bg-yellow-600' ? 'from-yellow-600 to-yellow-700' :
-        'from-teal-600 to-teal-700'
-      } text-white shadow-lg`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex items-center justify-between mb-6">
+    <div className="min-h-screen bg-white">
+      {/* Header Section - Consistent with AboutUs page */}
+      <section className="bg-gradient-to-r from-orange-600 via-white to-green-600 py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Back Button */}
+          <div className="mb-8">
             <button
               onClick={onBack}
-              className="flex items-center space-x-2 text-white hover:text-gray-200 transition-colors"
+              className="flex items-center space-x-2 text-gray-700 hover:text-orange-600 transition-colors bg-white bg-opacity-90 px-4 py-2 rounded-lg shadow-sm"
             >
               <ArrowLeft className="w-5 h-5" />
-              <span>Back to Acts</span>
+              <span className="font-medium">Back to Legal Acts</span>
             </button>
+          </div>
+
+          {/* Main Header Content */}
+          <div className="text-center">
+            <div className="flex items-center justify-center mb-6">
+              <Scale className="w-16 h-16 text-orange-600 mr-4" />
+              <act.icon className="w-12 h-12 text-gray-700" />
+            </div>
             
-            <div className="flex items-center space-x-3">
+            <h1 className="text-5xl font-bold text-gray-900 mb-2">{act.shortName}</h1>
+            <h2 className="text-2xl font-medium text-gray-700 mb-6">{act.title}</h2>
+            
+            <p className="text-xl text-gray-700 max-w-4xl mx-auto mb-8 leading-relaxed">
+              {act.description}
+            </p>
+            
+            {/* Act Details */}
+            <div className="flex items-center justify-center space-x-6 text-sm text-gray-600 mb-8">
+              <span className="flex items-center bg-white bg-opacity-90 px-4 py-2 rounded-full shadow-sm">
+                <CheckCircle className="w-4 h-4 mr-2 text-green-600" />
+                {act.actNumber}
+              </span>
+              <span className="flex items-center bg-white bg-opacity-90 px-4 py-2 rounded-full shadow-sm">
+                <CheckCircle className="w-4 h-4 mr-2 text-green-600" />
+                Enacted in {act.year}
+              </span>
+              <span className="flex items-center bg-white bg-opacity-90 px-4 py-2 rounded-full shadow-sm">
+                <CheckCircle className="w-4 h-4 mr-2 text-green-600" />
+                {act.category}
+              </span>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex items-center justify-center space-x-4">
               <button
                 onClick={downloadAct}
-                className="flex items-center space-x-2 bg-white bg-opacity-20 hover:bg-opacity-30 px-4 py-2 rounded-lg transition-colors text-sm font-medium"
+                className="inline-flex items-center bg-orange-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-orange-700 transition-colors shadow-lg"
               >
-                <Download className="w-4 h-4" />
-                <span>Download</span>
+                <Download className="w-5 h-5 mr-2" />
+                Download Act
               </button>
-              <button className="flex items-center space-x-2 bg-white bg-opacity-20 hover:bg-opacity-30 px-4 py-2 rounded-lg transition-colors text-sm font-medium">
-                <Share2 className="w-4 h-4" />
-                <span>Share</span>
-              </button>
+              {/* <button className="inline-flex items-center bg-green-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-green-700 transition-colors shadow-lg">
+                <Share2 className="w-5 h-5 mr-2" />
+                Share Act
+              </button> */}
             </div>
           </div>
+        </div>
+      </section>
 
-          <div className="flex items-center space-x-6">
-            <div className={`w-16 h-16 bg-white bg-opacity-20 rounded-xl flex items-center justify-center shadow-lg`}>
-              <act.icon className="w-8 h-8 text-white" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold">{act.shortName}</h1>
-              <p className="text-xl font-medium text-gray-100 mt-1">{act.title}</p>
-              <div className="flex items-center space-x-4 mt-3 text-sm">
-                <span className="bg-white bg-opacity-20 px-3 py-1 rounded-full">
-                  <Clock className="w-4 h-4 inline mr-1" />
-                  {act.year}
-                </span>
-                <span className="bg-white bg-opacity-20 px-3 py-1 rounded-full">
-                  <FileText className="w-4 h-4 inline mr-1" />
-                  {sections.length} Sections
-                </span>
-                {act.chapters > 0 && (
-                  <span className="bg-white bg-opacity-20 px-3 py-1 rounded-full">
-                    <BookOpen className="w-4 h-4 inline mr-1" />
-                    {act.chapters} Chapters
-                  </span>
-                )}
-                <span className="bg-white bg-opacity-20 px-3 py-1 rounded-full">
-                  <Tag className="w-4 h-4 inline mr-1" />
-                  {act.category}
-                </span>
+      {/* Statistics Section */}
+      <section className="py-16 bg-gray-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+            <div className="text-center">
+              <div className="flex justify-center mb-4">
+                <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center">
+                  <FileText className="w-8 h-8 text-orange-600" />
+                </div>
               </div>
+              <div className="text-3xl font-bold text-gray-900 mb-2">{sections.length}</div>
+              <div className="text-gray-600">Total Sections</div>
+            </div>
+            
+            <div className="text-center">
+              <div className="flex justify-center mb-4">
+                <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center">
+                  <BookOpen className="w-8 h-8 text-blue-600" />
+                </div>
+              </div>
+              <div className="text-3xl font-bold text-gray-900 mb-2">{act.chapters}</div>
+              <div className="text-gray-600">Total Chapters</div>
+            </div>
+            
+            <div className="text-center">
+              <div className="flex justify-center mb-4">
+                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
+                  <Clock className="w-8 h-8 text-green-600" />
+                </div>
+              </div>
+              <div className="text-3xl font-bold text-gray-900 mb-2">{act.year}</div>
+              <div className="text-gray-600">Year Enacted</div>
+            </div>
+            
+            <div className="text-center">
+              <div className="flex justify-center mb-4">
+                <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center">
+                  <Tag className="w-8 h-8 text-purple-600" />
+                </div>
+              </div>
+              <div className="text-3xl font-bold text-gray-900 mb-2">{bookmarkedSections.size}</div>
+              <div className="text-gray-600">Bookmarked</div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
+      {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Act Description */}
-        <div className="bg-white rounded-xl shadow-sm p-6 mb-6 border border-gray-200">
-          <h2 className="text-xl font-bold text-gray-900 mb-3">About this Act</h2>
-          <p className="text-gray-700 leading-relaxed">{act.description}</p>
-          <div className="mt-4 text-sm text-gray-600">
-            <strong>Act Number:</strong> {act.actNumber}
-          </div>
-        </div>
-
         {/* Search and Filters */}
-        <div className="bg-white rounded-xl shadow-sm p-6 mb-6 border border-gray-200">
+        <div className="bg-white rounded-xl shadow-lg p-6 mb-8 border border-gray-200">
           {/* Basic Search */}
           <div className="flex flex-col lg:flex-row gap-4 mb-4">
             <div className="flex-1 relative">
@@ -282,14 +316,14 @@ const ActDetails = ({ act, onBack }) => {
                 placeholder="Search sections by keyword, content, or section number..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
               />
             </div>
             <button
               onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
               className={`flex items-center space-x-2 px-4 py-3 border rounded-lg transition-colors ${
                 showAdvancedFilters 
-                  ? 'bg-blue-50 border-blue-300 text-blue-700' 
+                  ? 'bg-orange-50 border-orange-300 text-orange-700' 
                   : 'border-gray-300 text-gray-700 hover:bg-gray-50'
               }`}
             >
@@ -310,7 +344,7 @@ const ActDetails = ({ act, onBack }) => {
                     <select
                       value={selectedChapter}
                       onChange={(e) => setSelectedChapter(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                     >
                       <option value="all">All Chapters</option>
                       {chapters.map((ch, idx) => (
@@ -332,7 +366,7 @@ const ActDetails = ({ act, onBack }) => {
                       value={sectionRange.min}
                       onChange={(e) => setSectionRange(prev => ({ ...prev, min: e.target.value }))
                       }
-                      className="w-1/2 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="w-1/2 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                     />
                     <input
                       type="number"
@@ -340,7 +374,7 @@ const ActDetails = ({ act, onBack }) => {
                       value={sectionRange.max}
                       onChange={(e) => setSectionRange(prev => ({ ...prev, max: e.target.value }))
                       }
-                      className="w-1/2 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="w-1/2 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                     />
                   </div>
                 </div>
@@ -351,7 +385,7 @@ const ActDetails = ({ act, onBack }) => {
                   <select
                     value={contentLength}
                     onChange={(e) => setContentLength(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                   >
                     <option value="all">All Lengths</option>
                     <option value="short">Short (≤500 chars)</option>
@@ -367,7 +401,7 @@ const ActDetails = ({ act, onBack }) => {
                     <select
                       value={sortBy}
                       onChange={(e) => setSortBy(e.target.value)}
-                      className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                     >
                       <option value="section">Section Number</option>
                       <option value="title">Title</option>
@@ -394,7 +428,7 @@ const ActDetails = ({ act, onBack }) => {
                       checked={searchFields.title}
                       onChange={(e) => setSearchFields(prev => ({ ...prev, title: e.target.checked }))
                       }
-                      className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                      className="rounded border-gray-300 text-orange-600 focus:ring-orange-500"
                     />
                     <span className="ml-2 text-sm text-gray-700">Section Titles</span>
                   </label>
@@ -404,7 +438,7 @@ const ActDetails = ({ act, onBack }) => {
                       checked={searchFields.content}
                       onChange={(e) => setSearchFields(prev => ({ ...prev, content: e.target.checked }))
                       }
-                      className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                      className="rounded border-gray-300 text-orange-600 focus:ring-orange-500"
                     />
                     <span className="ml-2 text-sm text-gray-700">Section Content</span>
                   </label>
@@ -414,7 +448,7 @@ const ActDetails = ({ act, onBack }) => {
                       checked={searchFields.section}
                       onChange={(e) => setSearchFields(prev => ({ ...prev, section: e.target.checked }))
                       }
-                      className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                      className="rounded border-gray-300 text-orange-600 focus:ring-orange-500"
                     />
                     <span className="ml-2 text-sm text-gray-700">Section Numbers</span>
                   </label>
@@ -452,7 +486,7 @@ const ActDetails = ({ act, onBack }) => {
             
             <button
               onClick={expandAllSections}
-              className="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors text-sm font-medium"
+              className="px-4 py-2 bg-orange-100 text-orange-700 rounded-lg hover:bg-orange-200 transition-colors text-sm font-medium"
             >
               Expand All
             </button>
@@ -473,7 +507,7 @@ const ActDetails = ({ act, onBack }) => {
 
         {/* Sections List */}
         {filteredSections.length === 0 ? (
-          <div className="bg-white rounded-xl shadow-sm p-12 text-center border border-gray-200">
+          <div className="bg-white rounded-xl shadow-lg p-12 text-center border border-gray-200">
             <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <FileText className="w-12 h-12 text-gray-400" />
             </div>
@@ -487,14 +521,14 @@ const ActDetails = ({ act, onBack }) => {
             {(searchTerm || selectedChapter !== 'all' || sectionRange.min || sectionRange.max || contentLength !== 'all') && (
               <button 
                 onClick={clearAllFilters}
-                className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                className="px-6 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors"
               >
                 Clear All Filters
               </button>
             )}
           </div>
         ) : (
-          <div className={`space-y-4 ${viewMode === 'grid' ? 'grid grid-cols-1 lg:grid-cols-2 gap-6' : ''}`}>
+          <div className={`space-y-6 ${viewMode === 'grid' ? 'grid grid-cols-1 lg:grid-cols-2 gap-6' : ''}`}>
             {filteredSections.map((section, index) => {
               const sectionId = section.id || section.section || section.number || index;
               const sectionNumber = section.section || section.number || section.id || index + 1;
@@ -504,7 +538,7 @@ const ActDetails = ({ act, onBack }) => {
               return (
                 <div 
                   key={sectionId} 
-                  className={`bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-all duration-200 ${
+                  className={`bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden hover:shadow-xl transition-all duration-200 ${
                     viewMode === 'grid' ? '' : 'mb-0'
                   }`}
                 >
@@ -512,13 +546,13 @@ const ActDetails = ({ act, onBack }) => {
                     <div className="flex items-start justify-between mb-4">
                       <div className="flex items-center space-x-4">
                         <div className="flex items-center space-x-2">
-                          <Hash className="w-5 h-5 text-blue-600" />
+                          <Hash className="w-5 h-5 text-orange-600" />
                           <span className="font-mono text-lg font-bold text-gray-900">
                             Section {sectionNumber}
                           </span>
                         </div>
                         {section.chapter && (
-                          <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium">
+                          <span className="px-3 py-1 bg-orange-100 text-orange-800 rounded-full text-xs font-medium">
                             {section.chapter}
                           </span>
                         )}
@@ -542,7 +576,7 @@ const ActDetails = ({ act, onBack }) => {
                         
                         <button
                           onClick={() => copySection(section)}
-                          className="p-2 bg-gray-100 text-gray-600 rounded-lg hover:bg-blue-100 hover:text-blue-600 transition-colors"
+                          className="p-2 bg-gray-100 text-gray-600 rounded-lg hover:bg-orange-100 hover:text-orange-600 transition-colors"
                           title="Copy Section"
                         >
                           <Copy className="w-4 h-4" />
@@ -629,7 +663,7 @@ const ActDetails = ({ act, onBack }) => {
 
         {/* Bookmarked Sections */}
         {bookmarkedSections.size > 0 && (
-          <div className="mt-8 bg-yellow-50 border border-yellow-200 rounded-xl p-6 shadow-sm">
+          <div className="mt-8 bg-yellow-50 border border-yellow-200 rounded-xl p-6 shadow-lg">
             <h3 className="text-lg font-bold text-yellow-800 mb-4 flex items-center">
               <Star className="w-5 h-5 mr-2 fill-current" />
               Bookmarked Sections ({bookmarkedSections.size})
