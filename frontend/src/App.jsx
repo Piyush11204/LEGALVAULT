@@ -402,12 +402,16 @@ function App() {
         />
 
         {/* Blog Routes - Public */}
-        <Route path="/blog" element={
-          <PublicLayout>
-            <Blog />
-          </PublicLayout>
-        } />
-        
+         <Route
+          path="/blog"
+          element={
+            <ProtectedRoute>
+              <AuthenticatedLayout>
+                <Blog />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
         <Route path="/blog/:slug" element={
           <PublicLayout>
             <Blogdetails />

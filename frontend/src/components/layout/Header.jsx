@@ -26,6 +26,18 @@ const Header = () => {
     }
   }, []);
 
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (isDropdownOpen && !event.target.closest('.dropdown-container')) {
+        setIsDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isDropdownOpen]);
+
   const getInitials = (name) => {
     if (!name) return 'U';
     return name.split(' ').map(n => n[0]).join('').toUpperCase();
@@ -67,7 +79,7 @@ const Header = () => {
   // Show loading or redirect if no user
   if (!user) {
     return (
-      <header className="bg-gradient-to-r from-orange-600 via-white to-green-600 shadow-lg border-b-2 border-orange-500">
+      <header className="bg-gradient-to-r from-orange-600 via-white to-green-600 shadow-lg border-b-2 border-orange-500 fixed w-full top-0 z-50">
         <div className="bg-orange-700 text-white py-0.5">
           <div className="max-w-7xl mx-auto px-4 text-xs text-center">
             Government of India | Ministry of Law & Justice | Digital India Initiative
@@ -83,7 +95,7 @@ const Header = () => {
   }
 
   return (
-    <header className="bg-gradient-to-r from-orange-600 fixed w-full via-white to-green-600 shadow-lg border-b-2 border-orange-500">
+    <header className="bg-gradient-to-r from-orange-600 via-white to-green-600 shadow-lg border-b-2 border-orange-500 fixed w-full top-0 z-50">
       {/* Government Banner - Reduced height */}
       <div className="bg-orange-700 text-white py-0.5">
         <div className="max-w-7xl mx-auto px-4 text-xs text-center">
@@ -95,17 +107,17 @@ const Header = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-12">
 
-                  <div className="flex items-center space-x-3">
-                    <a href="/dashboard" className="flex items-center space-x-2 hover:opacity-80 transition-opacity">
-                      <Scale className="w-6 h-6 text-orange-600" />
-                      <div className="text-lg font-bold text-gray-900">LEGALVAULT</div>
-                    </a>
-                    <div className="hidden lg:block text-xs text-gray-600">
-                      Digital Evidence Management System
-                    </div>
-                  </div>
+          <div className="flex items-center space-x-3">
+            <a href="/dashboard" className="flex items-center space-x-2 hover:opacity-80 transition-opacity">
+              <Scale className="w-6 h-6 text-orange-600" />
+              <div className="text-lg font-bold text-gray-900">LEGALVAULT</div>
+            </a>
+            <div className="hidden lg:block text-xs text-gray-600">
+              Digital Evidence Management System
+            </div>
+          </div>
 
-                  {/* Desktop Navigation - Compact */}
+          {/* Desktop Navigation - Compact */}
           <div className="hidden md:flex items-center space-x-4">
             {/* Dashboard Link */}
             <a 
@@ -166,8 +178,8 @@ const Header = () => {
               <span className="absolute top-0 right-0 h-1.5 w-1.5 bg-red-500 rounded-full"></span>
             </button>
 
-            {/* User Dropdown - Compact */}
-            <div className="relative">
+            {/* User Dropdown - Compact with higher z-index */}
+            <div className="relative dropdown-container">
               <button
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                 className="flex items-center space-x-2 p-1 rounded-lg hover:bg-gray-100 transition-colors"
@@ -186,60 +198,72 @@ const Header = () => {
                 <ChevronDown className="w-3 h-3 text-gray-500" />
               </button>
 
-              {/* Dropdown Menu */}
+              {/* Dropdown Menu with higher z-index and backdrop */}
               {isDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
-                  <div className="p-3 border-b border-gray-200">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 bg-orange-600 rounded-full flex items-center justify-center text-white font-semibold">
-                        {getInitials(getDisplayName(user))}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="font-medium text-gray-900 truncate text-sm">
-                          {getDisplayName(user)}
+                <>
+                  {/* Invisible backdrop to close dropdown */}
+                  <div 
+                    className="fixed inset-0 z-40"
+                    onClick={() => setIsDropdownOpen(false)}
+                  ></div>
+                  
+                  {/* Dropdown Menu */}
+                  <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-xl border border-gray-200 z-[60]">
+                    <div className="p-3 border-b border-gray-200">
+                      <div className="flex items-center space-x-3">
+                        <div className="w-10 h-10 bg-orange-600 rounded-full flex items-center justify-center text-white font-semibold">
+                          {getInitials(getDisplayName(user))}
                         </div>
-                        <div className="text-xs text-gray-600 truncate">{user.email}</div>
-                        <span className="inline-block mt-1 px-2 py-0.5 text-xs font-medium text-orange-700 bg-orange-100 rounded-full">
-                          {getRoleDisplayName(user.role)}
-                        </span>
+                        <div className="flex-1 min-w-0">
+                          <div className="font-medium text-gray-900 truncate text-sm">
+                            {getDisplayName(user)}
+                          </div>
+                          <div className="text-xs text-gray-600 truncate">{user.email}</div>
+                          <span className="inline-block mt-1 px-2 py-0.5 text-xs font-medium text-orange-700 bg-orange-100 rounded-full">
+                            {getRoleDisplayName(user.role)}
+                          </span>
+                        </div>
                       </div>
                     </div>
+                    
+                    <div className="py-1">
+                      <a 
+                        href={getDashboardRoute(user.role)}
+                        className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
+                        onClick={() => setIsDropdownOpen(false)}
+                      >
+                        <Shield className="w-4 h-4 mr-3" />
+                        Dashboard
+                      </a>
+                      <a 
+                        href="/profile"
+                        className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
+                        onClick={() => setIsDropdownOpen(false)}
+                      >
+                        <User className="w-4 h-4 mr-3" />
+                        Profile
+                      </a>
+                      <a 
+                        href="/security"
+                        className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
+                        onClick={() => setIsDropdownOpen(false)}
+                      >
+                        <Settings className="w-4 h-4 mr-3" />
+                        Security
+                      </a>
+                    </div>
+                    
+                    <div className="border-t border-gray-200 py-1">
+                      <button
+                        onClick={handleLogout}
+                        className="flex items-center w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                      >
+                        <LogOut className="w-4 h-4 mr-3" />
+                        Sign Out
+                      </button>
+                    </div>
                   </div>
-                  
-                  <div className="py-1">
-                    <a 
-                      href={getDashboardRoute(user.role)}
-                      className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                    >
-                      <Shield className="w-4 h-4 mr-3" />
-                      Dashboard
-                    </a>
-                    <a 
-                      href="/profile"
-                      className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                    >
-                      <User className="w-4 h-4 mr-3" />
-                      Profile
-                    </a>
-                    <a 
-                      href="/security"
-                      className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                    >
-                      <Settings className="w-4 h-4 mr-3" />
-                      Security
-                    </a>
-                  </div>
-                  
-                  <div className="border-t border-gray-200 py-1">
-                    <button
-                      onClick={handleLogout}
-                      className="flex items-center w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50"
-                    >
-                      <LogOut className="w-4 h-4 mr-3" />
-                      Sign Out
-                    </button>
-                  </div>
-                </div>
+                </>
               )}
             </div>
           </div>
@@ -255,94 +279,127 @@ const Header = () => {
           </div>
         </div>
 
-        {/* Mobile Menu */}
+        {/* Mobile Menu with higher z-index */}
         {isMobileMenuOpen && (
-          <div className="md:hidden bg-white border-t border-gray-200">
-            <div className="px-4 py-2 space-y-1">
-              {/* Mobile User Info - Compact */}
-              <div className="flex items-center space-x-3 px-3 py-3 border-b border-gray-200">
-                <div className="w-8 h-8 bg-orange-600 rounded-full flex items-center justify-center text-white font-semibold text-sm">
-                  {getInitials(getDisplayName(user))}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="font-medium text-gray-900 truncate text-sm">
-                    {getDisplayName(user)}
+          <>
+            {/* Mobile Menu Backdrop */}
+            <div 
+              className="fixed inset-0 bg-black bg-opacity-25 z-40 md:hidden"
+              onClick={() => setIsMobileMenuOpen(false)}
+            ></div>
+            
+            {/* Mobile Menu */}
+            <div className="absolute top-full left-0 right-0 bg-white border-t border-gray-200 shadow-xl z-[60] md:hidden">
+              <div className="px-4 py-2 space-y-1">
+                {/* Mobile User Info - Compact */}
+                <div className="flex items-center space-x-3 px-3 py-3 border-b border-gray-200">
+                  <div className="w-8 h-8 bg-orange-600 rounded-full flex items-center justify-center text-white font-semibold text-sm">
+                    {getInitials(getDisplayName(user))}
                   </div>
-                  <div className="text-xs text-gray-600 truncate">{user.email}</div>
-                  <span className="inline-block mt-1 px-2 py-0.5 text-xs font-medium text-orange-700 bg-orange-100 rounded-full">
-                    {getRoleDisplayName(user.role)}
-                  </span>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-medium text-gray-900 truncate text-sm">
+                      {getDisplayName(user)}
+                    </div>
+                    <div className="text-xs text-gray-600 truncate">{user.email}</div>
+                    <span className="inline-block mt-1 px-2 py-0.5 text-xs font-medium text-orange-700 bg-orange-100 rounded-full">
+                      {getRoleDisplayName(user.role)}
+                    </span>
+                  </div>
                 </div>
-              </div>
 
-              {/* Mobile Navigation Links */}
-              <a 
-                href={getDashboardRoute(user.role)} 
-                className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm"
-              >
-                <Shield className="w-4 h-4 mr-2" />
-                Dashboard
-              </a>
-              
-              <a 
-                href="/cases"
-                className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm"
-              >
-                <FileText className="w-4 h-4 mr-2" />
-                Cases
-              </a>
-              
-              <a 
-                href="/about"
-                className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm"
-              >
-                <Info className="w-4 h-4 mr-2" />
-                About
-              </a>
-              
-              <a 
-                href="/contact"
-                className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm"
-              >
-                <Phone className="w-4 h-4 mr-2" />
-                Contact Us
-              </a>
-              
-              {user.role === 'admin' && (
-                <>
-                  <a href="/admin/users-management" className="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm">
-                    Users Management
-                  </a>
-                  <a href="/admin/contact-management" className="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm">
-                    Contact Messages
-                  </a>
-                </>
-              )}
-
-              {(user.role === 'police' || user.role === 'admin') && (
-                <a href="/evidence" className="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm">
-                  Evidence
+                {/* Mobile Navigation Links */}
+                <a 
+                  href={getDashboardRoute(user.role)} 
+                  className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  <Shield className="w-4 h-4 mr-2" />
+                  Dashboard
                 </a>
-              )}
+                
+                <a 
+                  href="/cases"
+                  className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  <FileText className="w-4 h-4 mr-2" />
+                  Cases
+                </a>
+                
+                <a 
+                  href="/about"
+                  className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  <Info className="w-4 h-4 mr-2" />
+                  About
+                </a>
+                
+                <a 
+                  href="/contact"
+                  className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  <Phone className="w-4 h-4 mr-2" />
+                  Contact Us
+                </a>
+                
+                {user.role === 'admin' && (
+                  <>
+                    <a 
+                      href="/admin/users-management" 
+                      className="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      Users Management
+                    </a>
+                    <a 
+                      href="/admin/contact-management" 
+                      className="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      Contact Messages
+                    </a>
+                  </>
+                )}
 
-              <a href="/profile" className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm">
-                <User className="w-4 h-4 mr-2" />
-                Profile
-              </a>
-              <a href="/security" className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm">
-                <Settings className="w-4 h-4 mr-2" />
-                Security
-              </a>
-              
-              <button
-                onClick={handleLogout}
-                className="flex items-center w-full text-left px-3 py-2 text-red-600 hover:bg-red-50 rounded-md text-sm"
-              >
-                <LogOut className="w-4 h-4 mr-2" />
-                Sign Out
-              </button>
+                {(user.role === 'police' || user.role === 'admin') && (
+                  <a 
+                    href="/evidence" 
+                    className="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    Evidence
+                  </a>
+                )}
+
+                <a 
+                  href="/profile" 
+                  className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  <User className="w-4 h-4 mr-2" />
+                  Profile
+                </a>
+                <a 
+                  href="/security" 
+                  className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  <Settings className="w-4 h-4 mr-2" />
+                  Security
+                </a>
+                
+                <button
+                  onClick={handleLogout}
+                  className="flex items-center w-full text-left px-3 py-2 text-red-600 hover:bg-red-50 rounded-md text-sm transition-colors"
+                >
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Sign Out
+                </button>
+              </div>
             </div>
-          </div>
+          </>
         )}
       </div>
     </header>

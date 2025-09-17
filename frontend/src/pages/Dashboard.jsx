@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
     Scale,
     Shield,
@@ -31,8 +32,34 @@ import {
     Key,
     Clock
 } from 'lucide-react';
+import { BlogGrid } from '../components/BlogCard';
+import axios from 'axios';
 
 const Dashboard = () => {
+    const [latestBlogs, setLatestBlogs] = useState([]);
+    const [blogsLoading, setBlogsLoading] = useState(true);
+
+    const API_BASE_URL = 'http://localhost:5000/api';
+
+    // Fetch latest blogs for dashboard
+    useEffect(() => {
+        const fetchLatestBlogs = async () => {
+            try {
+                setBlogsLoading(true);
+                const response = await axios.get(`${API_BASE_URL}/blogs?limit=6`);
+                if (response.data.success) {
+                    setLatestBlogs(response.data.blogs);
+                }
+            } catch (error) {
+                console.error('Error fetching latest blogs:', error);
+            } finally {
+                setBlogsLoading(false);
+            }
+        };
+
+        fetchLatestBlogs();
+    }, []);
+
     const stats = [
         { label: 'Evidence Secured', value: '100,000+', icon: Shield },
         { label: 'Active Users', value: '5,000+', icon: Users },
@@ -284,8 +311,33 @@ const Dashboard = () => {
                 </div>
             </section>
 
-            {/* Features Section */}
+            {/* Latest Legal Articles Section - NEW */}
             <section className="py-16">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="text-center mb-12">
+                        <h2 className="text-3xl font-bold text-gray-900 mb-4">Latest Legal Insights</h2>
+                        <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+                            Stay informed with expert analysis, case studies, and legal updates from India's top legal professionals
+                        </p>
+                    </div>
+
+                    <BlogGrid posts={latestBlogs} loading={blogsLoading} />
+
+                    <div className="text-center mt-8">
+                        <Link
+                            to="/blog"
+                            className="inline-flex items-center gap-2 bg-orange-600 text-white px-6 py-3 rounded-lg hover:bg-orange-700 transition-colors"
+                        >
+                            <BookOpen className="w-5 h-5" />
+                            View All Articles
+                            <ArrowRight className="w-4 h-4" />
+                        </Link>
+                    </div>
+                </div>
+            </section>
+
+            {/* Features Section */}
+            <section className="py-16 bg-gray-50">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center mb-12">
                         <h2 className="text-3xl font-bold text-gray-900 mb-4">Core Features</h2>
@@ -314,7 +366,7 @@ const Dashboard = () => {
             </section>
 
             {/* How It Works Section */}
-            <section className="py-16 bg-gray-50">
+            <section className="py-16">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center mb-12">
                         <h2 className="text-3xl font-bold text-gray-900 mb-4">How It Works</h2>
@@ -342,7 +394,7 @@ const Dashboard = () => {
             </section>
 
             {/* Benefits Section */}
-            <section className="py-16">
+            <section className="py-16 bg-gray-50">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center mb-12">
                         <h2 className="text-3xl font-bold text-gray-900 mb-4">Key Benefits</h2>
@@ -355,7 +407,7 @@ const Dashboard = () => {
                         {benefits.map((benefit, index) => {
                             const Icon = benefit.icon;
                             return (
-                                <div key={index} className="bg-orange-50 rounded-lg p-8 flex items-start space-x-4">
+                                <div key={index} className="bg-white rounded-lg p-8 flex items-start space-x-4 shadow-sm">
                                     <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">
                                         <Icon className="w-6 h-6 text-orange-600" />
                                     </div>
@@ -371,7 +423,7 @@ const Dashboard = () => {
             </section>
 
             {/* Values Section */}
-            <section className="py-16 bg-gray-50">
+            <section className="py-16">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center mb-12">
                         <h2 className="text-3xl font-bold text-gray-900 mb-4">Our Core Values</h2>
@@ -471,7 +523,7 @@ const Dashboard = () => {
             )}
 
             {/* Awards & Recognition */}
-            <section className="py-16">
+            <section className="py-16 bg-gray-50">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center mb-12">
                         <h2 className="text-3xl font-bold text-gray-900 mb-4">Awards & Recognition</h2>

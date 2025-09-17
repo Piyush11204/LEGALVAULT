@@ -7,6 +7,28 @@ import {
     Copy, Facebook, Twitter, Linkedin, Send, AlertCircle
 } from 'lucide-react';
 
+// Utility function to preprocess content and ensure paragraphs
+const formatContent = (content) => {
+    // If content is empty or null, return a default message
+    if (!content) return '<p>No content available.</p>';
+
+    // Check if content is already HTML (contains tags)
+    const hasHtmlTags = /<[a-z][\s\S]*>/i.test(content);
+
+    if (!hasHtmlTags) {
+        // If plain text, split by double newlines and wrap in <p> tags
+        const paragraphs = content
+            .split(/\n\s*\n/)
+            .map(para => para.trim())
+            .filter(para => para.length > 0)
+            .map(para => `<p>${para}</p>`);
+        return paragraphs.join('');
+    }
+
+    // If already HTML, return as-is (assuming it’s sanitized elsewhere)
+    return content;
+};
+
 const Blogdetails = () => {
     const { slug } = useParams();
     const navigate = useNavigate();
@@ -14,13 +36,9 @@ const Blogdetails = () => {
     const [relatedBlogs, setRelatedBlogs] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const [liked, setLiked] = useState(false);
     const [likeCount, setLikeCount] = useState(0);
     const [shareCount, setShareCount] = useState(0);
     const [showShareMenu, setShowShareMenu] = useState(false);
-    const [comments, setComments] = useState([]);
-    const [newComment, setNewComment] = useState('');
-    const [commentError, setCommentError] = useState('');
 
     const API_BASE_URL = 'http://localhost:5000/api';
 
@@ -36,11 +54,12 @@ const Blogdetails = () => {
             
             if (response.data.success) {
                 const fetchedBlog = response.data.blog;
+                // Preprocess the content before setting it
+                fetchedBlog.content = formatContent(fetchedBlog.content);
                 setBlog(fetchedBlog);
                 setRelatedBlogs(response.data.relatedBlogs || []);
                 setLikeCount(fetchedBlog.likeCount || 0);
                 setShareCount(fetchedBlog.shares || 0);
-                setComments(fetchedBlog.comments || []);
                 
                 // Update page meta data
                 if (fetchedBlog.metaTitle) {
@@ -55,73 +74,6 @@ const Blogdetails = () => {
             setError('Failed to load blog post. Please try again later.');
         } finally {
             setLoading(false);
-        }
-    };
-
-    const handleLike = async () => {
-        try {
-            const token = localStorage.getItem('token');
-            if (!token) {
-                navigate('/login');
-                return;
-            }
-
-            // Optimistic update
-            setLiked(!liked);
-            setLikeCount(prev => liked ? prev - 1 : prev + 1);
-
-            await axios.post(
-                `${API_BASE_URL}/blogs/${blog._id}/like`,
-                {},
-                { headers: { Authorization: `Bearer ${token}` } }
-            );
-        } catch (err) {
-            // Revert on error
-            setLiked(!liked);
-            setLikeCount(prev => liked ? prev + 1 : prev - 1);
-        }
-    };
-
-    const handleSubmitComment = async (e) => {
-        e.preventDefault();
-        setCommentError('');
-
-        if (!newComment.trim()) {
-            setCommentError('Comment cannot be empty');
-            return;
-        }
-
-        try {
-            const token = localStorage.getItem('token');
-            if (!token) {
-                navigate('/login');
-                return;
-            }
-
-            // Optimistic update
-            const tempComment = {
-                _id: Date.now(),
-                user: { fullName: 'You' }, // Placeholder, backend will populate
-                comment: newComment,
-                commentedAt: new Date(),
-                isApproved: false // Assuming needs approval
-            };
-            setComments(prev => [...prev, tempComment]);
-            setNewComment('');
-
-            const response = await axios.post(
-                `${API_BASE_URL}/blogs/${blog._id}/comment`,
-                { comment: newComment },
-                { headers: { Authorization: `Bearer ${token}` } }
-            );
-
-            // Update with real comment from server if needed
-            if (response.data.success) {
-                setComments(response.data.blog.comments || comments);
-            }
-        } catch (err) {
-            setCommentError('Failed to post comment. Please try again.');
-            // Revert optimistic update if needed
         }
     };
 
@@ -251,25 +203,12 @@ const Blogdetails = () => {
                     {/* Engagement Buttons */}
                     <div className="flex items-center gap-4 mb-8">
                         <button
-                            onClick={handleLike}
-                            className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
-                                liked ? 'bg-orange-100 text-orange-600' : 'bg-gray-100 text-gray-600 hover:bg-orange-100 hover:text-orange-600'
-                            }`}
-                        >
-                            <ThumbsUp className="w-5 h-5" />
-                            <span>{likeCount} Likes</span>
-                        </button>
-                        <button
                             onClick={() => setShowShareMenu(!showShareMenu)}
                             className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-600 rounded-lg hover:bg-orange-100 hover:text-orange-600 transition-colors"
                         >
                             <Share2 className="w-5 h-5" />
                             <span>{shareCount} Shares</span>
                         </button>
-                        <div className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-600 rounded-lg">
-                            <MessageCircle className="w-5 h-5" />
-                            <span>{comments.length} Comments</span>
-                        </div>
                     </div>
 
                     {showShareMenu && (
@@ -327,8 +266,88 @@ const Blogdetails = () => {
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                         {/* Main Article */}
                         <div className="lg:col-span-2 bg-white rounded-xl shadow-sm p-8">
+                            <style>
+                                {`
+                                    .article-content h1,
+                                    .article-content h2,
+                                    .article-content h3,
+                                    .article-content h4,
+                                    .article-content h5,
+                                    .article-content h6 {
+                                        margin-top: 2.5rem;
+                                        margin-bottom: 1rem;
+                                        font-weight: 700;
+                                        line-height: 1.3;
+                                        color: #1F2937;
+                                    }
+                                    .article-content h1 { font-size: 2rem; }
+                                    .article-content h2 { font-size: 1.75rem; }
+                                    .article-content h3 { font-size: 1.5rem; }
+                                    .article-content h4 { font-size: 1.25rem; }
+                                    .article-content p {
+                                        margin-bottom: 1.75rem;
+                                        line-height: 1.9;
+                                        color: #374151;
+                                        font-size: 1.125rem;
+                                    }
+                                    .article-content ul,
+                                    .article-content ol {
+                                        margin-bottom: 1.75rem;
+                                        padding-left: 2.5rem;
+                                        line-height: 1.9;
+                                        color: #374151;
+                                    }
+                                    .article-content li {
+                                        margin-bottom: 0.75rem;
+                                        font-size: 1.125rem;
+                                    }
+                                    .article-content blockquote {
+                                        border-left: 6px solid #F97316;
+                                        padding-left: 1.5rem;
+                                        margin: 2rem 0;
+                                        color: #4B5563;
+                                        font-style: italic;
+                                        background-color: #F9FAFB;
+                                        padding: 1rem 1.5rem;
+                                        border-radius: 0.5rem;
+                                    }
+                                    .article-content img {
+                                        max-width: 100%;
+                                        height: auto;
+                                        margin: 2rem auto;
+                                        border-radius: 0.5rem;
+                                        display: block;
+                                    }
+                                    .article-content a {
+                                        color: #F97316;
+                                        text-decoration: underline;
+                                        transition: color 0.2s;
+                                    }
+                                    .article-content a:hover {
+                                        color: #EA580C;
+                                    }
+                                    .article-content code {
+                                        background-color: #F3F4F6;
+                                        padding: 0.2rem 0.4rem;
+                                        border-radius: 0.25rem;
+                                        font-family: monospace;
+                                        font-size: 0.95rem;
+                                    }
+                                    .article-content pre {
+                                        background-color: #F3F4F6;
+                                        padding: 1.25rem;
+                                        border-radius: 0.5rem;
+                                        overflow-x: auto;
+                                        margin-bottom: 1.75rem;
+                                        font-size: 0.95rem;
+                                    }
+                                    .article-content * + * {
+                                        margin-top: 1rem;
+                                    }
+                                `}
+                            </style>
                             <div 
-                                className="prose prose-lg max-w-none prose-headings:text-gray-900 prose-a:text-orange-600 prose-blockquote:border-orange-600 prose-code:bg-gray-100"
+                                className="prose prose-lg max-w-none prose-headings:text-gray-900 prose-a:text-orange-600 prose-blockquote:border-orange-600 prose-code:bg-gray-100 article-content"
                                 dangerouslySetInnerHTML={{ __html: blog.content }}
                             />
 
@@ -428,13 +447,6 @@ const Blogdetails = () => {
                                     <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
                                     <div className="space-y-2">
                                         <button 
-                                            onClick={handleLike}
-                                            className="w-full flex items-center gap-2 px-4 py-2 hover:bg-gray-50 rounded text-left"
-                                        >
-                                            <ThumbsUp className="w-5 h-5" />
-                                            Like this article
-                                        </button>
-                                        <button 
                                             onClick={() => setShowShareMenu(true)}
                                             className="w-full flex items-center gap-2 px-4 py-2 hover:bg-gray-50 rounded text-left"
                                         >
@@ -455,74 +467,6 @@ const Blogdetails = () => {
                     </div>
                 </div>
             </div>
-
-            {/* Comments Section */}
-            <div className="bg-gray-100 py-12">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <h2 className="text-2xl font-bold text-gray-900 mb-8">Comments ({comments.length})</h2>
-                    
-                    {/* Existing Comments */}
-                    <div className="space-y-6 mb-8">
-                        {comments.length === 0 ? (
-                            <p className="text-gray-600 text-center py-8">No comments yet. Be the first to comment!</p>
-                        ) : (
-                            comments.map((comment) => (
-                                <div key={comment._id} className="bg-white rounded-lg shadow-sm p-6">
-                                    <div className="flex items-center gap-4 mb-4">
-                                        <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center">
-                                            <User className="w-5 h-5 text-gray-600" />
-                                        </div>
-                                        <div>
-                                            <h4 className="font-medium text-gray-900">{comment.user?.fullName || 'Anonymous'}</h4>
-                                            <p className="text-sm text-gray-500">
-                                                {formatDate(comment.commentedAt)}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <p className="text-gray-700">{comment.comment}</p>
-                                    {!comment.isApproved && (
-                                        <p className="text-sm text-yellow-600 mt-2 flex items-center gap-1">
-                                            <AlertCircle className="w-4 h-4" />
-                                            Pending approval
-                                        </p>
-                                    )}
-                                </div>
-                            ))
-                        )}
-                    </div>
-
-                    {/* Add Comment Form */}
-                    <div className="bg-white rounded-lg shadow-sm p-6">
-                        <h3 className="text-lg font-semibold text-gray-900 mb-4">Add a Comment</h3>
-                        <form onSubmit={handleSubmitComment}>
-                            <textarea
-                                value={newComment}
-                                onChange={(e) => setNewComment(e.target.value)}
-                                placeholder="Write your comment here... (max 500 characters)"
-                                maxLength={500}
-                                rows={4}
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 mb-4"
-                            />
-                            {commentError && (
-                                <p className="text-red-600 text-sm mb-4 flex items-center gap-1">
-                                    <AlertCircle className="w-4 h-4" />
-                                    {commentError}
-                                </p>
-                            )}
-                            <div className="flex justify-end">
-                                <button
-                                    type="submit"
-                                    className="inline-flex items-center gap-2 px-6 py-3 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors"
-                                >
-                                    <Send className="w-4 h-4" />
-                                    Post Comment
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            </div>
-
             {/* Related Articles */}
             {relatedBlogs.length > 0 && (
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -563,53 +507,7 @@ const Blogdetails = () => {
                 </div>
             )}
 
-            {/* Footer */}
-            <footer className="bg-gray-900 text-white py-8 mt-auto">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-                        <div>
-                            <h4 className="text-lg font-semibold mb-4">LEGALVAULT</h4>
-                            <p className="text-sm text-gray-400">
-                                Your trusted platform for legal insights and resources.
-                            </p>
-                        </div>
-                        <div>
-                            <h4 className="text-lg font-semibold mb-4">Quick Links</h4>
-                            <ul className="space-y-2 text-sm">
-                                <li><Link to="/" className="text-gray-400 hover:text-white">Home</Link></li>
-                                <li><Link to="/blog" className="text-gray-400 hover:text-white">Blog</Link></li>
-                                <li><Link to="/about" className="text-gray-400 hover:text-white">About Us</Link></li>
-                                <li><Link to="/contact" className="text-gray-400 hover:text-white">Contact</Link></li>
-                            </ul>
-                        </div>
-                        <div>
-                            <h4 className="text-lg font-semibold mb-4">Legal</h4>
-                            <ul className="space-y-2 text-sm">
-                                <li><Link to="/privacy" className="text-gray-400 hover:text-white">Privacy Policy</Link></li>
-                                <li><Link to="/terms" className="text-gray-400 hover:text-white">Terms of Service</Link></li>
-                                <li><Link to="/disclaimer" className="text-gray-400 hover:text-white">Disclaimer</Link></li>
-                            </ul>
-                        </div>
-                        <div>
-                            <h4 className="text-lg font-semibold mb-4">Connect</h4>
-                            <div className="flex gap-4">
-                                <a href="https://facebook.com" target="_blank" rel="noopener noreferrer">
-                                    <Facebook className="w-6 h-6 text-gray-400 hover:text-white" />
-                                </a>
-                                <a href="https://twitter.com" target="_blank" rel="noopener noreferrer">
-                                    <Twitter className="w-6 h-6 text-gray-400 hover:text-white" />
-                                </a>
-                                <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer">
-                                    <Linkedin className="w-6 h-6 text-gray-400 hover:text-white" />
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="mt-8 pt-8 border-t border-gray-800 text-center text-sm text-gray-400">
-                        © 2025 LEGALVAULT. All rights reserved.
-                    </div>
-                </div>
-            </footer>
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12"></div>
         </div>
     );
 };

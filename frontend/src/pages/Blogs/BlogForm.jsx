@@ -2,13 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import { 
-    Save, Eye, Upload, X, Plus, Minus, ArrowLeft, Scale, 
-    BookOpen, AlertCircle, CheckCircle2 
+    Save, Eye, Upload, X, Plus, ArrowLeft, Scale, 
+    BookOpen, AlertCircle, CheckCircle2, Bold, Italic, 
+    List, Link2, Type
 } from 'lucide-react';
 
 const BlogForm = () => {
     const navigate = useNavigate();
-    const { id } = useParams(); // For editing existing blogs
+    const { id } = useParams();
     const isEditing = !!id;
 
     const [loading, setLoading] = useState(false);
@@ -34,7 +35,6 @@ const BlogForm = () => {
     // File uploads
     const [featuredImage, setFeaturedImage] = useState(null);
     const [featuredImagePreview, setFeaturedImagePreview] = useState(null);
-    const [additionalImages, setAdditionalImages] = useState([]);
 
     // Dynamic fields
     const [citedCases, setCitedCases] = useState([
@@ -154,6 +154,24 @@ const BlogForm = () => {
         setFeaturedImagePreview(null);
     };
 
+    // Simple text formatting functions
+    const insertFormatting = (before, after = '') => {
+        const textarea = document.getElementById('content-textarea');
+        const start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+        const selectedText = textarea.value.substring(start, end);
+        const replacement = before + selectedText + after;
+        
+        const newValue = textarea.value.substring(0, start) + replacement + textarea.value.substring(end);
+        setFormData(prev => ({ ...prev, content: newValue }));
+        
+        // Reset cursor position
+        setTimeout(() => {
+            textarea.focus();
+            textarea.setSelectionRange(start + before.length, start + before.length + selectedText.length);
+        }, 0);
+    };
+
     const addCitedCase = () => {
         setCitedCases(prev => [...prev, { caseName: '', citation: '', year: '', court: '' }]);
     };
@@ -219,10 +237,6 @@ const BlogForm = () => {
                 submitFormData.append('featuredImage', featuredImage);
             }
 
-            additionalImages.forEach(image => {
-                submitFormData.append('images', image);
-            });
-
             // Add cited cases and related acts
             submitFormData.append('citedCases', JSON.stringify(
                 citedCases.filter(c => c.caseName.trim() !== '')
@@ -258,8 +272,19 @@ const BlogForm = () => {
     };
 
     const handlePreview = () => {
-        // Open preview in new tab (you can implement a preview route)
-        window.open(`/blog/preview?title=${encodeURIComponent(formData.title)}`, '_blank');
+        const previewData = {
+            ...formData,
+            featuredImage: featuredImagePreview ? { url: featuredImagePreview } : null,
+            citedCases: citedCases.filter(c => c.caseName.trim() !== ''),
+            relatedActs: relatedActs.filter(a => a.actName.trim() !== ''),
+            author: { fullName: 'Preview User', role: 'admin' },
+            publishedAt: new Date().toISOString(),
+            views: 0,
+            readTime: Math.ceil(formData.content.split(' ').length / 200)
+        };
+        
+        sessionStorage.setItem('blogPreview', JSON.stringify(previewData));
+        window.open(`/blog/preview`, '_blank');
     };
 
     if (loading) {
@@ -370,23 +395,77 @@ const BlogForm = () => {
                             </p>
                         </div>
 
-                        {/* Content */}
+                        {/* Content with Simple Text Editor */}
                         <div className="mb-8">
                             <label className="block text-sm font-medium text-gray-700 mb-2">
                                 Article Content *
                             </label>
+                            
+                            {/* Simple Formatting Toolbar */}
+                            <div className="border border-gray-300 rounded-t-lg bg-gray-50 p-2 flex gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => insertFormatting('**', '**')}
+                                    className="p-2 hover:bg-gray-200 rounded"
+                                    title="Bold"
+                                >
+                                    <Bold className="w-4 h-4" />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => insertFormatting('*', '*')}
+                                    className="p-2 hover:bg-gray-200 rounded"
+                                    title="Italic"
+                                >
+                                    <Italic className="w-4 h-4" />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => insertFormatting('\n## ', '')}
+                                    className="p-2 hover:bg-gray-200 rounded"
+                                    title="Heading"
+                                >
+                                    <Type className="w-4 h-4" />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => insertFormatting('\n- ', '')}
+                                    className="p-2 hover:bg-gray-200 rounded"
+                                    title="List"
+                                >
+                                    <List className="w-4 h-4" />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => insertFormatting('[', '](url)')}
+                                    className="p-2 hover:bg-gray-200 rounded"
+                                    title="Link"
+                                >
+                                    <Link2 className="w-4 h-4" />
+                                </button>
+                            </div>
+
                             <textarea
+                                id="content-textarea"
                                 name="content"
                                 value={formData.content}
                                 onChange={handleInputChange}
-                                placeholder="Write your comprehensive legal article here..."
+                                placeholder="Write your comprehensive legal article here using markdown formatting..."
                                 rows={20}
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 font-mono text-sm"
+                                className="w-full px-4 py-3 border border-gray-300 rounded-b-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 font-mono text-sm"
+                                style={{ borderTop: 'none' }}
                                 required
                             />
-                            <p className="text-sm text-gray-500 mt-1">
-                                You can use HTML tags for formatting
-                            </p>
+                            <div className="text-sm text-gray-500 mt-2">
+                                <p>Formatting guide:</p>
+                                <ul className="list-disc list-inside space-y-1">
+                                    <li><code>**bold text**</code> for <strong>bold</strong></li>
+                                    <li><code>*italic text*</code> for <em>italic</em></li>
+                                    <li><code>## Heading</code> for headings</li>
+                                    <li><code>- List item</code> for bullet points</li>
+                                    <li><code>[Link text](url)</code> for links</li>
+                                </ul>
+                            </div>
                         </div>
 
                         {/* Featured Image */}
@@ -497,7 +576,7 @@ const BlogForm = () => {
                         </h3>
                         <div className="space-y-4">
                             {citedCases.map((citedCase, index) => (
-                                <div key={index} className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                                <div key={index} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 border border-gray-200 rounded-lg">
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
                                             Case Name
@@ -506,7 +585,8 @@ const BlogForm = () => {
                                             type="text"
                                             value={citedCase.caseName}
                                             onChange={e => updateCitedCase(index, 'caseName', e.target.value)}
-                                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                                            placeholder="Enter case name"
                                         />
                                     </div>
 
@@ -518,7 +598,8 @@ const BlogForm = () => {
                                             type="text"
                                             value={citedCase.citation}
                                             onChange={e => updateCitedCase(index, 'citation', e.target.value)}
-                                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                                            placeholder="AIR 2023 SC 123"
                                         />
                                     </div>
 
@@ -530,7 +611,8 @@ const BlogForm = () => {
                                             type="text"
                                             value={citedCase.year}
                                             onChange={e => updateCitedCase(index, 'year', e.target.value)}
-                                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                                            placeholder="2023"
                                         />
                                     </div>
 
@@ -538,22 +620,24 @@ const BlogForm = () => {
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
                                             Court
                                         </label>
-                                        <input
-                                            type="text"
-                                            value={citedCase.court}
-                                            onChange={e => updateCitedCase(index, 'court', e.target.value)}
-                                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
-                                        />
-                                    </div>
-
-                                    <div className="flex items-center justify-end gap-2 sm:col-span-1">
-                                        <button
-                                            type="button"
-                                            onClick={() => removeCitedCase(index)}
-                                            className="px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
-                                        >
-                                            <X className="w-4 h-4" />
-                                        </button>
+                                        <div className="flex gap-2">
+                                            <input
+                                                type="text"
+                                                value={citedCase.court}
+                                                onChange={e => updateCitedCase(index, 'court', e.target.value)}
+                                                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                                                placeholder="Supreme Court"
+                                            />
+                                            {citedCases.length > 1 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeCitedCase(index)}
+                                                    className="px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
+                                                >
+                                                    <X className="w-4 h-4" />
+                                                </button>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
                             ))}
@@ -577,8 +661,8 @@ const BlogForm = () => {
                         </h3>
                         <div className="space-y-4">
                             {relatedActs.map((act, index) => (
-                                <div key={index} className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                                    <div>
+                                <div key={index} className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 border border-gray-200 rounded-lg">
+                                    <div className="sm:col-span-2">
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
                                             Act Name
                                         </label>
@@ -586,7 +670,8 @@ const BlogForm = () => {
                                             type="text"
                                             value={act.actName}
                                             onChange={e => updateRelatedAct(index, 'actName', e.target.value)}
-                                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                                            placeholder="Indian Penal Code, 1860"
                                         />
                                     </div>
 
@@ -594,22 +679,24 @@ const BlogForm = () => {
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
                                             Sections
                                         </label>
-                                        <input
-                                            type="text"
-                                            value={act.sections.join(', ')}
-                                            onChange={e => updateRelatedAct(index, 'sections', e.target.value)}
-                                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
-                                        />
-                                    </div>
-
-                                    <div className="flex items-center justify-end gap-2 sm:col-span-1">
-                                        <button
-                                            type="button"
-                                            onClick={() => removeRelatedAct(index)}
-                                            className="px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
-                                        >
-                                            <X className="w-4 h-4" />
-                                        </button>
+                                        <div className="flex gap-2">
+                                            <input
+                                                type="text"
+                                                value={act.sections.join(', ')}
+                                                onChange={e => updateRelatedAct(index, 'sections', e.target.value)}
+                                                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                                                placeholder="300, 302, 304"
+                                            />
+                                            {relatedActs.length > 1 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeRelatedAct(index)}
+                                                    className="px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
+                                                >
+                                                    <X className="w-4 h-4" />
+                                                </button>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
                             ))}
@@ -672,7 +759,7 @@ const BlogForm = () => {
                                     value={formData.canonicalUrl}
                                     onChange={handleInputChange}
                                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
-                                    placeholder="http://localhost:5000/blog/your-post"
+                                    placeholder="https://legalvault.com/blog/your-post"
                                 />
                             </div>
                         </div>
@@ -697,6 +784,9 @@ const BlogForm = () => {
                                 Publish immediately
                             </label>
                         </div>
+                        <p className="text-sm text-gray-500 mt-2">
+                            If unchecked, the article will be saved as a draft
+                        </p>
                     </div>
 
                     {/* Form Actions */}
@@ -705,22 +795,22 @@ const BlogForm = () => {
                             <button
                                 type="button"
                                 onClick={handlePreview}
-                                className="inline-flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+                                className="inline-flex items-center gap-2 px-6 py-3 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
                             >
                                 <Eye className="w-4 h-4" />
                                 Preview
                             </button>
                             <button
                                 type="button"
-                                onClick={() => navigate('/admin/blog')}
-                                className="inline-flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+                                onClick={() => navigate(-1)}
+                                className="inline-flex items-center gap-2 px-6 py-3 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
                             >
                                 Cancel
                             </button>
                             <button
                                 type="submit"
                                 disabled={saving}
-                                className="inline-flex items-center gap-2 px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors disabled:opacity-50"
+                                className="inline-flex items-center gap-2 px-6 py-3 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors disabled:opacity-50"
                             >
                                 <Save className="w-4 h-4" />
                                 {saving ? 'Saving...' : (isEditing ? 'Update Article' : 'Create Article')}
