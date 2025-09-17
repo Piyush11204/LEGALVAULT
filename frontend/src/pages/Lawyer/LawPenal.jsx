@@ -336,7 +336,7 @@ const LawPenal = () => {
             <div className="flex items-center space-x-3">
               <Scale className="w-8 h-8 text-blue-600" />
               <div>
-                <h1 className="text-3xl font-bold text-gray-900">Indian Legal Acts Repository</h1>
+                <h1 className="text-3xl font-bold text-gray-900">Indian Legal Acts </h1>
                 <p className="text-gray-600">Comprehensive access to key Indian statutes and codes</p>
               </div>
             </div>

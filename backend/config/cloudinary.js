@@ -6,12 +6,20 @@ try {
     cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
     api_key: process.env.CLOUDINARY_API_KEY,
     api_secret: process.env.CLOUDINARY_API_SECRET,
-    secure: true,
+    secure: true
   });
-  logger.info('Cloudinary configured successfully');
+
+  // Test the configuration
+  cloudinary.api.ping((error, result) => {
+    if (error) {
+      logger.error('❌ Cloudinary connection failed:', error.message);
+    } else {
+      logger.info('✅ Cloudinary connected successfully');
+    }
+  });
+
 } catch (error) {
-  logger.error('Cloudinary configuration failed', { error: error.message });
-  throw error;
+  logger.error('❌ Cloudinary configuration error:', error.message);
 }
 
 module.exports = cloudinary;

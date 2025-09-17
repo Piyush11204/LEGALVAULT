@@ -13,6 +13,9 @@ import AdminDashboard from './pages/Admin/AdminDashboard';
 import UsersManagement from './pages/Admin/UserManagement/UsersManagement';
 import UserDetails from './pages/Admin/UserManagement/Userdetails'; // Add this import
 import ContactManagement from './pages/Admin/ContactManagement';
+import Blog from './pages/Blogs/Blog';
+import Blogdetails from './pages/Blogs/Blogdetails';
+import BlogForm from './pages/Blogs/BlogForm';
 import BlogManagement from './pages/Admin/BlogManagement';
 import PoliceDashboard from './pages/PoliceDashboard';
 import LawyerDashboard from './pages/Lawyer/LawyerDashboard';
@@ -126,6 +129,17 @@ function App() {
 
         <Route
           path="/lawyer-dashboard"
+          element={
+            <ProtectedRoute>
+              <AuthenticatedLayout>
+                <LawyerDashboard />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
+        
+        <Route
+          path="/lawyer/dashboard"
           element={
             <ProtectedRoute>
               <AuthenticatedLayout>
@@ -386,6 +400,61 @@ function App() {
             </ProtectedRoute>
           }
         />
+
+        {/* Blog Routes - Public */}
+        <Route path="/blog" element={
+          <PublicLayout>
+            <Blog />
+          </PublicLayout>
+        } />
+        
+        <Route path="/blog/:slug" element={
+          <PublicLayout>
+            <Blogdetails />
+          </PublicLayout>
+        } />
+
+        {/* Blog Creation/Edit Routes - Protected */}
+        <Route path="/blog/create" element={
+          <ProtectedRoute>
+            <AuthenticatedLayout>
+              <BlogForm />
+            </AuthenticatedLayout>
+          </ProtectedRoute>
+        } />
+
+        <Route path="/blog/edit/:id" element={
+          <ProtectedRoute>
+            <AuthenticatedLayout>
+              <BlogForm />
+            </AuthenticatedLayout>
+          </ProtectedRoute>
+        } />
+
+        <Route path="/user/blogs" element={
+          <ProtectedRoute>
+            <AuthenticatedLayout>
+              <BlogForm mode="manage" />
+            </AuthenticatedLayout>
+          </ProtectedRoute>
+        } />
+
+        {/* Admin Blog Management Routes */}
+        <Route path="/admin/blogs" element={
+          <ProtectedRoute adminOnly={true}>
+            <AuthenticatedLayout>
+              <BlogManagement />
+            </AuthenticatedLayout>
+          </ProtectedRoute>
+        } />
+
+        <Route path="/admin/blogs/edit/:id" element={
+          <ProtectedRoute adminOnly={true}>
+            <AuthenticatedLayout>
+              <BlogForm mode="admin" />
+            </AuthenticatedLayout>
+          </ProtectedRoute>
+        } />
       </Routes>
     </Router>
   );

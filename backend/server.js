@@ -5,11 +5,14 @@ const express = require("express");
 const mongoose = require("mongoose");
 const authRoutes = require("./routes/authRoutes");
 const contactRoutes = require("./routes/ContactRoute");
-
 const cors = require("cors");
 const kycRoutes = require("./routes/kycRoutes");
 const errorMiddleware = require("./middlewares/errorMiddleware");
 const casesRoutes = require("./routes/casesRoutes");
+const blogRoutes = require("./routes/BlogsRoutes");
+
+// Import API Health Service
+const ApiHealthService = require("./services/ApiHealth");
 
 const app = express();
 
@@ -46,27 +49,123 @@ app.use("/api/auth", authRoutes);
 app.use("/api/contact", contactRoutes);
 app.use("/api/kyc", kycRoutes);
 app.use("/api/cases", casesRoutes);
+app.use("/api/blogs", blogRoutes);
 
-// Health check endpoint
+// Enhanced Health check endpoint with comprehensive API documentation
 app.get('/api/health', (req, res) => {
-  res.json({ 
-    status: 'OK', 
-    message: 'LEGALVAULT API is running',
-    timestamp: new Date().toISOString()
+  try {
+    const healthInfo = ApiHealthService.getHealthInfo(req);
+    res.status(200).json(healthInfo);
+  } catch (error) {
+    res.status(500).json({
+      status: 'ERROR',
+      message: 'Health check failed',
+      error: error.message,
+      timestamp: new Date().toISOString()
+    });
+  }
+});
+
+// API Documentation endpoint (simplified for quick reference)
+app.get('/api/docs', (req, res) => {
+  try {
+    const docsInfo = ApiHealthService.getQuickDocs(req);
+    res.status(200).json(docsInfo);
+  } catch (error) {
+    res.status(500).json({
+      status: 'ERROR',
+      message: 'Documentation generation failed',
+      error: error.message,
+      timestamp: new Date().toISOString()
+    });
+  }
+});
+
+// Root endpoint
+app.get('/', (req, res) => {
+  try {
+    const rootInfo = ApiHealthService.getRootInfo(req);
+    res.status(200).json(rootInfo);
+  } catch (error) {
+    res.status(500).json({
+      status: 'ERROR',
+      message: 'Root endpoint failed',
+      error: error.message,
+      timestamp: new Date().toISOString()
+    });
+  }
+});
+
+// API Status endpoint (lightweight health check)
+app.get('/api/status', (req, res) => {
+  res.status(200).json({
+    status: 'OK',
+    service: 'LEGALVAULT API',
+    timestamp: new Date().toISOString(),
+    uptime: `${Math.floor(process.uptime())} seconds`,
+    database: mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected',
+    environment: process.env.NODE_ENV || 'development'
   });
 });
 
 // Error Handling
 app.use(errorMiddleware);
 
-// Database Connection
+// 404 Handler for undefined routes
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    message: 'Route not found',
+    availableEndpoints: [
+      'GET /',
+      'GET /api/health',
+      'GET /api/docs',
+      'GET /api/status',
+      'POST /api/auth/register',
+      'POST /api/auth/login',
+      'GET /api/auth/profile',
+      'POST /api/contact',
+      'POST /api/cases'
+    ],
+    documentation: `${req.protocol}://${req.get('host')}/api/health`
+  });
+});
+
+// Database Connection with better error handling
 mongoose.connect(process.env.MONGO_URI)
-  .then(() => console.log("MongoDB connected"))
-  .catch(err => console.error("MongoDB connection error:", err));
+  .then(() => {
+    console.log("🗄️  MongoDB connected successfully");
+    console.log(`📊 Database: ${mongoose.connection.name}`);
+  })
+  .catch(err => {
+    console.error("❌ MongoDB connection error:", err.message);
+    process.exit(1);
+  });
+
+// Graceful shutdown handling
+process.on('SIGTERM', () => {
+  console.log('🛑 SIGTERM received, shutting down gracefully');
+  mongoose.connection.close(() => {
+    console.log('📊 MongoDB connection closed.');
+    process.exit(0);
+  });
+});
+
+process.on('SIGINT', () => {
+  console.log('🛑 SIGINT received, shutting down gracefully');
+  mongoose.connection.close(() => {
+    console.log('📊 MongoDB connection closed.');
+    process.exit(0);
+  });
+});
 
 // Start Server
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-  console.log(`Health check available at: http://localhost:${PORT}/api/health`);
+  console.log(`🚀 LEGALVAULT Server running on port ${PORT}`);
+  console.log(`📋 Health check: http://localhost:${PORT}/api/health`);
+  console.log(`📚 API docs: http://localhost:${PORT}/api/docs`);
+  console.log(`⚡ Status check: http://localhost:${PORT}/api/status`);
+  console.log(`🌐 Root endpoint: http://localhost:${PORT}/`);
+  console.log(`🔗 Environment: ${process.env.NODE_ENV || 'development'}`);
 });
