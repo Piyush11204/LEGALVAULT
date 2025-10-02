@@ -74,13 +74,31 @@ const AdminDashboard = () => {
         console.error('Error fetching contact stats:', error);
       }
 
+      // Fetch blog posts count
+      try {
+        const blogResponse = await fetch('http://localhost:5000/api/blogs/admin/all?page=1&limit=1', {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        if (blogResponse.ok) {
+          const blogData = await blogResponse.json();
+          setAdminStats(prev => ({
+            ...prev,
+            blogPosts: blogData.total || 0
+          }));
+        }
+      } catch (error) {
+        console.error('Error fetching blog stats:', error);
+      }
+
       // TODO: Fetch other stats from respective APIs
       setAdminStats(prev => ({
         ...prev,
         pendingKyc: 0,
         totalCases: 0,
-        evidenceCount: 0,
-        blogPosts: 0
+        evidenceCount: 0
       }));
       
       setLoading(false);
@@ -238,6 +256,15 @@ const AdminDashboard = () => {
               <div className="flex items-center">
                 <BookOpen className="h-5 w-5 text-purple-500 mr-3" />
                 <span className="font-medium">Manage Blog Posts</span>
+              </div>
+            </a>
+            <a 
+              href="/admin/api-status"
+              className="w-full text-left p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors block"
+            >
+              <div className="flex items-center">
+                <Activity className="h-5 w-5 text-blue-500 mr-3" />
+                <span className="font-medium">API Status</span>
               </div>
             </a>
           </div>
