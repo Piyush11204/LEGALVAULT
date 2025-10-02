@@ -13,7 +13,8 @@ import {
   Menu, 
   X,
   Scale,
-  Home
+  Home,
+  Activity
 } from 'lucide-react';
 
 const AdminLayout = ({ children }) => {
@@ -25,6 +26,7 @@ const AdminLayout = ({ children }) => {
     { name: 'User Management', href: '/admin/users-management', icon: Users },
     { name: 'Contact Messages', href: '/admin/contact-management', icon: MessageSquare },
     { name: 'Blog Management', href: '/admin/blog-management', icon: BookOpen },
+    { name: 'API Status', href: '/admin/api-status', icon: Activity },
     { name: 'Evidence Monitor', href: '/admin/evidence', icon: FileText },
     { name: 'Reports & Analytics', href: '/admin/reports', icon: BarChart3 },
     { name: 'Security Audit', href: '/admin/security', icon: Shield },
@@ -120,7 +122,7 @@ const SidebarContent = ({ navigation, handleLogout }) => (
     </div>
 
     {/* Navigation */}
-    <div className="flex-1 flex flex-col overflow-y-auto">
+    <div className="flex-1 flex flex-col overflow-y-auto [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-gray-700 [&::-webkit-scrollbar-thumb]:bg-orange-600 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:hover:bg-orange-500">
       <nav className="flex-1 px-2 py-4 bg-gray-800 space-y-1">
         {navigation.map((item) => (
           <NavLink

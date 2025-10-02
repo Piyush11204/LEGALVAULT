@@ -86,7 +86,9 @@ const userSchema = new mongoose.Schema({
         'role_updated', 'kyc_updated', 'account_banned', 'account_unbanned',
         'admin_note_added', 'evidence_uploaded', 'case_created', 'case_updated',
         'case_deleted', 'evidence_deleted', 'view_user_details', 'update_user_role',
-        'update_user_status', 'ban_user', 'add_admin_note'
+        'update_user_status', 'ban_user', 'add_admin_note',
+        // Blog-related actions
+        'blog_created', 'blog_updated', 'blog_deleted', 'blog_viewed'
       ]
     },
     timestamp: {
@@ -108,7 +110,7 @@ const userSchema = new mongoose.Schema({
     },
     category: {
       type: String,
-      enum: ['authentication', 'profile', 'admin', 'system', 'security'],
+      enum: ['authentication', 'profile', 'admin', 'system', 'security', 'blog'],
       default: 'system'
     },
     severity: {

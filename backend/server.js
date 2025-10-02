@@ -10,9 +10,13 @@ const kycRoutes = require("./routes/kycRoutes");
 const errorMiddleware = require("./middlewares/errorMiddleware");
 const casesRoutes = require("./routes/casesRoutes");
 const blogRoutes = require("./routes/BlogsRoutes");
+const backupRoutes = require("./routes/backupRoutes");
 
 // Import API Health Service
 const ApiHealthService = require("./services/ApiHealth");
+
+// Import Database Backup Service
+const DatabaseBackupService = require("./services/DatabaseBackupService");
 
 const app = express();
 
@@ -50,6 +54,7 @@ app.use("/api/contact", contactRoutes);
 app.use("/api/kyc", kycRoutes);
 app.use("/api/cases", casesRoutes);
 app.use("/api/blogs", blogRoutes);
+app.use("/api/backup", backupRoutes);
 
 // Enhanced Health check endpoint with comprehensive API documentation
 app.get('/api/health', (req, res) => {
@@ -133,9 +138,22 @@ app.use((req, res) => {
 
 // Database Connection with better error handling
 mongoose.connect(process.env.MONGO_URI)
-  .then(() => {
+  .then(async () => {
     console.log("🗄️  MongoDB connected successfully");
     console.log(`📊 Database: ${mongoose.connection.name}`);
+
+    // Initialize Database Backup Service
+    try {
+      const backupService = new DatabaseBackupService();
+      await backupService.initialize();
+      console.log("🔐 Database backup service initialized and ready");
+
+      // Start automated backup scheduling
+      backupService.startAutomatedBackups();
+      console.log("⏰ Automated backup scheduling started");
+    } catch (backupError) {
+      console.error("❌ Failed to initialize backup service:", backupError.message);
+    }
   })
   .catch(err => {
     console.error("❌ MongoDB connection error:", err.message);
@@ -143,20 +161,28 @@ mongoose.connect(process.env.MONGO_URI)
   });
 
 // Graceful shutdown handling
-process.on('SIGTERM', () => {
+process.on('SIGTERM', async () => {
   console.log('🛑 SIGTERM received, shutting down gracefully');
-  mongoose.connection.close(() => {
+  try {
+    await mongoose.connection.close();
     console.log('📊 MongoDB connection closed.');
     process.exit(0);
-  });
+  } catch (error) {
+    console.error('Error closing MongoDB connection:', error);
+    process.exit(1);
+  }
 });
 
-process.on('SIGINT', () => {
+process.on('SIGINT', async () => {
   console.log('🛑 SIGINT received, shutting down gracefully');
-  mongoose.connection.close(() => {
+  try {
+    await mongoose.connection.close();
     console.log('📊 MongoDB connection closed.');
     process.exit(0);
-  });
+  } catch (error) {
+    console.error('Error closing MongoDB connection:', error);
+    process.exit(1);
+  }
 });
 
 // Start Server

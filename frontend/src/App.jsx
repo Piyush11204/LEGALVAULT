@@ -32,6 +32,8 @@ import TermsOfService from './pages/legal/TermsOfService';
 import PrivacyPolicy from './pages/legal/PrivacyPolicy';
 import SecurityPolicy from './pages/legal/SecurityPolicy';
 import LawPenal from './pages/Lawyer/LawPenal'; // Import LawPenal component
+import APIStatus from './pages/Admin/APIStatus';
+import DatabaseBackup from './pages/Admin/DatabaseBackup/DatabaseBackup';
 
 // Protected Route Component
 const ProtectedRoute = ({ children, adminOnly = false }) => {
@@ -300,6 +302,28 @@ function App() {
             <ProtectedRoute adminOnly>
               <AdminLayout>
                 <BlogManagement />
+              </AdminLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin/api-status"
+          element={
+            <ProtectedRoute adminOnly>
+              <AdminLayout>
+                <APIStatus />
+              </AdminLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin/backup"
+          element={
+            <ProtectedRoute adminOnly>
+              <AdminLayout>
+                <DatabaseBackup />
               </AdminLayout>
             </ProtectedRoute>
           }
