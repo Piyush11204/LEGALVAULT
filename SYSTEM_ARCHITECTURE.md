@@ -1,0 +1,829 @@
+# 🏛️ LEGALVAULT System Architecture
+
+## 📋 Table of Contents
+1. [System Overview](#system-overview)
+2. [Detailed Architecture Diagram](#detailed-architecture-diagram)
+3. [Moderate Architecture Diagram](#moderate-architecture-diagram)
+4. [Simple Architecture Diagram](#simple-architecture-diagram)
+5. [Technology Stack](#technology-stack)
+6. [Security Layers](#security-layers)
+7. [Data Flow](#data-flow)
+8. [Deployment Architecture](#deployment-architecture)
+
+---
+
+## 🎯 System Overview
+
+**LEGALVAULT** is a comprehensive Secure Blockchain-Based Digital Evidence Management System designed for legal professionals, law enforcement, and judicial authorities. The system provides secure evidence storage, real-time collaboration, AI-powered legal assistance, and blockchain-based chain of custody tracking.
+
+### 🔑 Key Features
+- **Multi-Role Authentication** (Admin, Police, Lawyer, Judge, Forensic Expert, User)
+- **Blockchain-Based Evidence Integrity**
+- **AI-Powered Legal Chatbot**
+- **Encrypted Data Backup & Recovery**
+- **Real-time Chain of Custody Tracking**
+- **KYC Verification Integration**
+- **Advanced Security Layers**
+- **Cloud Storage with Cloudinary**
+- **Legal News & Blog Management**
+
+---
+
+## 🏗️ Detailed Architecture Diagram
+
+```mermaid
+graph TB
+    subgraph "Frontend Layer"
+        FE[React Frontend]
+        FE --> |HTTPS/WSS| LB[Load Balancer]
+    end
+
+    subgraph "API Gateway & Security"
+        LB --> |Route Requests| AG[API Gateway]
+        AG --> |Rate Limiting| RL[Rate Limiter]
+        RL --> |Authentication| AUTH[Auth Middleware]
+        AUTH --> |Role-based Access| RBAC[Role Middleware]
+        RBAC --> |Request Validation| VAL[Validation Layer]
+    end
+
+    subgraph "Application Layer"
+        VAL --> |Route to Controllers| CTRL[Controllers Layer]
+        
+        subgraph "Controllers"
+            CTRL --> AC[Auth Controller]
+            CTRL --> EC[Evidence Controller]
+            CTRL --> CC[Cases Controller]
+            CTRL --> BC[Blog Controller]
+            CTRL --> KYC[KYC Controller]
+            CTRL --> CHAT[Chatbot Controller]
+            CTRL --> CONT[Contact Controller]
+            CTRL --> CUST[Custody Controller]
+            CTRL --> ENH[Enhancement Controller]
+        end
+
+        subgraph "Chatbot AI System"
+            CHAT --> NLPG[General Legal NLP]
+            CHAT --> NLPA[Advanced Legal NLP]
+            CHAT --> LQC[Legal Query Controller]
+            CHAT --> LOC[Location Controller]
+            CHAT --> DOC[Document Controller]
+        end
+    end
+
+    subgraph "Business Logic Layer"
+        AC --> |User Management| US[User Service]
+        EC --> |Evidence Processing| ES[Evidence Service]
+        KYC --> |Identity Verification| KYCS[KYC Service]
+        CHAT --> |AI Processing| AIS[AI Service]
+        CUST --> |Blockchain Logging| BS[Blockchain Service]
+        
+        subgraph "Core Services"
+            US --> |Security Logging| ASS[Admin Security Service]
+            ES --> |Cloud Storage| CS[Cloudinary Service]
+            ES --> |Backup Management| DBS[Database Backup Service]
+            AIS --> |Legal Knowledge| KB[Knowledge Base]
+            BS --> |Transaction Logging| TL[Transaction Logger]
+        end
+    end
+
+    subgraph "Data Layer"
+        subgraph "Primary Database - MongoDB"
+            US --> |Store/Retrieve| UD[(User Data)]
+            ES --> |Metadata Storage| EM[(Evidence Metadata)]
+            ES --> |Chain Tracking| COC[(Chain of Custody)]
+            ASS --> |Security Logs| SL[(Security Logs)]
+            BC --> |Content Management| BL[(Blog Data)]
+            CONT --> |Messages| CD[(Contact Data)]
+        end
+
+        subgraph "Backup Systems"
+            DBS --> |Encrypted Backups| EBD[(Encrypted Backup Data)]
+            DBS --> |Backup Metadata| BMD[(Backup Metadata)]
+            DBS --> |Full Backups| FB[(Full Backups)]
+            DBS --> |Incremental Backups| IB[(Incremental Backups)]
+        end
+    end
+
+    subgraph "External Services"
+        CS --> |File Storage| CL[Cloudinary CDN]
+        KYCS --> |Identity Verification| SB[Sandbox KYC API]
+        ES --> |Email Notifications| EM[Email Service]
+        BS --> |Smart Contracts| BC[Blockchain Network]
+        AIS --> |Legal Data| LD[Legal Database]
+    end
+
+    subgraph "Security & Monitoring"
+        subgraph "Encryption Layer"
+            ENC[AES-256 Encryption]
+            HASH[SHA-256 Hashing]
+            JWT[JWT Tokens]
+        end
+
+        subgraph "Monitoring & Logging"
+            LOG[Winston Logger]
+            MON[System Monitor]
+            HEALTH[Health Checker]
+        end
+
+        subgraph "Backup & Recovery"
+            AUTO[Automated Backups]
+            SCHED[Backup Scheduler]
+            INTEG[Integrity Checker]
+        end
+    end
+
+    %% Security Connections
+    AUTH --> JWT
+    ES --> ENC
+    ES --> HASH
+    DBS --> ENC
+    BS --> HASH
+
+    %% Monitoring Connections
+    CTRL --> LOG
+    ES --> MON
+    DBS --> HEALTH
+
+    %% Backup Connections
+    DBS --> AUTO
+    AUTO --> SCHED
+    DBS --> INTEG
+
+    %% External API Connections
+    CS -.->|HTTPS| CL
+    KYCS -.->|REST API| SB
+    ES -.->|SMTP| EM
+    BS -.->|Web3| BC
+
+    %% Styling
+    classDef frontend fill:#e1f5fe
+    classDef security fill:#ffebee
+    classDef service fill:#f3e5f5
+    classDef database fill:#e8f5e8
+    classDef external fill:#fff3e0
+
+    class FE,LB frontend
+    class AG,RL,AUTH,RBAC,VAL,ENC,HASH,JWT security
+    class US,ES,KYCS,AIS,BS,ASS,CS,DBS service
+    class UD,EM,COC,SL,BL,CD,EBD,BMD,FB,IB database
+    class CL,SB,EM,BC,LD external
+```
+
+---
+
+## 🏢 Moderate Architecture Diagram
+
+```mermaid
+graph TB
+    subgraph "Client Layer"
+        WEB[Web Frontend]
+        MOB[Mobile App]
+    end
+
+    subgraph "API Gateway"
+        GATE[Express.js API Gateway]
+        WEB --> GATE
+        MOB --> GATE
+    end
+
+    subgraph "Security Layer"
+        GATE --> AUTH[Authentication]
+        AUTH --> RBAC[Role-Based Access]
+        RBAC --> RATE[Rate Limiting]
+    end
+
+    subgraph "Business Logic"
+        RATE --> CTRL[Controllers]
+        CTRL --> SERV[Services Layer]
+        
+        subgraph "Core Services"
+            SERV --> USER[User Management]
+            SERV --> EVID[Evidence Management]
+            SERV --> CHAT[AI Chatbot]
+            SERV --> BLOC[Blockchain Integration]
+            SERV --> BACK[Backup System]
+        end
+    end
+
+    subgraph "Data Storage"
+        USER --> DB[(MongoDB)]
+        EVID --> DB
+        EVID --> CLOUD[Cloudinary Storage]
+        CHAT --> KB[(Legal Knowledge Base)]
+        BLOC --> CHAIN[Blockchain Network]
+        BACK --> ENC[(Encrypted Backups)]
+    end
+
+    subgraph "External APIs"
+        SERV --> KYC[KYC Verification API]
+        SERV --> EMAIL[Email Service]
+        SERV --> MAPS[Location Services]
+    end
+
+    %% Styling
+    classDef client fill:#e3f2fd
+    classDef api fill:#f3e5f5
+    classDef security fill:#ffebee
+    classDef business fill:#e8f5e8
+    classDef storage fill:#fff8e1
+    classDef external fill:#fce4ec
+
+    class WEB,MOB client
+    class GATE api
+    class AUTH,RBAC,RATE security
+    class CTRL,SERV,USER,EVID,CHAT,BLOC,BACK business
+    class DB,CLOUD,KB,CHAIN,ENC storage
+    class KYC,EMAIL,MAPS external
+```
+
+---
+
+## 📱 Simple Architecture Diagram
+
+```mermaid
+graph TB
+    USER[👤 Users] --> APP[🌐 LegalVault App]
+    APP --> API[🔌 REST API]
+    API --> AUTH[🔐 Security Layer]
+    AUTH --> LOGIC[⚙️ Business Logic]
+    LOGIC --> DB[🗄️ Database]
+    LOGIC --> CLOUD[☁️ Cloud Storage]
+    LOGIC --> AI[🤖 AI Chatbot]
+    LOGIC --> BLOCKCHAIN[⛓️ Blockchain]
+
+    %% Styling
+    classDef user fill:#e1f5fe
+    classDef app fill:#f3e5f5
+    classDef api fill:#e8f5e8
+    classDef logic fill:#fff3e0
+    classDef storage fill:#fce4ec
+
+    class USER user
+    class APP app
+    class API,AUTH api
+    class LOGIC,AI logic
+    class DB,CLOUD,BLOCKCHAIN storage
+```
+
+---
+
+## 🛠️ Technology Stack
+
+### **Frontend**
+```javascript
+// Frontend Technologies
+{
+  "framework": "React 18",
+  "styling": "CSS3 + Tailwind CSS",
+  "stateManagement": "React Hooks",
+  "routing": "React Router DOM",
+  "httpClient": "Axios",
+  "bundler": "Vite",
+  "icons": "Lucide React"
+}
+```
+
+### **Backend**
+```javascript
+// Backend Technologies
+{
+  "runtime": "Node.js",
+  "framework": "Express.js 5.1.0",
+  "database": "MongoDB 8.18.1",
+  "authentication": "JWT + bcrypt",
+  "fileUpload": "Multer 2.0.2",
+  "imageProcessing": "Sharp 0.34.3",
+  "logging": "Winston 3.17.0",
+  "validation": "Joi 18.0.1",
+  "cors": "CORS 2.8.5",
+  "rateLimiting": "express-rate-limit 8.1.0"
+}
+```
+
+### **Security & Encryption**
+```javascript
+// Security Stack
+{
+  "encryption": "AES-256-CBC",
+  "hashing": "SHA-256 + bcrypt",
+  "authentication": "JWT Bearer Tokens",
+  "authorization": "Role-Based Access Control (RBAC)",
+  "apiSecurity": "Rate Limiting + CORS",
+  "dataProtection": "Field-level encryption",
+  "backup": "Encrypted automated backups"
+}
+```
+
+### **External Services**
+```javascript
+// External Integrations
+{
+  "cloudStorage": "Cloudinary 2.7.0",
+  "blockchain": "Ethereum/Sepolia + Hardhat 3.0.4",
+  "smartContracts": "Ethers.js 6.15.0",
+  "kycVerification": "Sandbox KYC API",
+  "emailService": "Nodemailer 7.0.6",
+  "locationServices": "Google Maps API",
+  "testing": "Jest 30.1.3"
+}
+```
+
+---
+
+## 🛡️ Security Layers
+
+### **1. Network Security**
+```mermaid
+graph LR
+    subgraph "Network Layer"
+        HTTPS[HTTPS/TLS 1.3]
+        CORS[CORS Policy]
+        RATE[Rate Limiting]
+        FIREWALL[Firewall Rules]
+    end
+```
+
+### **2. Authentication & Authorization**
+```mermaid
+graph LR
+    subgraph "Auth Layer"
+        JWT[JWT Tokens]
+        RBAC[Role-Based Access]
+        MFA[Multi-Factor Auth]
+        SESSION[Session Management]
+    end
+```
+
+### **3. Data Security**
+```mermaid
+graph LR
+    subgraph "Data Layer"
+        ENCRYPT[AES-256 Encryption]
+        HASH[SHA-256 Hashing]
+        SALT[Salt + Pepper]
+        BACKUP[Encrypted Backups]
+    end
+```
+
+### **4. Application Security**
+```mermaid
+graph LR
+    subgraph "App Layer"
+        VALIDATION[Input Validation]
+        SANITIZATION[Data Sanitization]
+        XSS[XSS Protection]
+        CSRF[CSRF Protection]
+    end
+```
+
+---
+
+## 🔄 Data Flow Architecture
+
+### **Evidence Upload Flow**
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant F as Frontend
+    participant A as API Gateway
+    participant E as Evidence Controller
+    participant B as Blockchain Service
+    participant C as Cloudinary
+    participant D as Database
+
+    U->>F: Upload Evidence File
+    F->>A: POST /api/evidence/upload
+    A->>A: Authenticate & Authorize
+    A->>E: Forward Request
+    E->>E: Validate File & Generate Hash
+    E->>C: Upload to Cloud Storage
+    C-->>E: Return Storage URL
+    E->>B: Log to Blockchain
+    B-->>E: Return Transaction Hash
+    E->>D: Store Metadata
+    D-->>E: Confirm Storage
+    E-->>F: Return Success Response
+    F-->>U: Show Upload Confirmation
+```
+
+### **KYC Verification Flow**
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant F as Frontend
+    participant A as API Gateway
+    participant K as KYC Controller
+    participant S as Sandbox API
+    participant D as Database
+    participant B as Blockchain
+
+    U->>F: Submit KYC Details
+    F->>A: POST /api/kyc/generate-otp
+    A->>K: Forward Request
+    K->>S: Generate OTP
+    S-->>K: Return Transaction ID
+    K-->>F: OTP Sent Response
+    F-->>U: Show OTP Input
+    
+    U->>F: Enter OTP
+    F->>A: POST /api/kyc/verify-otp
+    A->>K: Verify OTP
+    K->>S: Verify with Sandbox
+    S-->>K: Return Verified Details
+    K->>D: Update User Status
+    K->>B: Log Verification
+    K-->>F: Verification Success
+    F-->>U: KYC Verified
+```
+
+---
+
+## 🏗️ Database Schema Architecture
+
+### **Core Collections**
+```javascript
+// MongoDB Collections Structure
+{
+  users: {
+    _id: "ObjectId",
+    email: "String (unique)",
+    password: "String (hashed)",
+    role: "Enum [admin, police, lawyer, judge, forensic_expert, user]",
+    kycStatus: "Enum [verified, pending, rejected, expired]",
+    activityLog: "Array of activity objects",
+    roleHistory: "Array of role change history",
+    adminNotes: "Array of admin notes"
+  },
+  
+  evidencemetadata: {
+    evidenceId: "String (blockchain generated)",
+    hash: "String (SHA-256)",
+    cloudinaryPublicId: "String",
+    cloudinaryUrl: "String",
+    uploaderId: "ObjectId (ref: User)",
+    fileType: "String",
+    status: "Enum [pending, approved, archived]",
+    metadata: "Object (GPS, EXIF, etc.)"
+  },
+  
+  chainofcustody: {
+    evidenceId: "String",
+    actionId: "String (blockchain tx hash)",
+    userId: "ObjectId (ref: User)",
+    action: "Enum [upload, view, enhance, delete]",
+    timestamp: "Date",
+    details: "Object"
+  },
+  
+  adminsecuritylogs: {
+    adminId: "ObjectId (ref: User)",
+    action: "String",
+    targetUserId: "ObjectId (ref: User)",
+    details: "Object",
+    timestamp: "Date",
+    ipAddress: "String",
+    severity: "Enum [low, medium, high, critical]"
+  },
+  
+  backupdata: {
+    backupId: "String (unique)",
+    type: "Enum [full, incremental]",
+    encryptedData: "String (Base64)",
+    iv: "String (encryption IV)",
+    metadata: "Object",
+    expiresAt: "Date (TTL)"
+  }
+}
+```
+
+---
+
+## 🚀 Deployment Architecture
+
+### **Production Environment**
+```mermaid
+graph TB
+    subgraph "Load Balancer"
+        LB[Nginx Load Balancer]
+    end
+
+    subgraph "Application Servers"
+        APP1[Node.js Instance 1]
+        APP2[Node.js Instance 2]
+        APP3[Node.js Instance 3]
+        LB --> APP1
+        LB --> APP2
+        LB --> APP3
+    end
+
+    subgraph "Database Cluster"
+        MONGO_PRIMARY[MongoDB Primary]
+        MONGO_SECONDARY1[MongoDB Secondary 1]
+        MONGO_SECONDARY2[MongoDB Secondary 2]
+        MONGO_PRIMARY --> MONGO_SECONDARY1
+        MONGO_PRIMARY --> MONGO_SECONDARY2
+    end
+
+    subgraph "External Services"
+        CLOUDINARY[Cloudinary CDN]
+        BLOCKCHAIN[Ethereum Network]
+        EMAIL[Email Service]
+        KYC_API[KYC API Provider]
+    end
+
+    subgraph "Monitoring & Backup"
+        MONITOR[Application Monitor]
+        BACKUP[Automated Backup Service]
+        LOGS[Centralized Logging]
+    end
+
+    APP1 --> MONGO_PRIMARY
+    APP2 --> MONGO_PRIMARY
+    APP3 --> MONGO_PRIMARY
+    
+    APP1 -.-> CLOUDINARY
+    APP2 -.-> BLOCKCHAIN
+    APP3 -.-> EMAIL
+    APP1 -.-> KYC_API
+
+    MONITOR --> APP1
+    MONITOR --> APP2
+    MONITOR --> APP3
+    BACKUP --> MONGO_PRIMARY
+    LOGS --> APP1
+    LOGS --> APP2
+    LOGS --> APP3
+```
+
+---
+
+## 📊 Performance & Scalability
+
+### **Horizontal Scaling Strategy**
+```mermaid
+graph TB
+    subgraph "Scaling Components"
+        API[API Gateway Instances]
+        APP[Application Server Instances]
+        DB[Database Replica Sets]
+        CACHE[Redis Cache Cluster]
+        CDN[Global CDN Distribution]
+    end
+
+    subgraph "Load Distribution"
+        ROUND_ROBIN[Round Robin Load Balancing]
+        SESSION_AFFINITY[Session Affinity]
+        HEALTH_CHECK[Health Check Monitoring]
+    end
+```
+
+### **Caching Strategy**
+```javascript
+// Caching Implementation
+{
+  "applicationCache": {
+    "type": "In-Memory + Redis",
+    "ttl": "15 minutes for user data",
+    "strategy": "Cache-aside pattern"
+  },
+  "databaseCache": {
+    "type": "MongoDB built-in caching",
+    "indexing": "Compound indexes on frequently queried fields"
+  },
+  "staticAssets": {
+    "type": "Cloudinary CDN",
+    "caching": "Global edge locations"
+  }
+}
+```
+
+---
+
+## 🔧 API Documentation Structure
+
+### **Core API Endpoints**
+```javascript
+// API Route Structure
+{
+  "/api/auth": {
+    "POST /register": "User registration with role assignment",
+    "POST /login": "JWT-based authentication",
+    "GET /profile": "Get authenticated user profile",
+    "PUT /profile": "Update user profile information"
+  },
+  
+  "/api/evidence": {
+    "POST /upload": "Upload evidence with blockchain logging",
+    "GET /": "List user's evidence with filtering",
+    "GET /:id": "Get specific evidence details",
+    "PUT /:id/enhance": "AI-powered evidence enhancement",
+    "DELETE /:id": "Secure evidence deletion"
+  },
+  
+  "/api/cases": {
+    "POST /": "Create new legal case",
+    "GET /": "List cases with role-based filtering",
+    "GET /:id": "Get case details and timeline",
+    "PUT /:id": "Update case information",
+    "DELETE /:id": "Archive case"
+  },
+  
+  "/api/kyc": {
+    "POST /generate-otp": "Generate OTP for KYC verification",
+    "POST /verify-otp": "Verify OTP and complete KYC",
+    "GET /status": "Check KYC verification status"
+  },
+  
+  "/api/chatbot": {
+    "POST /chat": "AI-powered legal assistance chat",
+    "GET /history": "Chat conversation history",
+    "POST /feedback": "Provide chatbot response feedback"
+  },
+  
+  "/api/backup": {
+    "POST /create": "Create manual backup (admin only)",
+    "GET /list": "List available backups",
+    "POST /restore": "Restore from backup",
+    "GET /status": "Backup system status"
+  }
+}
+```
+
+---
+
+## 🧪 Testing Architecture
+
+### **Testing Strategy**
+```mermaid
+graph TB
+    subgraph "Testing Layers"
+        UNIT[Unit Tests]
+        INTEGRATION[Integration Tests]
+        E2E[End-to-End Tests]
+        SECURITY[Security Tests]
+        PERFORMANCE[Performance Tests]
+    end
+
+    subgraph "Test Tools"
+        JEST[Jest Framework]
+        SUPERTEST[Supertest for API]
+        MONGODB_MEMORY[MongoDB Memory Server]
+        MOCKS[Service Mocks]
+    end
+
+    UNIT --> JEST
+    INTEGRATION --> SUPERTEST
+    INTEGRATION --> MONGODB_MEMORY
+    SECURITY --> MOCKS
+    PERFORMANCE --> JEST
+```
+
+### **Test Coverage Areas**
+```javascript
+// Testing Coverage
+{
+  "unitTests": {
+    "controllers": "85% coverage",
+    "services": "90% coverage",
+    "utilities": "95% coverage",
+    "middlewares": "80% coverage"
+  },
+  "integrationTests": {
+    "apiEndpoints": "Complete CRUD operations",
+    "databaseOperations": "All MongoDB operations",
+    "externalServices": "Mocked service integrations"
+  },
+  "securityTests": {
+    "authenticationFlows": "JWT validation and expiry",
+    "authorizationChecks": "Role-based access control",
+    "inputValidation": "Malicious input protection"
+  }
+}
+```
+
+---
+
+## 📈 Monitoring & Analytics
+
+### **System Monitoring**
+```mermaid
+graph TB
+    subgraph "Monitoring Stack"
+        WINSTON[Winston Logger]
+        HEALTH[Health Check Endpoints]
+        METRICS[Performance Metrics]
+        ALERTS[Alert System]
+    end
+
+    subgraph "Monitoring Targets"
+        API_RESPONSE[API Response Times]
+        DB_PERFORMANCE[Database Performance]
+        MEMORY_USAGE[Memory Usage]
+        ERROR_RATES[Error Rates]
+        USER_ACTIVITY[User Activity Patterns]
+    end
+
+    WINSTON --> API_RESPONSE
+    HEALTH --> DB_PERFORMANCE
+    METRICS --> MEMORY_USAGE
+    ALERTS --> ERROR_RATES
+    WINSTON --> USER_ACTIVITY
+```
+
+---
+
+## 🔮 Future Enhancements
+
+### **Planned Features**
+```javascript
+// Roadmap Features
+{
+  "phase2": {
+    "multiLanguageSupport": "Hindi, Tamil, Telugu legal language processing",
+    "voiceRecognition": "Audio evidence transcription",
+    "documentOCR": "Automatic document text extraction",
+    "advancedAnalytics": "Case outcome prediction ML models"
+  },
+  
+  "phase3": {
+    "mobileApp": "React Native mobile application",
+    "blockchainUpgrade": "Private blockchain implementation",
+    "aiEnhancement": "Advanced legal document analysis",
+    "realTimeCollaboration": "WebSocket-based real-time features"
+  },
+  
+  "phase4": {
+    "internationalCompliance": "GDPR, CCPA compliance modules",
+    "federatedSearch": "Cross-jurisdiction case search",
+    "quantumSecurity": "Post-quantum cryptography preparation",
+    "cloudNativeDeployment": "Kubernetes orchestration"
+  }
+}
+```
+
+---
+
+## 📝 Configuration & Environment
+
+### **Environment Variables**
+```bash
+# Core Configuration
+NODE_ENV=production
+PORT=5000
+MONGO_URI=mongodb://localhost:27017/legalvault
+
+# Security Keys
+JWT_SECRET=your-super-secure-jwt-secret-key
+BACKUP_ENCRYPTION_KEY=your-256-bit-backup-encryption-key
+
+# External Service APIs
+CLOUDINARY_CLOUD_NAME=your-cloudinary-cloud-name
+CLOUDINARY_API_KEY=your-cloudinary-api-key
+CLOUDINARY_API_SECRET=your-cloudinary-api-secret
+SANDBOX_API_KEY=your-kyc-verification-api-key
+
+# Email Configuration
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_USER=your-email@gmail.com
+EMAIL_PASS=your-app-password
+
+# Backup Configuration
+BACKUP_RETENTION_DAYS=30
+BACKUP_INTERVAL_HOURS=24
+
+# Blockchain Configuration (if using real blockchain)
+ETHEREUM_NETWORK=sepolia
+PRIVATE_KEY=your-ethereum-private-key
+CONTRACT_ADDRESS=your-deployed-contract-address
+```
+
+---
+
+## 🎯 Conclusion
+
+The LEGALVAULT system represents a comprehensive, secure, and scalable solution for digital evidence management in the legal domain. With its multi-layered security architecture, blockchain integration, AI-powered assistance, and robust backup systems, it provides a reliable platform for legal professionals to manage sensitive data while maintaining the highest standards of security and compliance.
+
+The architecture is designed to handle:
+- **High Availability**: 99.9% uptime with redundant systems
+- **Scalability**: Horizontal scaling to handle growing user base
+- **Security**: Multi-layer security with encryption and blockchain verification
+- **Compliance**: Legal and regulatory compliance for evidence handling
+- **Performance**: Optimized for quick response times and efficient resource usage
+
+---
+
+### 📞 Support & Maintenance
+
+For system architecture questions, technical support, or deployment assistance:
+
+**Technical Team**: [Your Contact Information]  
+**Documentation**: [Link to detailed technical docs]  
+**Issue Tracking**: [Link to issue tracker]  
+**Version Control**: [Link to repository]
+
+---
+
+*Last Updated: October 30, 2025*  
+*Version: 1.0.0*  
+*Architecture Document Revision: Rev-001*

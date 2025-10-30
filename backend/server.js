@@ -11,6 +11,7 @@ const errorMiddleware = require("./middlewares/errorMiddleware");
 const casesRoutes = require("./routes/casesRoutes");
 const blogRoutes = require("./routes/BlogsRoutes");
 const backupRoutes = require("./routes/backupRoutes");
+const chatbotRoutes = require("./routes/chatbotRoutes");
 
 // Import API Health Service
 const ApiHealthService = require("./services/ApiHealth");
@@ -55,6 +56,7 @@ app.use("/api/kyc", kycRoutes);
 app.use("/api/cases", casesRoutes);
 app.use("/api/blogs", blogRoutes);
 app.use("/api/backup", backupRoutes);
+app.use('/api/chatbot', chatbotRoutes);
 
 // Enhanced Health check endpoint with comprehensive API documentation
 app.get('/api/health', (req, res) => {
