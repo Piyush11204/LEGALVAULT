@@ -237,19 +237,181 @@ graph TB
 
 ---
 
+## 🔒 Security-Focused Architecture Diagram
+
+```mermaid
+graph TB
+    subgraph "Security Perimeter"
+        FW[Firewall & DDoS Protection]
+        FW --> WAF[Web Application Firewall]
+        WAF --> SSL[SSL/TLS Termination]
+    end
+
+    subgraph "Authentication & Access Control"
+        SSL --> JWT[JWT Authentication]
+        JWT --> RBAC[Role-Based Access Control]
+        RBAC --> MFA[Multi-Factor Authentication]
+        MFA --> AUDIT[Audit Logging]
+    end
+
+    subgraph "Data Security Layer"
+        AUDIT --> ENC[AES-256 Encryption at Rest]
+        ENC --> HASH[SHA-256 Integrity Checks]
+        HASH --> BACKUP[Encrypted Backup Storage]
+        BACKUP --> VAULT[Secure Key Management]
+    end
+
+    subgraph "Application Security"
+        VAULT --> VAL[Input Validation & Sanitization]
+        VAL --> CORS[CORS Policy Enforcement]
+        CORS --> RATE[Rate Limiting & Throttling]
+        RATE --> MONITOR[Real-time Security Monitoring]
+    end
+
+    subgraph "Blockchain Security"
+        MONITOR --> COC[Chain of Custody Verification]
+        COC --> IMMUT[Immutability Checks]
+        IMMUT --> CONSENSUS[Consensus Validation]
+    end
+
+    subgraph "External Security"
+        CONSENSUS --> KYC[KYC Verification API]
+        KYC --> GEO[Geolocation Security]
+        GEO --> LOGS[Security Event Logging]
+    end
+
+    %% Security Flow
+    FW -.->|Block Threats| MONITOR
+    AUDIT -.->|Log Events| LOGS
+    MONITOR -.->|Alert| ALERT[Security Alerts]
+
+    %% Styling
+    classDef perimeter fill:#dc2626,stroke:#b91c1c,stroke-width:3px,color:#ffffff
+    classDef auth fill:#7c3aed,stroke:#6d28d9,stroke-width:2px,color:#ffffff
+    classDef data fill:#059669,stroke:#047857,stroke-width:2px,color:#ffffff
+    classDef app fill:#ea580c,stroke:#c2410c,stroke-width:2px,color:#ffffff
+    classDef blockchain fill:#2563eb,stroke:#1d4ed8,stroke-width:2px,color:#ffffff
+    classDef external fill:#4b5563,stroke:#374151,stroke-width:2px,color:#ffffff
+
+    class FW,WAF,SSL perimeter
+    class JWT,RBAC,MFA,AUDIT auth
+    class ENC,HASH,BACKUP,VAULT data
+    class VAL,CORS,RATE,MONITOR app
+    class COC,IMMUT,CONSENSUS blockchain
+    class KYC,GEO,LOGS,ALERT external
+```
+
+---
+
+## 🔄 Data Flow & Integration Architecture Diagram
+
+```mermaid
+graph TB
+    subgraph "User Layer"
+        WEB[Web Frontend - React]
+        WEB --> API[REST API Gateway]
+    end
+
+    subgraph "API Processing Layer"
+        API --> AUTH[Authentication Middleware]
+        AUTH --> CTRL[Request Controllers]
+        CTRL --> SERV[Business Services]
+    end
+
+    subgraph "Data Storage Layer"
+        SERV --> MONGO[(MongoDB Primary)]
+        SERV --> IPFS[(IPFS Distributed Storage)]
+        SERV --> CLOUD[(Cloudinary CDN)]
+        
+        subgraph "MongoDB Collections"
+            MONGO --> USERS[(Users & Activity Logs)]
+            MONGO --> EVIDENCE[(Evidence Metadata)]
+            MONGO --> CASES[(Case Management)]
+            MONGO --> BACKUPS[(Encrypted Backups)]
+            MONGO --> AUDIT[(Security Audit Logs)]
+        end
+        
+        subgraph "IPFS Storage"
+            IPFS --> FILES[(Evidence Files)]
+            IPFS --> DOCS[(Legal Documents)]
+            IPFS --> MEDIA[(Media Assets)]
+        end
+    end
+
+    subgraph "External Integrations"
+        SERV --> BLOCKCHAIN[Ethereum Blockchain]
+        SERV --> KYC[Sandbox KYC API]
+        SERV --> EMAIL[Email Service]
+        SERV --> INDIAN_KANOON[Indian Kanoon Live Cases API]
+        SERV --> MAPS[Google Maps API]
+        
+        subgraph "Activity Logging"
+            BLOCKCHAIN --> COC_LOG[Chain of Custody Logs]
+            KYC --> KYC_LOG[KYC Activity Logs]
+            INDIAN_KANOON --> CASE_LOG[Case Access Logs]
+            EMAIL --> EMAIL_LOG[Communication Logs]
+        end
+    end
+
+    subgraph "Background Services"
+        SERV --> ENHANCE[AI Enhancement Jobs]
+        SERV --> BACKUP_JOB[Automated Backup Jobs]
+        SERV --> MONITOR[Health Monitoring]
+        SERV --> ALERT[Alert System]
+    end
+
+    %% Data Flow Connections
+    WEB -.->|HTTPS Requests| API
+    API -.->|JWT Tokens| AUTH
+    CTRL -.->|Business Logic| SERV
+    SERV -.->|CRUD Operations| MONGO
+    SERV -.->|File Storage| IPFS
+    SERV -.->|Media Processing| CLOUD
+    SERV -.->|External APIs| BLOCKCHAIN
+    SERV -.->|Identity Verification| KYC
+    SERV -.->|Live Case Data| INDIAN_KANOON
+    SERV -.->|Location Services| MAPS
+    SERV -.->|Notifications| EMAIL
+
+    %% Activity Logging Flow
+    USERS -.->|User Activities| AUDIT
+    EVIDENCE -.->|Evidence Actions| COC_LOG
+    CASES -.->|Case Activities| CASE_LOG
+    BACKUPS -.->|Backup Activities| AUDIT
+
+    %% Styling
+    classDef user fill:#2563eb,stroke:#1d4ed8,stroke-width:2px,color:#ffffff
+    classDef api fill:#7c3aed,stroke:#6d28d9,stroke-width:2px,color:#ffffff
+    classDef storage fill:#059669,stroke:#047857,stroke-width:2px,color:#ffffff
+    classDef mongodb fill:#10b981,stroke:#059669,stroke-width:2px,color:#ffffff
+    classDef ipfs fill:#f59e0b,stroke:#d97706,stroke-width:2px,color:#ffffff
+    classDef external fill:#ea580c,stroke:#c2410c,stroke-width:2px,color:#ffffff
+    classDef logging fill:#6b7280,stroke:#4b5563,stroke-width:2px,color:#ffffff
+    classDef background fill:#4b5563,stroke:#374151,stroke-width:2px,color:#ffffff
+
+    class WEB user
+    class API,AUTH,CTRL,SERV api
+    class MONGO,CLOUD storage
+    class USERS,EVIDENCE,CASES,BACKUPS,AUDIT mongodb
+    class IPFS,FILES,DOCS,MEDIA ipfs
+    class BLOCKCHAIN,KYC,EMAIL,INDIAN_KANOON,MAPS external
+    class COC_LOG,KYC_LOG,CASE_LOG,EMAIL_LOG logging
+    class ENHANCE,BACKUP_JOB,MONITOR,ALERT background
+```
+
+---
+
 ## 🏢 Moderate Architecture Diagram
 
 ```mermaid
 graph TB
     subgraph "Client Layer"
-        WEB[Web Frontend]
-        MOB[Mobile App]
+        WEB[Web Frontend - React]
     end
 
     subgraph "API Gateway"
         GATE[Express.js API Gateway]
         WEB --> GATE
-        MOB --> GATE
     end
 
     subgraph "Security Layer"
@@ -390,6 +552,8 @@ graph TB
   "kycVerification": "Sandbox KYC API",
   "emailService": "Nodemailer 7.0.6",
   "locationServices": "Google Maps API",
+  "legalCaseDatabase": "Indian Kanoon API",
+  "activityLogging": "External API logging for user activities",
   "testing": "Jest 30.1.3"
 }
 ```
@@ -858,10 +1022,10 @@ graph TB
   },
   
   "phase3": {
-    "mobileApp": "React Native mobile application",
     "blockchainUpgrade": "Private blockchain implementation",
     "aiEnhancement": "Advanced legal document analysis",
-    "realTimeCollaboration": "WebSocket-based real-time features"
+    "realTimeCollaboration": "WebSocket-based real-time features",
+    "enhancedWebInterface": "Advanced web application features"
   },
   
   "phase4": {
@@ -893,6 +1057,7 @@ CLOUDINARY_CLOUD_NAME=your-cloudinary-cloud-name
 CLOUDINARY_API_KEY=your-cloudinary-api-key
 CLOUDINARY_API_SECRET=your-cloudinary-api-secret
 SANDBOX_API_KEY=your-kyc-verification-api-key
+INDIAN_KANOON_API_KEY=your-indian-kanoon-api-key
 
 # Email Configuration
 EMAIL_HOST=smtp.gmail.com
