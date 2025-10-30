@@ -220,17 +220,19 @@ graph TB
     BS -.->|Web3| BC
 
     %% Styling
-    classDef frontend fill:#e1f5fe
-    classDef security fill:#ffebee
-    classDef service fill:#f3e5f5
-    classDef database fill:#e8f5e8
-    classDef external fill:#fff3e0
+    classDef frontend fill:#2563eb,stroke:#1d4ed8,stroke-width:2px,color:#ffffff
+    classDef security fill:#dc2626,stroke:#b91c1c,stroke-width:2px,color:#ffffff
+    classDef service fill:#7c3aed,stroke:#6d28d9,stroke-width:2px,color:#ffffff
+    classDef database fill:#059669,stroke:#047857,stroke-width:2px,color:#ffffff
+    classDef external fill:#ea580c,stroke:#c2410c,stroke-width:2px,color:#ffffff
+    classDef monitoring fill:#4b5563,stroke:#374151,stroke-width:2px,color:#ffffff
 
     class FE,LB frontend
     class AG,RL,AUTH,RBAC,VAL,ENC,HASH,JWT security
     class US,ES,KYCS,AIS,BS,ASS,CS,DBS service
     class UD,EM,COC,SL,BL,CD,EBD,BMD,FB,IB database
     class CL,SB,EM,BC,LD external
+    class LOG,MON,HEALTH,AUTO,SCHED,INTEG monitoring
 ```
 
 ---
@@ -285,12 +287,12 @@ graph TB
     end
 
     %% Styling
-    classDef client fill:#e3f2fd
-    classDef api fill:#f3e5f5
-    classDef security fill:#ffebee
-    classDef business fill:#e8f5e8
-    classDef storage fill:#fff8e1
-    classDef external fill:#fce4ec
+    classDef client fill:#2563eb,stroke:#1d4ed8,stroke-width:2px,color:#ffffff
+    classDef api fill:#7c3aed,stroke:#6d28d9,stroke-width:2px,color:#ffffff
+    classDef security fill:#dc2626,stroke:#b91c1c,stroke-width:2px,color:#ffffff
+    classDef business fill:#059669,stroke:#047857,stroke-width:2px,color:#ffffff
+    classDef storage fill:#ea580c,stroke:#c2410c,stroke-width:2px,color:#ffffff
+    classDef external fill:#4b5563,stroke:#374151,stroke-width:2px,color:#ffffff
 
     class WEB,MOB client
     class GATE api
@@ -316,11 +318,11 @@ graph TB
     LOGIC --> BLOCKCHAIN[⛓️ Blockchain]
 
     %% Styling
-    classDef user fill:#e1f5fe
-    classDef app fill:#f3e5f5
-    classDef api fill:#e8f5e8
-    classDef logic fill:#fff3e0
-    classDef storage fill:#fce4ec
+    classDef user fill:#2563eb,stroke:#1d4ed8,stroke-width:2px,color:#ffffff
+    classDef app fill:#7c3aed,stroke:#6d28d9,stroke-width:2px,color:#ffffff
+    classDef api fill:#059669,stroke:#047857,stroke-width:2px,color:#ffffff
+    classDef logic fill:#ea580c,stroke:#c2410c,stroke-width:2px,color:#ffffff
+    classDef storage fill:#dc2626,stroke:#b91c1c,stroke-width:2px,color:#ffffff
 
     class USER user
     class APP app
@@ -405,6 +407,9 @@ graph LR
         RATE[Rate Limiting]
         FIREWALL[Firewall Rules]
     end
+    
+    classDef network fill:#2563eb,stroke:#1d4ed8,stroke-width:2px,color:#ffffff
+    class HTTPS,CORS,RATE,FIREWALL network
 ```
 
 ### **2. Authentication & Authorization**
@@ -416,6 +421,9 @@ graph LR
         MFA[Multi-Factor Auth]
         SESSION[Session Management]
     end
+    
+    classDef auth fill:#dc2626,stroke:#b91c1c,stroke-width:2px,color:#ffffff
+    class JWT,RBAC,MFA,SESSION auth
 ```
 
 ### **3. Data Security**
@@ -427,6 +435,9 @@ graph LR
         SALT[Salt + Pepper]
         BACKUP[Encrypted Backups]
     end
+    
+    classDef data fill:#059669,stroke:#047857,stroke-width:2px,color:#ffffff
+    class ENCRYPT,HASH,SALT,BACKUP data
 ```
 
 ### **4. Application Security**
@@ -438,6 +449,9 @@ graph LR
         XSS[XSS Protection]
         CSRF[CSRF Protection]
     end
+    
+    classDef app fill:#7c3aed,stroke:#6d28d9,stroke-width:2px,color:#ffffff
+    class VALIDATION,SANITIZATION,XSS,CSRF app
 ```
 
 ---
@@ -617,6 +631,19 @@ graph TB
     LOGS --> APP1
     LOGS --> APP2
     LOGS --> APP3
+
+    %% Styling
+    classDef loadbalancer fill:#2563eb,stroke:#1d4ed8,stroke-width:2px,color:#ffffff
+    classDef appservers fill:#7c3aed,stroke:#6d28d9,stroke-width:2px,color:#ffffff
+    classDef database fill:#059669,stroke:#047857,stroke-width:2px,color:#ffffff
+    classDef external fill:#ea580c,stroke:#c2410c,stroke-width:2px,color:#ffffff
+    classDef monitoring fill:#4b5563,stroke:#374151,stroke-width:2px,color:#ffffff
+
+    class LB loadbalancer
+    class APP1,APP2,APP3 appservers
+    class MONGO_PRIMARY,MONGO_SECONDARY1,MONGO_SECONDARY2 database
+    class CLOUDINARY,BLOCKCHAIN,EMAIL,KYC_API external
+    class MONITOR,BACKUP,LOGS monitoring
 ```
 
 ---
@@ -639,6 +666,13 @@ graph TB
         SESSION_AFFINITY[Session Affinity]
         HEALTH_CHECK[Health Check Monitoring]
     end
+
+    %% Styling
+    classDef scaling fill:#2563eb,stroke:#1d4ed8,stroke-width:2px,color:#ffffff
+    classDef distribution fill:#059669,stroke:#047857,stroke-width:2px,color:#ffffff
+
+    class API,APP,DB,CACHE,CDN scaling
+    class ROUND_ROBIN,SESSION_AFFINITY,HEALTH_CHECK distribution
 ```
 
 ### **Caching Strategy**
@@ -740,6 +774,13 @@ graph TB
     INTEGRATION --> MONGODB_MEMORY
     SECURITY --> MOCKS
     PERFORMANCE --> JEST
+
+    %% Styling
+    classDef testing fill:#7c3aed,stroke:#6d28d9,stroke-width:2px,color:#ffffff
+    classDef tools fill:#ea580c,stroke:#c2410c,stroke-width:2px,color:#ffffff
+
+    class UNIT,INTEGRATION,E2E,SECURITY,PERFORMANCE testing
+    class JEST,SUPERTEST,MONGODB_MEMORY,MOCKS tools
 ```
 
 ### **Test Coverage Areas**
@@ -792,6 +833,13 @@ graph TB
     METRICS --> MEMORY_USAGE
     ALERTS --> ERROR_RATES
     WINSTON --> USER_ACTIVITY
+
+    %% Styling
+    classDef monitoring fill:#4b5563,stroke:#374151,stroke-width:2px,color:#ffffff
+    classDef targets fill:#dc2626,stroke:#b91c1c,stroke-width:2px,color:#ffffff
+
+    class WINSTON,HEALTH,METRICS,ALERTS monitoring
+    class API_RESPONSE,DB_PERFORMANCE,MEMORY_USAGE,ERROR_RATES,USER_ACTIVITY targets
 ```
 
 ---
@@ -875,16 +923,7 @@ The architecture is designed to handle:
 - **Compliance**: Legal and regulatory compliance for evidence handling
 - **Performance**: Optimized for quick response times and efficient resource usage
 
----
 
-### 📞 Support & Maintenance
-
-For system architecture questions, technical support, or deployment assistance:
-
-**Technical Team**: [Your Contact Information]  
-**Documentation**: [Link to detailed technical docs]  
-**Issue Tracking**: [Link to issue tracker]  
-**Version Control**: [Link to repository]
 
 ---
 
