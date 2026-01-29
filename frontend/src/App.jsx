@@ -34,6 +34,7 @@ import SecurityPolicy from './pages/legal/SecurityPolicy';
 import LawPenal from './pages/Lawyer/LawPenal'; // Import LawPenal component
 import APIStatus from './pages/Admin/APIStatus';
 import DatabaseBackup from './pages/Admin/DatabaseBackup/DatabaseBackup';
+import ChatbotEnhanced from './pages/Chatbot/ChatbotEnhanced'; 
 
 // Protected Route Component
 const ProtectedRoute = ({ children, adminOnly = false }) => {
@@ -63,6 +64,7 @@ const AuthenticatedLayout = ({ children }) => {
         {children}
       </main>
       <Footer />
+       <ChatbotEnhanced />
     </div>
   );
 };
