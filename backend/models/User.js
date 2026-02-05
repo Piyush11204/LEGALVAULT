@@ -1,207 +1,294 @@
-const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
+const mongoose = require("mongoose");
+const bcrypt = require("bcryptjs");
 
-const userSchema = new mongoose.Schema({
-  email: {
-    type: String,
-    required: true,
-    unique: true,
-    lowercase: true,
-    trim: true
-  },
-  password: {
-    type: String,
-    required: true,
-    minlength: 6
-  },
-  fullName: {
-    type: String,
-    trim: true
-  },
-  phone: {
-    type: String,
-    trim: true
-  },
-  role: {
-    type: String,
-    enum: ['admin', 'police', 'lawyer', 'judge', 'forensic_expert', 'user'],
-    default: 'user'
-  },
-  agency: {
-    type: String,
-    trim: true
-  },
-  kycStatus: {
-    type: String,
-    enum: ['verified', 'pending', 'rejected', 'expired'],
-    default: 'pending'
-  },
-  kycVerifiedAt: Date,
-  kycExpiry: Date,
-  
-  // Address information
-  address: {
-    line1: String,
-    line2: String,
-    city: String,
-    state: String,
-    pinCode: String,
-    country: { type: String, default: 'India' }
-  },
-  
-  // Personal information
-  dob: Date,
-  gender: {
-    type: String,
-    enum: ['M', 'F', 'O']
-  },
-
-  // Login tracking - Fixed schema
-  lastLoginAt: {
-    type: Date,
-    default: null
-  },
-  loginCount: {
-    type: Number,
-    default: 0,
-    min: 0
-  },
-  ipAddresses: [{
-    type: String,
-    validate: {
-      validator: function(v) {
-        return /^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$|^::1$|^localhost$/.test(v);
-      },
-      message: 'Invalid IP address format'
-    }
-  }],
-
-  // Activity logging - Enhanced schema
-  activityLog: [{
-    action: {
+const userSchema = new mongoose.Schema(
+  {
+    email: {
       type: String,
       required: true,
-      enum: [
-        'login', 'logout', 'register', 'profile_updated', 'password_changed',
-        'role_updated', 'kyc_updated', 'account_banned', 'account_unbanned',
-        'admin_note_added', 'evidence_uploaded', 'case_created', 'case_updated',
-        'case_deleted', 'evidence_deleted', 'view_user_details', 'update_user_role',
-        'update_user_status', 'ban_user', 'add_admin_note',
-        // Blog-related actions
-        'blog_created', 'blog_updated', 'blog_deleted', 'blog_viewed'
-      ]
+      unique: true,
+      lowercase: true,
+      trim: true,
     },
-    timestamp: {
-      type: Date,
-      default: Date.now,
-      required: true
-    },
-    ipAddress: {
+    password: {
       type: String,
-      default: 'Unknown'
+      required: true,
+      minlength: 6,
     },
-    userAgent: {
+    fullName: {
       type: String,
-      default: 'Unknown'
+      trim: true,
     },
-    details: {
+    phone: {
       type: String,
-      default: ''
+      trim: true,
     },
-    category: {
+    role: {
       type: String,
-      enum: ['authentication', 'profile', 'admin', 'system', 'security', 'blog'],
-      default: 'system'
+      enum: ["admin", "police", "lawyer", "judge", "forensic_expert", "user"],
+      default: "user",
     },
-    severity: {
+    agency: {
       type: String,
-      enum: ['low', 'medium', 'high', 'critical'],
-      default: 'low'
-    }
- }],
+      trim: true,
+    },
+    kycStatus: {
+      type: String,
+      enum: ["verified", "pending", "rejected", "expired"],
+      default: "pending",
+    },
+    kycVerifiedAt: Date,
+    kycExpiry: Date,
 
-  // Account status
-  banned: {
-    type: Boolean,
-    default: false
+    // Address information
+    address: {
+      line1: String,
+      line2: String,
+      city: String,
+      state: String,
+      pinCode: String,
+      country: { type: String, default: "India" },
+    },
+
+    // Personal information
+    dob: Date,
+    gender: {
+      type: String,
+      enum: ["M", "F", "O"],
+    },
+
+    // Login tracking - Fixed schema
+    lastLoginAt: {
+      type: Date,
+      default: null,
+    },
+    loginCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    ipAddresses: [
+      {
+        type: String,
+        validate: {
+          validator: function (v) {
+            return /^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$|^::1$|^localhost$/.test(v);
+          },
+          message: "Invalid IP address format",
+        },
+      },
+    ],
+
+    // Activity logging - Enhanced schema
+    activityLog: [
+      {
+        action: {
+          type: String,
+          required: true,
+          enum: [
+            "login",
+            "logout",
+            "register",
+            "profile_updated",
+            "password_changed",
+            "role_updated",
+            "kyc_updated",
+            "account_banned",
+            "account_unbanned",
+            "admin_note_added",
+            "evidence_uploaded",
+            "case_created",
+            "case_updated",
+            "case_deleted",
+            "evidence_deleted",
+            "view_user_details",
+            "update_user_role",
+            "update_user_status",
+            "ban_user",
+            "add_admin_note",
+            // Blog-related actions
+            "blog_created",
+            "blog_updated",
+            "blog_deleted",
+            "blog_viewed",
+            // Document-related actions
+            "document_uploaded",
+            "document_deleted",
+          ],
+        },
+        timestamp: {
+          type: Date,
+          default: Date.now,
+          required: true,
+        },
+        ipAddress: {
+          type: String,
+          default: "Unknown",
+        },
+        userAgent: {
+          type: String,
+          default: "Unknown",
+        },
+        details: {
+          type: String,
+          default: "",
+        },
+        category: {
+          type: String,
+          enum: [
+            "authentication",
+            "profile",
+            "admin",
+            "system",
+            "security",
+            "blog",
+          ],
+          default: "system",
+        },
+        severity: {
+          type: String,
+          enum: ["low", "medium", "high", "critical"],
+          default: "low",
+        },
+      },
+    ],
+
+    // Account status
+    banned: {
+      type: Boolean,
+      default: false,
+    },
+    banUpdatedAt: Date,
+    banUpdatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
+
+    // History tracking
+    roleHistory: [
+      {
+        oldRole: String,
+        newRole: String,
+        updatedBy: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User",
+        },
+        updatedAt: {
+          type: Date,
+          default: Date.now,
+        },
+        reason: String,
+      },
+    ],
+
+    statusHistory: [
+      {
+        oldStatus: String,
+        newStatus: String,
+        updatedBy: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User",
+        },
+        updatedAt: {
+          type: Date,
+          default: Date.now,
+        },
+        reason: String,
+      },
+    ],
+
+    banHistory: [
+      {
+        oldStatus: Boolean,
+        newStatus: Boolean,
+        updatedBy: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User",
+        },
+        updatedAt: {
+          type: Date,
+          default: Date.now,
+        },
+        reason: String,
+      },
+    ],
+
+    // Admin notes
+    adminNotes: [
+      {
+        note: {
+          type: String,
+          required: true,
+        },
+        addedBy: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User",
+          required: true,
+        },
+        addedAt: {
+          type: Date,
+          default: Date.now,
+        },
+      },
+    ],
+
+    // IPFS Documents
+    documents: [
+      {
+        cid: {
+          type: String,
+          required: true,
+          trim: true,
+        },
+        fileName: {
+          type: String,
+          required: true,
+          trim: true,
+        },
+        fileType: {
+          type: String,
+          trim: true,
+        },
+        fileSize: {
+          type: Number,
+        },
+        hash: {
+          type: String,
+          trim: true,
+        },
+        uploadedAt: {
+          type: Date,
+          default: Date.now,
+        },
+        description: {
+          type: String,
+          trim: true,
+        },
+        status: {
+          type: String,
+          enum: ["pending", "confirmed", "failed"],
+          default: "pending",
+        },
+        ipfsUrl: {
+          type: String,
+          trim: true,
+        },
+      },
+    ],
+
+    // Password reset
+    resetPasswordToken: String,
+    resetPasswordExpires: Date,
   },
-  banUpdatedAt: Date,
-  banUpdatedBy: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User'
+  {
+    timestamps: true,
   },
-  
-  // History tracking
-  roleHistory: [{
-    oldRole: String,
-    newRole: String,
-    updatedBy: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User'
-    },
-    updatedAt: {
-      type: Date,
-      default: Date.now
-    },
-    reason: String
-  }],
-
-  statusHistory: [{
-    oldStatus: String,
-    newStatus: String,
-    updatedBy: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User'
-    },
-    updatedAt: {
-      type: Date,
-      default: Date.now
-    },
-    reason: String
-  }],
-
-  banHistory: [{
-    oldStatus: Boolean,
-    newStatus: Boolean,
-    updatedBy: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User'
-    },
-    updatedAt: {
-      type: Date,
-      default: Date.now
-    },
-    reason: String
-  }],
-
-  // Admin notes
-  adminNotes: [{
-    note: {
-      type: String,
-      required: true
-    },
-    addedBy: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true
-    },
-    addedAt: {
-      type: Date,
-      default: Date.now
-    }
-  }],
-
-  // Password reset
-  resetPasswordToken: String,
-  resetPasswordExpires: Date
-}, {
-  timestamps: true
-});
+);
 
 // Hash password before saving
-userSchema.pre('save', async function(next) {
-  if (!this.isModified('password')) return next();
-  
+userSchema.pre("save", async function (next) {
+  if (!this.isModified("password")) return next();
+
   try {
     const salt = await bcrypt.genSalt(12);
     this.password = await bcrypt.hash(this.password, salt);
@@ -211,5 +298,4 @@ userSchema.pre('save', async function(next) {
   }
 });
 
-module.exports = mongoose.model('User', userSchema);
-
+module.exports = mongoose.model("User", userSchema);
