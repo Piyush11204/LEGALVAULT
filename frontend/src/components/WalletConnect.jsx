@@ -7,21 +7,32 @@ import {
 } from "../utils/thirdwebConfig.js";
 import { client } from "../utils/thirdwebClient.js";
 import { createWallet } from "thirdweb/wallets";
+import { walletAuthService } from "../services/walletAuthService.js";
 
 /**
  * WalletConnect Component
  * Allows authenticated users with specific roles to connect their blockchain wallets
- * Integrated into the header for easy access
+ * Integrated with wallet linking and hybrid auth (email + wallet)
  */
 const WalletConnect = ({ user, isCompact = false }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [walletAddress, setWalletAddress] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
+  const [linkedWallets, setLinkedWallets] = useState([]);
+  const [isLinking, setIsLinking] = useState(false);
+  const [linkError, setLinkError] = useState(null);
 
   const activeAccount = useActiveAccount();
 
   // Check if user role is allowed to connect wallet
   const isWalletEligible = user && WALLET_CONNECTED_ROLES.includes(user.role);
+
+  // Load linked wallets on component mount
+  useEffect(() => {
+    if (user && isWalletEligible) {
+      loadLinkedWallets();
+    }
+  }, [user, isWalletEligible]);
 
   // Update connection status when active account changes
   useEffect(() => {
@@ -37,8 +48,34 @@ const WalletConnect = ({ user, isCompact = false }) => {
           role: user.role,
         }),
       );
+
+      // Check if this wallet is already linked
+      checkIfWalletLinked(activeAccount.address);
+    } else {
+      setWalletAddress(null);
+      setIsConnected(false);
     }
   }, [activeAccount, user.role]);
+
+  const checkIfWalletLinked = async (address) => {
+    try {
+      const isLinked = await walletAuthService.isWalletLinked(address);
+      if (isLinked) {
+        console.log("Wallet is already linked to this account");
+      }
+    } catch (error) {
+      console.error("Error checking wallet link status:", error);
+    }
+  };
+
+  const loadLinkedWallets = async () => {
+    try {
+      const wallets = await walletAuthService.getLinkedWallets();
+      setLinkedWallets(wallets || []);
+    } catch (error) {
+      console.error("Error loading linked wallets:", error);
+    }
+  };
 
   const handleDisconnect = () => {
     setWalletAddress(null);
@@ -46,9 +83,63 @@ const WalletConnect = ({ user, isCompact = false }) => {
     localStorage.removeItem("userWallet");
   };
 
+  // Manual wallet linking - sign message directly with connected wallet
+  const handleLinkWallet = async () => {
+    if (!activeAccount) {
+      setLinkError("No wallet connected. Please connect your wallet first.");
+      return;
+    }
+
+    try {
+      setIsLinking(true);
+      setLinkError(null);
+
+      const address = activeAccount.address;
+      console.log("Starting wallet linking for:", address);
+
+      // 1. Get the verification message from backend
+      const payload =
+        await walletAuthService.generateVerificationMessage(address);
+      console.log(
+        "Verification message generated:",
+        payload.message.slice(0, 50) + "...",
+      );
+
+      // 2. Sign the message using the connected wallet
+      console.log("Requesting signature from wallet...");
+      const signature = await activeAccount.signMessage({
+        message: payload.message,
+      });
+      console.log("Signature received:", signature.slice(0, 20) + "...");
+
+      // 3. Send to backend for verification and linking
+      const result = await walletAuthService.addWalletToAccount(
+        address,
+        signature,
+        payload.message, // Send the EXACT message that was signed
+      );
+
+      if (result.success) {
+        await loadLinkedWallets();
+        console.log("✅ Wallet linked successfully!");
+        setLinkError(null);
+      }
+    } catch (error) {
+      console.error("Error linking wallet:", error);
+      const errorMsg =
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to link wallet";
+      setLinkError(errorMsg);
+    } finally {
+      setIsLinking(false);
+    }
+  };
+
   if (!isWalletEligible) {
     return null;
   }
+
   const wallets = [
     createWallet("io.metamask"),
     createWallet("com.coinbase.wallet"),
@@ -60,7 +151,7 @@ const WalletConnect = ({ user, isCompact = false }) => {
   // Compact view for header
   if (isCompact) {
     return (
-      <div className="relative">
+      <div className="relative ">
         <button
           onClick={() => setIsModalOpen(true)}
           className={`flex items-center space-x-2 px-3 py-1.5 rounded-lg transition-all duration-200 text-sm font-medium ${
@@ -109,6 +200,37 @@ const WalletConnect = ({ user, isCompact = false }) => {
                 </div>
 
                 {/* Error Message */}
+                {linkError && (
+                  <div className="bg-red-50 border border-red-200 rounded-lg p-3 flex items-start space-x-2">
+                    <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-xs font-medium text-red-700">Error</p>
+                      <p className="text-xs text-red-600 mt-1">{linkError}</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Linked Wallets List */}
+                {linkedWallets.length > 0 && (
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                    <p className="text-xs font-medium text-green-700 mb-2">
+                      🔗 Linked Wallets ({linkedWallets.length})
+                    </p>
+                    <div className="space-y-1">
+                      {linkedWallets.map((wallet) => (
+                        <p
+                          key={wallet.address}
+                          className="text-xs font-mono text-green-900 truncate"
+                        >
+                          {wallet.label}: {wallet.address.slice(0, 6)}...
+                          {wallet.address.slice(-4)} {wallet.isVerified && "✓"}
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Error Message */}
                 {!isConnected && (
                   <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
                     <p className="text-sm text-blue-800">
@@ -132,9 +254,10 @@ const WalletConnect = ({ user, isCompact = false }) => {
                   </div>
                 )}
 
-                {/* Connect Button */}
-                <div className="flex justify-center py-3">
+                {/* Connect Button - No Auth Config (manual linking instead) */}
+                <div className="flex flex-col items-center gap-3 py-3">
                   <ConnectButton
+                    theme="light"
                     client={client}
                     chain={DEFAULT_CHAIN}
                     wallets={wallets}
@@ -144,20 +267,23 @@ const WalletConnect = ({ user, isCompact = false }) => {
                       showThirdwebBranding: false,
                     }}
                   />
+
+                  {/* Manual Link Wallet Button - appears after wallet connects */}
+                  {isConnected && !isLinking && (
+                    <button
+                      onClick={handleLinkWallet}
+                      className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm"
+                    >
+                      Link Wallet to Account
+                    </button>
+                  )}
                 </div>
 
-                {/* Disconnect Button */}
-                {/* {isConnected && (
-                  <button
-                    onClick={() => {
-                      handleDisconnect();
-                      setIsModalOpen(false);
-                    }}
-                    className="w-full px-4 py-2 text-sm font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors"
-                  >
-                    Disconnect Wallet
-                  </button>
-                )} */}
+                {isLinking && (
+                  <div className="text-center text-sm text-gray-600">
+                    Linking wallet...
+                  </div>
+                )}
 
                 {/* Info Footer */}
                 <div className="text-xs text-gray-600 space-y-1">
@@ -181,16 +307,6 @@ const WalletConnect = ({ user, isCompact = false }) => {
           <Wallet className="w-6 h-6 text-blue-600" />
           <span>Wallet Connection</span>
         </h2>
-
-        {/* {error && (
-          <div className="mb-4 bg-red-50 border border-red-200 rounded-lg p-4 flex items-start space-x-3">
-            <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-medium text-red-700">Connection Error</p>
-              <p className="text-sm text-red-600">{error}</p>
-            </div>
-          </div>
-        )} */}
 
         {isConnected ? (
           <div className="space-y-4">
@@ -219,9 +335,33 @@ const WalletConnect = ({ user, isCompact = false }) => {
               verification and evidence storage.
             </p>
 
-            {/* Connect Button */}
-            <div className="flex justify-center py-4">
-              <ConnectButton client={client} chain={DEFAULT_CHAIN} />
+            {/* Connect Button - No Auth (manual linking) */}
+            <div className="flex flex-col items-center gap-3 py-4">
+              <ConnectButton
+                client={client}
+                chain={DEFAULT_CHAIN}
+                wallets={wallets}
+              />
+
+              {/* Manual Link Button */}
+              {isConnected && !isLinking && (
+                <button
+                  onClick={handleLinkWallet}
+                  className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                >
+                  Link Wallet to Account
+                </button>
+              )}
+
+              {isLinking && (
+                <p className="text-sm text-gray-600">Linking wallet...</p>
+              )}
+
+              {linkError && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700">
+                  {linkError}
+                </div>
+              )}
             </div>
           </div>
         )}
