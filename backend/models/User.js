@@ -276,6 +276,61 @@ const userSchema = new mongoose.Schema(
       },
     ],
 
+    // Wallet Integration
+    primaryWallet: {
+      type: String,
+      lowercase: true,
+      trim: true,
+      match: /^0x[a-fA-F0-9]{40}$/, // Ethereum address format
+    },
+
+    linkedWallets: [
+      {
+        address: {
+          type: String,
+          required: true,
+          lowercase: true,
+          trim: true,
+          match: /^0x[a-fA-F0-9]{40}$/,
+        },
+        label: {
+          type: String,
+          trim: true,
+        },
+        isVerified: {
+          type: Boolean,
+          default: false,
+        },
+        verificationSignature: String, // Signature from wallet verification
+        linkedAt: {
+          type: Date,
+          default: Date.now,
+        },
+        lastUsedAt: Date,
+        Chain: {
+          type: String,
+          default: "sepolia", // Default to Sepolia testnet
+        },
+      },
+    ],
+
+    walletVerificationStatus: {
+      type: String,
+      enum: ["unverified", "verified", "pending", "rejected"],
+      default: "unverified",
+    },
+
+    walletVerifiedAt: Date,
+
+    walletMetadata: {
+      verificationMethod: String, // "message_signature" or other methods
+      lastVerificationIP: String,
+      totalWalletsLinked: {
+        type: Number,
+        default: 0,
+      },
+    },
+
     // Password reset
     resetPasswordToken: String,
     resetPasswordExpires: Date,

@@ -1263,6 +1263,336 @@ const getActivityStats = async (req, res) => {
   }
 };
 
+/**
+ * Wallet Endpoints - Phase 1: Wallet Linking
+ */
+
+/**
+ * Generate wallet verification message for user to sign
+ * POST /api/auth/wallet/generate-verification
+ */
+const generateWalletVerificationMessage = async (req, res) => {
+  try {
+    const { walletAddress } = req.body;
+    const userId = req.user.userId;
+
+    // Validate wallet address format
+    if (!walletAddress || !/^0x[a-fA-F0-9]{40}$/.test(walletAddress)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid wallet address format",
+      });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    const walletService = require("../services/walletService");
+    const verificationData = walletService.generateVerificationMessage(
+      user.email,
+      walletAddress,
+    );
+
+    res.json({
+      success: true,
+      message: "Verification message generated successfully",
+      data: verificationData,
+    });
+  } catch (error) {
+    logger.error("Error generating wallet verification message", {
+      error: error.message,
+    });
+    res.status(500).json({
+      success: false,
+      message: "Failed to generate verification message",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * Link wallet to user account
+ * POST /api/auth/wallet/link
+ */
+const linkUserWallet = async (req, res) => {
+  try {
+    const { walletAddress, signature, message, label } = req.body;
+    const userId = req.user.userId;
+
+    console.log("linkUserWallet called with:", {
+      walletAddress,
+      signature: signature ? signature.slice(0, 20) + "..." : "missing",
+      message: message ? message.slice(0, 50) + "..." : "missing",
+      label,
+      userId,
+    });
+
+    // Validation
+    if (!walletAddress) {
+      return res.status(400).json({
+        success: false,
+        message: "Wallet address is required",
+      });
+    }
+
+    if (!/^0x[a-fA-F0-9]{40}$/.test(walletAddress)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid wallet address format. Got: ${walletAddress}`,
+      });
+    }
+
+    if (!signature) {
+      return res.status(400).json({
+        success: false,
+        message: "Signature is required",
+      });
+    }
+
+    if (!message) {
+      return res.status(400).json({
+        success: false,
+        message: "Message is required",
+      });
+    }
+
+    const walletService = require("../services/walletService");
+    const result = await walletService.linkWallet(
+      userId,
+      walletAddress,
+      signature,
+      message,
+      label,
+      req,
+    );
+
+    console.log("Wallet linked successfully:", result);
+
+    res.json({
+      success: true,
+      message: "Wallet linked successfully",
+      data: result,
+    });
+  } catch (error) {
+    console.error("Error linking wallet:", {
+      message: error.message,
+      stack: error.stack,
+      userId: req.user.userId,
+    });
+    logger.error("Error linking wallet", {
+      error: error.message,
+      stack: error.stack,
+    });
+    res.status(400).json({
+      success: false,
+      message: error.message || "Failed to link wallet",
+      details: process.env.NODE_ENV === "development" ? error.stack : undefined,
+    });
+  }
+};
+
+/**
+ * Unlink wallet from user account
+ * DELETE /api/auth/wallet/unlink/:walletAddress
+ */
+const unlinkUserWallet = async (req, res) => {
+  try {
+    const { walletAddress } = req.params;
+    const userId = req.user.userId;
+
+    if (!walletAddress || !/^0x[a-fA-F0-9]{40}$/.test(walletAddress)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid wallet address format",
+      });
+    }
+
+    const walletService = require("../services/walletService");
+    const result = await walletService.unlinkWallet(userId, walletAddress, req);
+
+    res.json({
+      success: true,
+      message: "Wallet unlinked successfully",
+      data: result,
+    });
+  } catch (error) {
+    logger.error("Error unlinking wallet", {
+      error: error.message,
+    });
+    res.status(400).json({
+      success: false,
+      message: error.message || "Failed to unlink wallet",
+    });
+  }
+};
+
+/**
+ * Get all linked wallets for user
+ * GET /api/auth/wallet/linked-wallets
+ */
+const getLinkedWallets = async (req, res) => {
+  try {
+    const userId = req.user.userId;
+
+    const walletService = require("../services/walletService");
+    const result = await walletService.getLinkedWallets(userId);
+
+    res.json({
+      success: true,
+      data: result,
+    });
+  } catch (error) {
+    logger.error("Error retrieving linked wallets", {
+      error: error.message,
+    });
+    res.status(500).json({
+      success: false,
+      message: "Failed to retrieve linked wallets",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * Set primary wallet for user
+ * PUT /api/auth/wallet/set-primary
+ */
+const setPrimaryWallet = async (req, res) => {
+  try {
+    const { walletAddress } = req.body;
+    const userId = req.user.userId;
+
+    if (!walletAddress || !/^0x[a-fA-F0-9]{40}$/.test(walletAddress)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid wallet address format",
+      });
+    }
+
+    const walletService = require("../services/walletService");
+    const result = await walletService.setPrimaryWallet(userId, walletAddress);
+
+    // Log activity
+    await logUserActivity(
+      userId,
+      "wallet_primary_updated",
+      `Primary wallet updated to: ${walletAddress.substring(0, 6)}...${walletAddress.substring(38)}`,
+      req,
+      "security",
+      "medium",
+    );
+
+    res.json({
+      success: true,
+      message: "Primary wallet updated successfully",
+      data: result,
+    });
+  } catch (error) {
+    logger.error("Error setting primary wallet", {
+      error: error.message,
+    });
+    res.status(400).json({
+      success: false,
+      message: error.message || "Failed to set primary wallet",
+    });
+  }
+};
+
+/**
+ * Verify wallet ownership (for Auth flow)
+ * This endpoint is called by thirdweb ConnectButton auth flow
+ * POST /api/auth/wallet/verify-ownership
+ */
+const verifyWalletOwnership = async (req, res) => {
+  try {
+    const { address, signature, message } = req.body;
+
+    if (!address || !signature || !message) {
+      return res.status(400).json({
+        success: false,
+        message: "Address, signature, and message are required",
+      });
+    }
+
+    // Verify signature
+    const walletService = require("../services/walletService");
+    const isValid = await walletService.verifySignature(
+      address,
+      signature,
+      message,
+    );
+
+    if (!isValid) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid signature - ownership verification failed",
+      });
+    }
+
+    // Check if user exists with this wallet
+    let user = await User.findOne({
+      "linkedWallets.address": address.toLowerCase(),
+    });
+
+    if (!user) {
+      // User doesn't have this wallet linked - they may need to link it
+      return res.status(404).json({
+        success: false,
+        message: "Wallet not linked to any account",
+        code: "WALLET_NOT_LINKED",
+      });
+    }
+
+    // Generate auth token
+    const token = walletService.generateWalletAuthToken(user._id, address);
+
+    // Update last used timestamp
+    const linkedWallet = user.linkedWallets.find(
+      (w) => w.address.toLowerCase() === address.toLowerCase(),
+    );
+    if (linkedWallet) {
+      linkedWallet.lastUsedAt = new Date();
+      await user.save();
+    }
+
+    // Log activity
+    await logUserActivity(
+      user._id,
+      "wallet_login",
+      `Login with wallet: ${address.substring(0, 6)}...${address.substring(38)}`,
+      req,
+      "authentication",
+      "low",
+    );
+
+    res.json({
+      success: true,
+      message: "Wallet verified successfully",
+      token,
+      user: {
+        _id: user._id,
+        email: user.email,
+        role: user.role,
+        walletAddress: address,
+      },
+    });
+  } catch (error) {
+    logger.error("Error verifying wallet ownership", {
+      error: error.message,
+    });
+    res.status(500).json({
+      success: false,
+      message: "Wallet verification failed",
+      error: error.message,
+    });
+  }
+};
+
 // Export all functions
 module.exports = {
   registerUser,
@@ -1283,4 +1613,10 @@ module.exports = {
   logUserActivity,
   activityTrackingMiddleware,
   determineActivityFromRequest,
+  generateWalletVerificationMessage,
+  linkUserWallet,
+  unlinkUserWallet,
+  getLinkedWallets,
+  setPrimaryWallet,
+  verifyWalletOwnership,
 };
