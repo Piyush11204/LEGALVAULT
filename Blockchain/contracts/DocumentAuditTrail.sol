@@ -6,7 +6,14 @@ interface IDocumentRegistry {
 }
 
 contract DocumentAuditTrail {
-    enum Action { Uploaded, Viewed, Downloaded, Verified, Deleted, Custom }
+    enum Action {
+        Uploaded,
+        Viewed,
+        Downloaded,
+        Verified,
+        Deleted,
+        Custom
+    }
 
     struct AuditEvent {
         bytes32 docId;
@@ -16,7 +23,13 @@ contract DocumentAuditTrail {
         string details; // optional context
     }
 
-    event AuditLogged(bytes32 indexed docId, Action action, address indexed actor, uint256 timestamp, string details);
+    event AuditLogged(
+        bytes32 indexed docId,
+        Action action,
+        address indexed actor,
+        uint256 timestamp,
+        string details
+    );
 
     IDocumentRegistry public registry;
     mapping(bytes32 => AuditEvent[]) private auditLog; // docId => events
@@ -26,7 +39,11 @@ contract DocumentAuditTrail {
         registry = IDocumentRegistry(registryAddress);
     }
 
-    function logEvent(bytes32 docId, Action action, string calldata details) external {
+    function logEvent(
+        bytes32 docId,
+        Action action,
+        string calldata details
+    ) external {
         require(registry.exists(docId), "Doc not registered");
 
         AuditEvent memory evt = AuditEvent({
@@ -41,7 +58,9 @@ contract DocumentAuditTrail {
         emit AuditLogged(docId, action, msg.sender, block.timestamp, details);
     }
 
-    function getEvents(bytes32 docId) external view returns (AuditEvent[] memory) {
+    function getEvents(
+        bytes32 docId
+    ) external view returns (AuditEvent[] memory) {
         return auditLog[docId];
     }
 
