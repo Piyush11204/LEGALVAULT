@@ -67,10 +67,10 @@ const Header = () => {
   const getDashboardRoute = (role) => {
     const routeMap = {
       admin: "/admin-dashboard",
-      police: "/police/dashboard",
-      lawyer: "/lawyer/dashboard",
-      judge: "/judge/dashboard",
-      forensic_expert: "/forensic/dashboard",
+      police: "/police-dashboard",
+      lawyer: "/lawyer-dashboard",
+      judge: "/judge-dashboard",
+      forensic_expert: "/forensic-dashboard",
     };
     return routeMap[role] || "/dashboard";
   };
@@ -229,7 +229,7 @@ const Header = () => {
                   ></div>
 
                   {/* Dropdown Menu */}
-                  <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-xl border border-gray-200 z-[60]">
+                  <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-xl border border-gray-200 z-60">
                     <div className="p-3 border-b border-gray-200">
                       <div className="flex items-center space-x-3">
                         <div className="w-10 h-10 bg-orange-600 rounded-full flex items-center justify-center text-white font-semibold">
@@ -316,7 +316,7 @@ const Header = () => {
             ></div>
 
             {/* Mobile Menu */}
-            <div className="absolute top-full left-0 right-0 bg-white border-t border-gray-200 shadow-xl z-[60] md:hidden">
+            <div className="absolute top-full left-0 right-0 bg-white border-t border-gray-200 shadow-xl z-60 md:hidden">
               <div className="px-4 py-2 space-y-1">
                 {/* Mobile User Info - Compact */}
                 <div className="flex items-center space-x-3 px-3 py-3 border-b border-gray-200">

@@ -1,12 +1,16 @@
-const EvidenceMetadata = require('../models/EvidenceMetadata');
-const User = require('../models/User');
-const { uploadFile, deleteFile } = require('../services/cloudinaryService');
-const { addEvidence, verifyEvidence } = require('../services/blockchainService');
-const { generateHash, generateUserHash } = require('../utils/hashUtils');
-const { fileUploadSchema } = require('../utils/validationUtils');
-const { logCustodyAction } = require('../services/blockchainService');
-const logger = require('../utils/logger');
-const multer = require('multer'); // Assume middleware handles upload
+const EvidenceMetadata = require("../models/EvidenceMetadata");
+const User = require("../models/User");
+const { uploadFile, deleteFile } = require("../services/cloudinaryService");
+const { uploadFileToIPFS } = require("../services/ipfsService");
+const {
+  addEvidence,
+  verifyEvidence,
+} = require("../services/blockchainService");
+const { generateHash, generateUserHash } = require("../utils/hashUtils");
+const { fileUploadSchema } = require("../utils/validationUtils");
+const { logCustodyAction } = require("../services/blockchainService");
+const logger = require("../utils/logger");
+const multer = require("multer"); // Assume middleware handles upload
 
 // Upload evidence (CRUD: Create)
 exports.uploadEvidence = async (req, res) => {
@@ -23,15 +27,15 @@ exports.uploadEvidence = async (req, res) => {
 
     // Check KYC
     const user = await User.findById(userId);
-    if (user.kycStatus !== 'verified') {
-      return res.status(403).json({ message: 'KYC verification required' });
+    if (user.kycStatus !== "verified") {
+      return res.status(403).json({ message: "KYC verification required" });
     }
 
     // Upload to Cloudinary
     const { hash, publicId, url, fileType, size } = await uploadFile(
       req.file.buffer,
       req.file.originalname,
-      req.file.mimetype
+      req.file.mimetype,
     );
 
     // Generate evidence ID
@@ -52,23 +56,100 @@ exports.uploadEvidence = async (req, res) => {
       fileName: req.file.originalname,
       size,
       caseId: req.body.caseId,
-      status: 'pending',
+      status: "pending",
       metadata: { uploadTx: txHash },
     });
     await evidence.save();
 
     // Log action
-    await logCustodyAction(evidenceId, 'upload', userHash);
+    await logCustodyAction(evidenceId, "upload", userHash);
 
-    logger.info('Evidence uploaded successfully', { evidenceId, userId });
+    logger.info("Evidence uploaded successfully", { evidenceId, userId });
 
     res.status(201).json({
-      message: 'Evidence uploaded successfully',
+      message: "Evidence uploaded successfully",
       evidenceId,
       url,
     });
   } catch (error) {
-    logger.error('Evidence upload failed', { error: error.message });
+    logger.error("Evidence upload failed", { error: error.message });
+    res.status(400).json({ message: error.message });
+  }
+};
+
+// Upload evidence to IPFS (Police/Admin specific)
+exports.uploadEvidenceToIPFS = async (req, res) => {
+  try {
+    // Validate (assume multer middleware already processed file)
+    const { error, value } = fileUploadSchema.validate({
+      fileType: req.file.mimetype,
+      fileSize: req.file.size,
+      caseId: req.body.caseId,
+    });
+    if (error) throw new Error(error.details[0].message);
+
+    const userId = req.user.userId;
+
+    // Check KYC
+    const user = await User.findById(userId);
+    if (user.kycStatus !== "verified") {
+      return res.status(403).json({ message: "KYC verification required" });
+    }
+
+    // Upload to IPFS
+    const { cid, hash, ipfsUrl, fileSize } = await uploadFileToIPFS(
+      req.file.buffer,
+      req.file.originalname,
+      req.file.mimetype,
+    );
+
+    // Generate evidence ID
+    const evidenceId = generateHash(`${userId}${Date.now()}${hash}`);
+
+    // Add to blockchain
+    const userHash = generateUserHash(user.email, user.aadhaarHash);
+    const txHash = await addEvidence(evidenceId, hash, ipfsUrl, userHash);
+
+    // Create metadata with IPFS details
+    const evidence = new EvidenceMetadata({
+      evidenceId,
+      hash,
+      ipfsCID: cid,
+      ipfsUrl,
+      uploaderId: userId,
+      fileType: req.file.mimetype,
+      fileName: req.file.originalname,
+      size: fileSize,
+      caseId: req.body.caseId,
+      storageType: "ipfs",
+      status: "pending",
+      metadata: {
+        uploadTx: txHash,
+        uploadMethod: "IPFS",
+        evidenceType: req.body.evidenceType || "digital",
+      },
+    });
+    await evidence.save();
+
+    // Log action
+    await logCustodyAction(evidenceId, "upload", userHash);
+
+    logger.info("Evidence uploaded to IPFS successfully", {
+      evidenceId,
+      userId,
+      cid,
+      evidenceType: req.body.evidenceType,
+    });
+
+    res.status(201).json({
+      message: "Evidence uploaded to IPFS successfully",
+      evidenceId,
+      cid,
+      ipfsUrl,
+      hash,
+    });
+  } catch (error) {
+    logger.error("Evidence IPFS upload failed", { error: error.message });
     res.status(400).json({ message: error.message });
   }
 };
@@ -77,32 +158,36 @@ exports.uploadEvidence = async (req, res) => {
 exports.getEvidence = async (req, res) => {
   try {
     const { id } = req.params;
-    const evidence = await EvidenceMetadata.findOne({ evidenceId: id })
-      .populate('uploaderId', 'email fullName role');
+    const evidence = await EvidenceMetadata.findOne({
+      evidenceId: id,
+    }).populate("uploaderId", "email fullName role");
 
     if (!evidence) {
-      return res.status(404).json({ message: 'Evidence not found' });
+      return res.status(404).json({ message: "Evidence not found" });
     }
 
     // Verify hash from blockchain
     const isValid = await verifyEvidence(id, evidence.hash);
     if (!isValid) {
-      return res.status(400).json({ message: 'Evidence tampered' });
+      return res.status(400).json({ message: "Evidence tampered" });
     }
 
     // Check access (role-based)
-    const isAdmin = req.user.role === 'admin';
+    const isAdmin = req.user.role === "admin";
     const isUploader = evidence.uploaderId._id.toString() === req.user.userId;
     if (!isAdmin && !isUploader) {
-      return res.status(403).json({ message: 'Access denied' });
+      return res.status(403).json({ message: "Access denied" });
     }
 
-    logger.info('Evidence retrieved', { evidenceId: id, userId: req.user.userId });
+    logger.info("Evidence retrieved", {
+      evidenceId: id,
+      userId: req.user.userId,
+    });
 
     res.json(evidence);
   } catch (error) {
-    logger.error('Get evidence failed', { error: error.message });
-    res.status(500).json({ message: 'Server error' });
+    logger.error("Get evidence failed", { error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -111,22 +196,22 @@ exports.updateEvidence = async (req, res) => {
   try {
     const { id } = req.params;
     const { status, caseId } = req.body;
-    const allowedStatuses = ['pending', 'approved', 'archived'];
+    const allowedStatuses = ["pending", "approved", "archived"];
 
     if (!allowedStatuses.includes(status)) {
-      return res.status(400).json({ message: 'Invalid status' });
+      return res.status(400).json({ message: "Invalid status" });
     }
 
     const evidence = await EvidenceMetadata.findOne({ evidenceId: id });
     if (!evidence) {
-      return res.status(404).json({ message: 'Evidence not found' });
+      return res.status(404).json({ message: "Evidence not found" });
     }
 
     // Check access
-    const isAdmin = req.user.role === 'admin';
+    const isAdmin = req.user.role === "admin";
     const isUploader = evidence.uploaderId.toString() === req.user.userId;
     if (!isAdmin && !isUploader) {
-      return res.status(403).json({ message: 'Access denied' });
+      return res.status(403).json({ message: "Access denied" });
     }
 
     // Update
@@ -136,13 +221,17 @@ exports.updateEvidence = async (req, res) => {
 
     // Log action
     const userHash = generateUserHash(req.user.email, req.user.aadhaarHash);
-    await logCustodyAction(id, 'update', userHash);
+    await logCustodyAction(id, "update", userHash);
 
-    logger.info('Evidence updated', { evidenceId: id, status, userId: req.user.userId });
+    logger.info("Evidence updated", {
+      evidenceId: id,
+      status,
+      userId: req.user.userId,
+    });
 
-    res.json({ message: 'Evidence updated', evidence });
+    res.json({ message: "Evidence updated", evidence });
   } catch (error) {
-    logger.error('Update evidence failed', { error: error.message });
+    logger.error("Update evidence failed", { error: error.message });
     res.status(400).json({ message: error.message });
   }
 };
@@ -154,18 +243,18 @@ exports.deleteEvidence = async (req, res) => {
 
     const evidence = await EvidenceMetadata.findOne({ evidenceId: id });
     if (!evidence) {
-      return res.status(404).json({ message: 'Evidence not found' });
+      return res.status(404).json({ message: "Evidence not found" });
     }
 
     // Check access
-    const isAdmin = req.user.role === 'admin';
+    const isAdmin = req.user.role === "admin";
     const isUploader = evidence.uploaderId.toString() === req.user.userId;
     if (!isAdmin && !isUploader) {
-      return res.status(403).json({ message: 'Access denied' });
+      return res.status(403).json({ message: "Access denied" });
     }
 
     // Soft delete (set status to archived)
-    evidence.status = 'archived';
+    evidence.status = "archived";
     await evidence.save();
 
     // Delete from Cloudinary
@@ -173,22 +262,25 @@ exports.deleteEvidence = async (req, res) => {
 
     // Log action
     const userHash = generateUserHash(req.user.email, req.user.aadhaarHash);
-    await logCustodyAction(id, 'delete', userHash);
+    await logCustodyAction(id, "delete", userHash);
 
-    logger.info('Evidence deleted', { evidenceId: id, userId: req.user.userId });
+    logger.info("Evidence deleted", {
+      evidenceId: id,
+      userId: req.user.userId,
+    });
 
-    res.json({ message: 'Evidence deleted' });
+    res.json({ message: "Evidence deleted" });
   } catch (error) {
-    logger.error('Delete evidence failed', { error: error.message });
-    res.status(500).json({ message: 'Server error' });
+    logger.error("Delete evidence failed", { error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
 // Get all evidence (Admin CRUD: Read)
 exports.getAllEvidence = async (req, res) => {
   try {
-    if (req.user.role !== 'admin') {
-      return res.status(403).json({ message: 'Admin access required' });
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ message: "Admin access required" });
     }
 
     const { page = 1, limit = 10, status, uploaderId, caseId } = req.query;
@@ -198,14 +290,14 @@ exports.getAllEvidence = async (req, res) => {
     if (caseId) filter.caseId = caseId;
 
     const evidence = await EvidenceMetadata.find(filter)
-      .populate('uploaderId', 'email fullName role')
+      .populate("uploaderId", "email fullName role")
       .limit(limit * 1)
       .skip((page - 1) * limit)
       .sort({ uploadDate: -1 });
 
     const total = await EvidenceMetadata.countDocuments(filter);
 
-    logger.info('Admin fetched all evidence', { page, limit, total });
+    logger.info("Admin fetched all evidence", { page, limit, total });
 
     res.json({
       evidence,
@@ -214,8 +306,7 @@ exports.getAllEvidence = async (req, res) => {
       total,
     });
   } catch (error) {
-    logger.error('Get all evidence failed', { error: error.message });
-    res.status(500).json({ message: 'Server error' });
+    logger.error("Get all evidence failed", { error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
-
