@@ -2,7 +2,8 @@ const express = require('express');
 const router = express.Router();
 const { 
   generateKycOtp, 
-  verifyKycOtp, 
+  verifyKycOtp,
+  getKycStatus,
   getAllKycRequests, 
   updateKycStatus 
 } = require('../controllers/kycController');
@@ -10,27 +11,36 @@ const authMiddleware = require('../middlewares/authMiddleware');
 const roleMiddleware = require('../middlewares/roleMiddleware');
 const { rateLimitMiddleware } = require('../middlewares/rateLimitMiddleware');
 
-// User KYC routes
-router.post('/generate-otp', 
-  authMiddleware, 
+// Public KYC routes (for login flow)
+router.post(
+  '/generate-otp', 
   rateLimitMiddleware,
   generateKycOtp
 );
 
-router.post('/verify-otp', 
-  authMiddleware, 
+router.post(
+  '/verify-otp', 
   rateLimitMiddleware,
   verifyKycOtp
 );
 
+// Protected user KYC routes
+router.get(
+  '/status', 
+  authMiddleware,
+  getKycStatus
+);
+
 // Admin KYC routes
-router.get('/requests', 
+router.get(
+  '/requests', 
   authMiddleware, 
   roleMiddleware(['admin']), 
   getAllKycRequests
 );
 
-router.put('/status', 
+router.put(
+  '/status', 
   authMiddleware, 
   roleMiddleware(['admin']), 
   updateKycStatus

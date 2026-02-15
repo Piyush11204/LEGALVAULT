@@ -192,42 +192,126 @@ const Dashboard = () => {
     const requirements = [
         {
             title: 'For Law Enforcement Agencies',
+            icon: Shield,
+            description: 'Authorized police departments and law enforcement agencies handling criminal investigations.',
             items: [
-                'Official government ID (Police ID Card)',
-                'Department authorization letter',
-                'Agency registration certificate',
-                'Contact information of department head',
-                'Technical infrastructure assessment'
+                {
+                    req: 'Official government ID (Police ID Card)',
+                    detail: 'Valid government-issued police identification card of authorized personnel'
+                },
+                {
+                    req: 'Department authorization letter',
+                    detail: 'Signed by department chief/superintendent authorizing access to LEGALVAULT system'
+                },
+                {
+                    req: 'Agency registration certificate',
+                    detail: 'Official certificate of registration with the Ministry of Home Affairs'
+                },
+                {
+                    req: 'Contact information of department head',
+                    detail: 'Name, designation, phone number, and official email of authorized department head'
+                },
+                {
+                    req: 'Technical infrastructure assessment',
+                    detail: 'Details of existing cybersecurity infrastructure and compliance certifications'
+                },
+                {
+                    req: 'Case log reference',
+                    detail: 'Information about investigation cases requiring evidence management'
+                }
             ]
         },
         {
             title: 'For Forensic Laboratories',
+            icon: Brain,
+            description: 'Government-accredited forensic laboratories and analysis centers.',
             items: [
-                'Forensic lab accreditation certificate',
-                'Government recognition documents',
-                'Qualified forensic expert credentials',
-                'Laboratory infrastructure details',
-                'Data security compliance certification'
+                {
+                    req: 'Forensic lab accreditation certificate',
+                    detail: 'Valid accreditation from NABL (National Accreditation Board for Testing and Calibration)'
+                },
+                {
+                    req: 'Government recognition documents',
+                    detail: 'Official recognition letter from Ministry of Home Affairs or State Government'
+                },
+                {
+                    req: 'Qualified forensic expert credentials',
+                    detail: 'Credentials of certified forensic experts (minimum B.Sc. Forensics or equivalent)'
+                },
+                {
+                    req: 'Laboratory infrastructure details',
+                    detail: 'Details of equipment, storage facilities, and digital infrastructure'
+                },
+                {
+                    req: 'Data security compliance certification',
+                    detail: 'ISO 27001 certification or equivalent data security compliance certificate'
+                },
+                {
+                    req: 'Chain of custody procedures',
+                    detail: 'Documentation of established chain of custody protocols and procedures'
+                }
             ]
         },
         {
             title: 'For Legal Authorities',
+            icon: Scale,
+            description: 'Judges, magistrates, advocates, and authorized legal practitioners.',
             items: [
-                'Court or judiciary identification',
-                'Official appointment documents',
-                'Case jurisdiction verification',
-                'Professional legal practice license',
-                'Security clearance certificate'
+                {
+                    req: 'Court or judiciary identification',
+                    detail: 'Official identification from district/high/supreme court or judicial authority'
+                },
+                {
+                    req: 'Official appointment documents',
+                    detail: 'Document proving current appointment as judge/magistrate/advocate in government office'
+                },
+                {
+                    req: 'Case jurisdiction verification',
+                    detail: 'Details of cases under jurisdiction with relevant case numbers and court assignments'
+                },
+                {
+                    req: 'Professional legal practice license',
+                    detail: 'Valid Bar Council registration or equivalent professional license'
+                },
+                {
+                    req: 'Security clearance certificate',
+                    detail: 'Security clearance certificate or government background verification document'
+                },
+                {
+                    req: 'Oath of confidentiality',
+                    detail: 'Signed oath of confidentiality regarding sensitive case information'
+                }
             ]
         },
         {
             title: 'Technical Requirements',
+            icon: Database,
+            description: 'Minimum technical specifications required for all users.',
             items: [
-                'High-speed internet connection (50 Mbps minimum)',
-                'Modern web browser (Chrome/Edge/Firefox latest)',
-                'Minimum 8GB RAM for AI processing',
-                'Secure device with antivirus protection',
-                'VPN capability for secure connections'
+                {
+                    req: 'High-speed internet connection',
+                    detail: 'Minimum 50 Mbps download/10 Mbps upload speed (100+ Mbps recommended for large files)'
+                },
+                {
+                    req: 'Modern web browser',
+                    detail: 'Latest versions of Chrome, Firefox, Edge, or Safari with JavaScript enabled'
+                },
+                {
+                    req: 'System specifications',
+                    detail: 'Minimum 8GB RAM, 256GB SSD storage, 4-core processor for AI processing'
+                },
+                {
+                    req: 'Secure device with antivirus',
+                    detail: 'Endpoint protection software and updated Windows Defender or equivalent'
+                },
+                {
+                    req: 'VPN and encryption',
+                    detail: 'VPN capability for secure connections, support for TLS 1.2 or higher'
+                },
+                {
+                    req: 'Two-factor authentication',
+                    detail: 'Compatible device for 2FA (authenticator app or security key recommended)'
+                }
             ]
         }
     ];
@@ -453,68 +537,202 @@ const Dashboard = () => {
 
             {/* Requirements Modal */}
             {showRequirements && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-                        <div className="p-6 border-b border-gray-200 flex justify-between items-center">
-                            <h2 className="text-2xl font-bold text-gray-900">Access Requirements</h2>
-                            <button
-                                onClick={toggleRequirements}
-                                className="text-gray-400 hover:text-gray-600"
-                            >
-                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
+                <div className="fixed inset-0 k bg-opacity-60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                    <div className="bg-white rounded-xl shadow-2xl w-full max-w-5xl max-h-[95vh] overflow-y-auto relative border border-gray-200">
+                        {/* Watermark Background */}
+                        <div className="absolute inset-0 opacity-5 pointer-events-none overflow-hidden">
+                            <div className="text-center text-9xl font-bold text-gray-400 rotate-45 translate-x-20 whitespace-nowrap">
+                                GOVERNMENT
+                            </div>
                         </div>
-                        <div className="p-6">
-                            <p className="text-gray-600 mb-6">
-                                To ensure the security and integrity of our digital evidence management system, 
-                                all users must meet specific requirements based on their role. Please review 
-                                the documentation below to understand the necessary qualifications and technical 
-                                specifications.
-                            </p>
-                            <div className="space-y-6">
-                                {requirements.map((req, index) => (
-                                    <div key={index} className="bg-gray-50 rounded-lg p-6">
-                                        <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-                                            <Shield className="w-5 h-5 mr-2 text-orange-600" />
-                                            {req.title}
-                                        </h3>
-                                        <ul className="space-y-2">
-                                            {req.items.map((item, itemIndex) => (
-                                                <li key={itemIndex} className="flex items-start">
-                                                    <CheckCircle className="w-5 h-5 text-green-600 mt-0.5 mr-3 flex-shrink-0" />
-                                                    <span className="text-gray-700">{item}</span>
-                                                </li>
-                                            ))}
-                                        </ul>
+
+                        {/* Official Header */}
+                        <div className="p-6 lg:p-8 border-b-2 border-orange-600 bg-gradient-to-r from-orange-50 to-white relative z-10">
+                            <div className="flex justify-between items-start gap-4 mb-6">
+                                <div className="flex items-center gap-4 flex-1 min-w-0">
+                                    <div className="w-14 h-14 lg:w-16 lg:h-16 bg-orange-600 rounded-full flex items-center justify-center text-white flex-shrink-0">
+                                        <Scale className="w-6 h-6 lg:w-8 lg:h-8" />
                                     </div>
-                                ))}
-                            </div>
-                            <div className="mt-6 p-4 bg-blue-50 rounded-lg">
-                                <h4 className="font-semibold text-blue-900 mb-2">Important Notes:</h4>
-                                <ul className="text-sm text-blue-800 space-y-1">
-                                    <li>• All documents must be current and valid</li>
-                                    <li>• Technical verification may be required</li>
-                                    <li>• Access approval takes 3-5 business days</li>
-                                    <li>• Security training is mandatory for all users</li>
-                                    <li>• Regular compliance audits are conducted</li>
-                                </ul>
-                            </div>
-                        </div>
-                        <div className="p-6 border-t border-gray-200 bg-gray-50 rounded-b-lg">
-                            <div className="flex flex-col sm:flex-row gap-4 justify-end">
+                                    <div className="min-w-0">
+                                        <h1 className="text-lg lg:text-xl font-bold text-gray-900">REPUBLIC OF INDIA</h1>
+                                        <p className="text-xs lg:text-sm text-gray-600">Ministry of Law & Justice</p>
+                                    </div>
+                                </div>
                                 <button
                                     onClick={toggleRequirements}
-                                    className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
+                                    className="text-gray-400 hover:text-gray-600 transition-colors flex-shrink-0"
                                 >
-                                    Close
+                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
+                            </div>
+                            <h2 className="text-2xl lg:text-3xl font-bold text-gray-900 mb-4">ACCESS REQUIREMENTS DOCUMENT</h2>
+                            <div className="flex flex-col sm:flex-row justify-between gap-4 text-xs text-gray-600 border-t border-gray-300 pt-4">
+                                <div>
+                                    <p><span className="font-semibold">Document No.:</span> LV/ARD/2025/001</p>
+                                </div>
+                                <div className="sm:text-right">
+                                    <p><span className="font-semibold">Issued:</span> {new Date().toLocaleDateString('en-IN')}</p>
+                                    <p><span className="font-semibold">Valid Until:</span> {new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toLocaleDateString('en-IN')}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Content */}
+                        <div className="p-6 lg:p-8 relative z-10">
+                            {/* Introduction */}
+                            <div className="mb-8 p-6 bg-blue-50 border-l-4 border-blue-600 rounded">
+                                <p className="text-gray-800 font-semibold mb-2">PURPOSE & AUTHORIZATION</p>
+                                <p className="text-sm text-gray-700 leading-relaxed">
+                                    This document outlines the mandatory requirements and qualifications necessary for secure access to the LEGALVAULT Digital Evidence Management System. As a government-authorized platform handling sensitive evidence material, strict compliance is mandated by the Ministry of Law & Justice. All applicants must fulfill these requirements to ensure system integrity and legal admissibility of evidence.
+                                </p>
+                            </div>
+
+                            {/* Requirements Grid */}
+                            <div className="space-y-6 mb-8">
+                                {requirements.map((req, index) => {
+                                    const ReqIcon = req.icon;
+                                    return (
+                                        <div key={index} className="border border-gray-300 rounded-lg overflow-hidden">
+                                            {/* Section Header */}
+                                            <div className="bg-gradient-to-r from-orange-600 to-orange-700 px-6 py-4 flex items-center gap-4">
+                                                <div className="bg-white bg-opacity-20 rounded-full w-8 h-8 flex items-center justify-center font-bold text-white flex-shrink-0">
+                                                    {index + 1}
+                                                </div>
+                                                <div className="flex items-center gap-3 flex-1 min-w-0">
+                                                    <ReqIcon className="w-5 h-5 text-white flex-shrink-0" />
+                                                    <h3 className="text-base lg:text-lg font-bold text-white truncate">
+                                                        {req.title}
+                                                    </h3>
+                                                </div>
+                                            </div>
+                                            
+                                            {/* Section Description */}
+                                            <div className="px-6 py-3 bg-orange-50 border-b border-gray-200">
+                                                <p className="text-sm text-gray-700 italic">{req.description}</p>
+                                            </div>
+
+                                            {/* Section Content */}
+                                            <div className="p-6 bg-white">
+                                                <ul className="space-y-4">
+                                                    {req.items.map((item, itemIndex) => (
+                                                        <li key={itemIndex} className="flex gap-4">
+                                                            <div className="w-6 h-6 rounded-full bg-orange-100 flex items-center justify-center mt-1 flex-shrink-0">
+                                                                <CheckCircle className="w-4 h-4 text-orange-600" />
+                                                            </div>
+                                                            <div className="flex-1 min-w-0">
+                                                                <p className="font-semibold text-gray-800 text-sm mb-1">
+                                                                    {typeof item === 'string' ? item : item.req}
+                                                                </p>
+                                                                {typeof item !== 'string' && item.detail && (
+                                                                    <p className="text-xs text-gray-600 leading-relaxed">
+                                                                        {item.detail}
+                                                                    </p>
+                                                                )}
+                                                            </div>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+
+                            {/* Important Notes Section */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                                {/* Important Notes */}
+                                <div className="p-6 bg-amber-50 border-2 border-amber-400 rounded-lg">
+                                    <h4 className="font-bold text-amber-900 mb-4 flex items-center gap-3">
+                                        <span className="w-6 h-6 bg-amber-400 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0">!</span>
+                                        IMPORTANT NOTES
+                                    </h4>
+                                    <ul className="text-sm text-amber-900 space-y-2">
+                                        <li className="flex items-start gap-2">
+                                            <span className="flex-shrink-0">→</span>
+                                            <span>All documents must be current and government-issued</span>
+                                        </li>
+                                        <li className="flex items-start gap-2">
+                                            <span className="flex-shrink-0">→</span>
+                                            <span>False information will result in permanent blacklisting</span>
+                                        </li>
+                                        <li className="flex items-start gap-2">
+                                            <span className="flex-shrink-0">→</span>
+                                            <span>Access approval takes 3-5 business days</span>
+                                        </li>
+                                        <li className="flex items-start gap-2">
+                                            <span className="flex-shrink-0">→</span>
+                                            <span>Security training is mandatory</span>
+                                        </li>
+                                        <li className="flex items-start gap-2">
+                                            <span className="flex-shrink-0">→</span>
+                                            <span>All applicants undergo background verification</span>
+                                        </li>
+                                    </ul>
+                                </div>
+
+                                {/* Processing Timeline */}
+                                <div className="p-6 bg-green-50 border-2 border-green-400 rounded-lg">
+                                    <h4 className="font-bold text-green-900 mb-4 flex items-center gap-3">
+                                        <Calendar className="w-5 h-5" />
+                                        APPROVAL TIMELINE
+                                    </h4>
+                                    <div className="text-sm text-green-900 space-y-3">
+                                        <div className="border-l-3 border-green-400 pl-3">
+                                            <p className="font-semibold">Day 1:</p>
+                                            <p className="text-xs">Application submission & document verification</p>
+                                        </div>
+                                        <div className="border-l-3 border-green-400 pl-3">
+                                            <p className="font-semibold">Day 2-3:</p>
+                                            <p className="text-xs">Background verification & compliance check</p>
+                                        </div>
+                                        <div className="border-l-3 border-green-400 pl-3">
+                                            <p className="font-semibold">Day 4-5:</p>
+                                            <p className="text-xs">Final approval & credential issuance</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Legal Notice */}
+                            <div className="p-4 bg-gray-100 border-l-4 border-gray-400 rounded mb-8 text-xs text-gray-800">
+                                <p className="font-bold mb-2">LEGAL NOTICE</p>
+                                <p className="leading-relaxed">
+                                    Unauthorized access, misuse, or breach of LEGALVAULT systems is a punishable offense under the Information Technology Act, 2000 and Indian Penal Code. All activities are monitored and logged. By submitting this application, you acknowledge and accept all terms and conditions.
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Official Footer */}
+                        <div className="p-6 lg:p-8 border-t-2 border-orange-600 bg-gradient-to-r from-gray-50 to-white relative z-10">
+                            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-6 text-center text-xs text-gray-600">
+                                <div>
+                                    <p className="font-semibold">Authorized By</p>
+                                    <p className="text-xs">Ministry of Law & Justice</p>
+                                </div>
+                                <div className="border-l border-r border-gray-300 hidden lg:block">
+                                    <p className="font-semibold">Certification</p>
+                                    <p className="text-xs">ISO 27001 Compliant</p>
+                                </div>
+                                <div className="col-span-2 lg:col-span-1">
+                                    <p className="font-semibold">Support</p>
+                                    <p className="text-xs truncate">compliance@legalvault.gov.in</p>
+                                </div>
+                            </div>
+                            
+                            <div className="flex flex-col sm:flex-row gap-3 justify-end">
+                                <button
+                                    onClick={toggleRequirements}
+                                    className="px-4 lg:px-6 py-2 lg:py-3 border-2 border-gray-400 text-gray-700 rounded-lg hover:bg-gray-100 font-semibold transition-colors text-sm whitespace-nowrap"
+                                >
+                                    Cancel
                                 </button>
                                 <button
                                     onClick={handleRoleRequest}
-                                    className="px-6 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700"
+                                    className="px-4 lg:px-6 py-2 lg:py-3 bg-gradient-to-r from-orange-600 to-orange-700 text-white rounded-lg hover:from-orange-700 hover:to-orange-800 font-semibold transition-all shadow-lg text-sm whitespace-nowrap"
                                 >
-                                    Start Application Process
+                                    Proceed with Application
                                 </button>
                             </div>
                         </div>

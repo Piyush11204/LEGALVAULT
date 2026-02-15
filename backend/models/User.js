@@ -39,6 +39,29 @@ const userSchema = new mongoose.Schema(
     },
     kycVerifiedAt: Date,
     kycExpiry: Date,
+    aadhaarHash: {
+      type: String,
+      sparse: true,
+    },
+    kycRejectionReason: String,
+    kycData: {
+      careOf: String,
+      emailHash: String,
+      mobileHash: String,
+      photo: String, // Base64 encoded photo from Aadhaar
+      shareCode: String,
+      yearOfBirth: Number,
+      status: String,
+      message: String,
+    },
+    tempKycData: {
+      aadhaarHash: String,
+      transactionId: String,
+      referenceId: Number,
+      aadhaarLastFour: String,
+      generatedAt: Date,
+      expiresAt: Date,
+    },
 
     // Address information
     address: {
@@ -48,6 +71,7 @@ const userSchema = new mongoose.Schema(
       state: String,
       pinCode: String,
       country: { type: String, default: "India" },
+      fullAddress: String, // Full address from KYC
     },
 
     // Personal information
