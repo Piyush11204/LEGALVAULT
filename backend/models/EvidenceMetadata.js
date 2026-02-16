@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 
 const evidenceMetadataSchema = new mongoose.Schema({
   evidenceId: {
@@ -10,13 +10,17 @@ const evidenceMetadataSchema = new mongoose.Schema({
     type: String, // SHA-256 hash of file
     required: true,
   },
+  storageType: {
+    type: String, // 'cloudinary' or 'ipfs'
+    enum: ["cloudinary", "ipfs"],
+    default: "cloudinary",
+  },
+  // Cloudinary storage
   cloudinaryPublicId: {
     type: String, // Cloudinary public_id
-    required: true,
   },
   cloudinaryUrl: {
     type: String, // Cloudinary secure_url
-    required: true,
   },
   enhancedPublicId: {
     type: String, // Cloudinary public_id for enhanced version
@@ -24,9 +28,16 @@ const evidenceMetadataSchema = new mongoose.Schema({
   enhancedUrl: {
     type: String, // Cloudinary secure_url for enhanced version
   },
+  // IPFS storage
+  ipfsCID: {
+    type: String, // IPFS Content Identifier
+  },
+  ipfsUrl: {
+    type: String, // IPFS gateway URL
+  },
   uploaderId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
+    ref: "User",
     required: true,
   },
   fileType: {
@@ -43,8 +54,8 @@ const evidenceMetadataSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['pending', 'approved', 'archived'],
-    default: 'pending',
+    enum: ["pending", "approved", "archived"],
+    default: "pending",
   },
   caseId: {
     type: String, // Optional case identifier
@@ -54,13 +65,14 @@ const evidenceMetadataSchema = new mongoose.Schema({
     default: Date.now,
   },
   metadata: {
-    type: Object, // e.g., GPS, EXIF, uploader details
+    type: Object, // e.g., GPS, EXIF, uploader details, uploadMethod, evidenceType
   },
 });
 
 evidenceMetadataSchema.index({ evidenceId: 1 });
 evidenceMetadataSchema.index({ uploaderId: 1 });
 evidenceMetadataSchema.index({ status: 1 });
+evidenceMetadataSchema.index({ storageType: 1 });
+evidenceMetadataSchema.index({ ipfsCID: 1 });
 
-module.exports = mongoose.model('EvidenceMetadata', evidenceMetadataSchema);
-
+module.exports = mongoose.model("EvidenceMetadata", evidenceMetadataSchema);

@@ -9,7 +9,6 @@ import { ThirdwebProvider } from "thirdweb/react";
 import Header from "./components/layout/Header";
 import Footer from "./components/layout/Footer";
 import AdminLayout from "./components/layout/AdminLayout";
-import { client } from "./utils/thirdwebClient";
 import "./App.css";
 
 // Import your page components
@@ -24,7 +23,8 @@ import Blog from "./pages/Blogs/Blog";
 import Blogdetails from "./pages/Blogs/Blogdetails";
 import BlogForm from "./pages/Blogs/BlogForm";
 import BlogManagement from "./pages/Admin/BlogManagement";
-import PoliceDashboard from "./pages/PoliceDashboard";
+import PoliceDashboard from "./pages/Police/PoliceDashboard";
+import PoliceEvidenceUploadIPFS from "./pages/Police/PoliceEvidenceUploadIPFS";
 import LawyerDashboard from "./pages/Lawyer/LawyerDashboard";
 import JudgeDashboard from "./pages/JudgeDashboard";
 import ForensicDashboard from "./pages/ForensicDashboard";
@@ -154,18 +154,18 @@ function App() {
           />
 
           <Route
-            path="/lawyer-dashboard"
+            path="/police/upload-evidence-ipfs"
             element={
               <ProtectedRoute>
                 <AuthenticatedLayout>
-                  <LawyerDashboard />
+                  <PoliceEvidenceUploadIPFS />
                 </AuthenticatedLayout>
               </ProtectedRoute>
             }
           />
 
           <Route
-            path="/lawyer/dashboard"
+            path="/lawyer-dashboard"
             element={
               <ProtectedRoute>
                 <AuthenticatedLayout>
