@@ -14,7 +14,8 @@ import {
   X,
   Scale,
   Home,
-  Activity
+  Activity,
+  CheckSquare
 } from 'lucide-react';
 
 const AdminLayout = ({ children }) => {
@@ -24,6 +25,7 @@ const AdminLayout = ({ children }) => {
   const navigation = [
     { name: 'Dashboard', href: '/admin-dashboard', icon: Home },
     { name: 'User Management', href: '/admin/users-management', icon: Users },
+    { name: 'Role Requests', href: '/admin/role-requests', icon: CheckSquare },
     { name: 'Contact Messages', href: '/admin/contact-management', icon: MessageSquare },
     { name: 'Blog Management', href: '/admin/blog-management', icon: BookOpen },
     { name: 'API Status', href: '/admin/api-status', icon: Activity },

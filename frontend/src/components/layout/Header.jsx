@@ -50,6 +50,7 @@ const Header = () => {
   const getRoleDisplayName = (role) => {
     const roleMap = {
       'admin': 'Administrator',
+      'role_assigner': 'Role Assigner',
       'police': 'Police Officer',
       'lawyer': 'Legal Counsel',
       'judge': 'Judge',
@@ -62,6 +63,7 @@ const Header = () => {
   const getDashboardRoute = (role) => {
     const routeMap = {
       'admin': '/admin-dashboard',
+      'role_assigner': '/role-assigner/dashboard',
       'police': '/police/dashboard',
       'lawyer': '/lawyer/dashboard',
       'judge': '/judge/dashboard',
@@ -160,10 +162,19 @@ const Header = () => {
                 <a href="/admin/users-management" className="text-gray-700 hover:text-orange-600 transition-colors text-sm">
                   Users
                 </a>
+                <a href="/admin/role-requests" className="text-gray-700 hover:text-orange-600 transition-colors text-sm">
+                  Role Requests
+                </a>
                 <a href="/admin/contact-management" className="text-gray-700 hover:text-orange-600 transition-colors text-sm">
                   Messages
                 </a>
               </>
+            )}
+
+            {user.role === 'role_assigner' && (
+              <a href="/role-assigner/requests" className="text-gray-700 hover:text-orange-600 transition-colors text-sm">
+                Verify Requests
+              </a>
             )}
 
             {(user.role === 'police' || user.role === 'admin') && (

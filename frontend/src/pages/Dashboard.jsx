@@ -36,10 +36,19 @@ import { BlogGrid } from '../components/BlogCard';
 import axios from 'axios';
 
 const Dashboard = () => {
+    const [user, setUser] = useState(null);
     const [latestBlogs, setLatestBlogs] = useState([]);
     const [blogsLoading, setBlogsLoading] = useState(true);
 
     const API_BASE_URL = 'http://localhost:5000/api';
+
+    // Get user from localStorage
+    useEffect(() => {
+        const userData = localStorage.getItem('user');
+        if (userData) {
+            setUser(JSON.parse(userData));
+        }
+    }, []);
 
     // Fetch latest blogs for dashboard
     useEffect(() => {
@@ -372,6 +381,71 @@ const Dashboard = () => {
                     </div>
                 </div>
             </section>
+
+            {/* Role-Based Quick Access Section */}
+            {user && (
+                <section className="py-12 bg-gray-50">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        {user.role === 'role_assigner' && (
+                            <div className="bg-gradient-to-r from-purple-600 to-purple-500 rounded-lg shadow-lg p-8 text-white">
+                                <div className="flex items-center justify-between">
+                                    <div>
+                                        <h3 className="text-2xl font-bold mb-2">Hello, {user.fullName || user.email}!</h3>
+                                        <p className="text-purple-100 mb-4">You have role verification requests waiting for your review.</p>
+                                    </div>
+                                    <Shield className="w-16 h-16 text-purple-200 opacity-50" />
+                                </div>
+                                <div className="mt-6 flex flex-col sm:flex-row gap-4">
+                                    <Link
+                                        to="/role-assigner/dashboard"
+                                        className="inline-flex items-center justify-center gap-2 bg-white text-purple-600 px-6 py-3 rounded-lg font-semibold hover:bg-purple-50 transition-colors"
+                                    >
+                                        <CheckCircle className="w-5 h-5" />
+                                        Go to RoleAssigner Dashboard
+                                        <ArrowRight className="w-4 h-4" />
+                                    </Link>
+                                    <Link
+                                        to="/role-assigner/requests"
+                                        className="inline-flex items-center justify-center gap-2 bg-purple-700 text-white px-6 py-3 rounded-lg font-semibold hover:bg-purple-800 transition-colors"
+                                    >
+                                        <FileText className="w-5 h-5" />
+                                        Review Pending Requests
+                                    </Link>
+                                </div>
+                            </div>
+                        )}
+
+                        {user.role === 'admin' && (
+                            <div className="bg-gradient-to-r from-blue-600 to-blue-500 rounded-lg shadow-lg p-8 text-white">
+                                <div className="flex items-center justify-between">
+                                    <div>
+                                        <h3 className="text-2xl font-bold mb-2">Welcome, Administrator</h3>
+                                        <p className="text-blue-100 mb-4">Manage system users, roles, and review role requests.</p>
+                                    </div>
+                                    <Shield className="w-16 h-16 text-blue-200 opacity-50" />
+                                </div>
+                                <div className="mt-6 flex flex-col sm:flex-row gap-4">
+                                    <Link
+                                        to="/admin-dashboard"
+                                        className="inline-flex items-center justify-center gap-2 bg-white text-blue-600 px-6 py-3 rounded-lg font-semibold hover:bg-blue-50 transition-colors"
+                                    >
+                                        <CheckCircle className="w-5 h-5" />
+                                        Go to Admin Dashboard
+                                        <ArrowRight className="w-4 h-4" />
+                                    </Link>
+                                    <Link
+                                        to="/admin/role-requests"
+                                        className="inline-flex items-center justify-center gap-2 bg-blue-700 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-800 transition-colors"
+                                    >
+                                        <FileText className="w-5 h-5" />
+                                        Review Verified Requests
+                                    </Link>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </section>
+            )}
 
             {/* Statistics Section */}
             <section className="py-16 bg-gray-50">

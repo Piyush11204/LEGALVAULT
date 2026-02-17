@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
 import AdminLayout from './components/layout/AdminLayout';
+import RoleAssignerLayout from './components/layout/RoleAssignerLayout';
 import './App.css';
 
 // Import your page components
@@ -34,10 +35,18 @@ import SecurityPolicy from './pages/legal/SecurityPolicy';
 import LawPenal from './pages/Lawyer/LawPenal'; // Import LawPenal component
 import APIStatus from './pages/Admin/APIStatus';
 import DatabaseBackup from './pages/Admin/DatabaseBackup/DatabaseBackup';
-import ChatbotEnhanced from './pages/Chatbot/ChatbotEnhanced'; 
+import ChatbotEnhanced from './pages/Chatbot/ChatbotEnhanced';
+import RoleRequestForm from './pages/RoleRequestForm';
+import RoleRequestManagement from './pages/Admin/RoleRequestManagement';
+import RoleAssignerDashboard from './pages/RoleAssigner/RoleAssignerDashboard';
+import RoleAssignerRequests from './pages/RoleAssigner/RoleAssignerRequests';
+import RoleAssignerRequestDetail from './pages/RoleAssigner/RoleAssignerRequestDetail';
+import CaseFilingForm from './pages/CaseFilingForm';
+import CaseReport from './pages/CaseReport';
+import MyCases from './pages/MyCases'; 
 
 // Protected Route Component
-const ProtectedRoute = ({ children, adminOnly = false }) => {
+const ProtectedRoute = ({ children, adminOnly = false, roleAssignerOnly = false }) => {
   const token = localStorage.getItem('token');
   const user = localStorage.getItem('user');
 
@@ -48,6 +57,13 @@ const ProtectedRoute = ({ children, adminOnly = false }) => {
   if (adminOnly) {
     const userData = JSON.parse(user);
     if (userData.role !== 'admin') {
+      return <Navigate to="/dashboard" replace />;
+    }
+  }
+
+  if (roleAssignerOnly) {
+    const userData = JSON.parse(user);
+    if (userData.role !== 'role_assigner') {
       return <Navigate to="/dashboard" replace />;
     }
   }
@@ -252,6 +268,95 @@ function App() {
           }
         />
 
+        <Route
+          path="/role-request"
+          element={
+            <ProtectedRoute>
+              <AuthenticatedLayout>
+                <RoleRequestForm />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Role Assigner Routes */}
+        <Route
+          path="/role-assigner/dashboard"
+          element={
+            <ProtectedRoute roleAssignerOnly>
+              <RoleAssignerLayout>
+                <RoleAssignerDashboard />
+              </RoleAssignerLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/role-assigner/requests"
+          element={
+            <ProtectedRoute roleAssignerOnly>
+              <RoleAssignerLayout>
+                <RoleAssignerRequests />
+              </RoleAssignerLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/role-assigner/requests/:id"
+          element={
+            <ProtectedRoute roleAssignerOnly>
+              <RoleAssignerLayout>
+                <RoleAssignerRequestDetail />
+              </RoleAssignerLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/role-assigner/my-verifications"
+          element={
+            <ProtectedRoute roleAssignerOnly>
+              <RoleAssignerLayout>
+                <RoleAssignerRequests />
+              </RoleAssignerLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/file-case"
+          element={
+            <ProtectedRoute>
+              <AuthenticatedLayout>
+                <CaseFilingForm />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/my-cases"
+          element={
+            <ProtectedRoute>
+              <AuthenticatedLayout>
+                <MyCases />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/case-report/:caseId"
+          element={
+            <ProtectedRoute>
+              <AuthenticatedLayout>
+                <CaseReport />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
+
         {/* Admin Routes with AdminLayout */}
         <Route
           path="/admin-dashboard"
@@ -326,6 +431,17 @@ function App() {
             <ProtectedRoute adminOnly>
               <AdminLayout>
                 <DatabaseBackup />
+              </AdminLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin/role-requests"
+          element={
+            <ProtectedRoute adminOnly>
+              <AdminLayout>
+                <RoleRequestManagement />
               </AdminLayout>
             </ProtectedRoute>
           }

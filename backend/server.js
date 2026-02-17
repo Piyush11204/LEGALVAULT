@@ -13,6 +13,8 @@ const blogRoutes = require("./routes/BlogsRoutes");
 const backupRoutes = require("./routes/backupRoutes");
 const chatbotRoutes = require("./routes/chatbotRoutes");
 const documentRoutes = require("./routes/documentRoutes");
+const roleRequestRoutes = require("./routes/roleRequestRoutes");
+const roleAssignerRoutes = require("./routes/roleAssignerRoutes");
 const { checkIPFSConnection } = require("./services/ipfsService");
 
 // Import API Health Service
@@ -72,6 +74,8 @@ app.use("/api/blogs", blogRoutes);
 app.use("/api/backup", backupRoutes);
 app.use("/api/chatbot", chatbotRoutes);
 app.use("/api/documents", documentRoutes);
+app.use("/api/role-requests", roleRequestRoutes);
+app.use("/api/role-assigner", roleAssignerRoutes);
 // Enhanced Health check endpoint with comprehensive API documentation
 app.get("/api/health", (req, res) => {
   try {

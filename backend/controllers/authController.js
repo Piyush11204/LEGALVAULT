@@ -672,6 +672,7 @@ const updateUserRole = async (req, res) => {
     // Validate role
     const validRoles = [
       "admin",
+      "role_assigner",
       "police",
       "lawyer",
       "judge",

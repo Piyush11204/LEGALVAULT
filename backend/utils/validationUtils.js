@@ -9,7 +9,7 @@ const registerSchema = Joi.object({
     .required(),
   fullName: Joi.string().min(2).max(100).optional(),
   role: Joi.string()
-    .valid("user", "admin", "police", "lawyer", "judge", "forensic_expert")
+    .valid("user", "admin", "role_assigner", "police", "lawyer", "judge", "forensic_expert")
     .default("user"),
   agency: Joi.string().max(200).optional().allow("", null),
 });

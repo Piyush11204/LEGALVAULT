@@ -25,7 +25,7 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ["admin", "police", "lawyer", "judge", "forensic_expert", "user"],
+      enum: ["admin", "role_assigner", "police", "lawyer", "judge", "forensic_expert", "user"],
       default: "user",
     },
     agency: {
