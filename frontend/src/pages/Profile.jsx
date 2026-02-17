@@ -29,6 +29,7 @@ import {
   Star,
   Bell
 } from 'lucide-react';
+import KYCModal from '../components/KYCModal';
 
 const Profile = () => {
   const [user, setUser] = useState(null);
@@ -38,6 +39,7 @@ const Profile = () => {
   const [showPasswordChange, setShowPasswordChange] = useState(false);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
+  const [kycModalOpen, setKycModalOpen] = useState(false);
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -170,6 +172,26 @@ const Profile = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleKycSuccess = (kycData) => {
+    // Update user with KYC verification data
+    const updatedUser = {
+      ...user,
+      kycStatus: kycData.kycStatus || 'verified',
+      kycVerifiedAt: kycData.kycVerifiedAt || new Date().toISOString(),
+      kycExpiry: kycData.kycExpiry || new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+      kycData: kycData.kycData || kycData,
+      fullName: kycData.fullName || user?.fullName,
+      dob: kycData.dob || user?.dob,
+      gender: kycData.gender || user?.gender,
+      address: kycData.address || user?.address,
+      email: kycData.email || user?.email,
+    };
+    
+    setUser(updatedUser);
+    localStorage.setItem('user', JSON.stringify(updatedUser));
+    setKycModalOpen(false);
   };
 
   const handleCancel = () => {
@@ -867,7 +889,9 @@ const Profile = () => {
                         <p className="text-gray-600 mb-6">
                           Verify your identity using Aadhaar to access all features
                         </p>
-                        <button className="bg-orange-600 text-white px-6 py-2 rounded-lg hover:bg-orange-700 transition-colors">
+                        <button 
+                          onClick={() => setKycModalOpen(true)}
+                          className="bg-orange-600 text-white px-6 py-2 rounded-lg hover:bg-orange-700 transition-colors">
                           Start KYC Verification
                         </button>
                       </div>
@@ -1134,6 +1158,13 @@ const Profile = () => {
           </div>
         </div>
       </div>
+
+      {/* KYC Modal */}
+      <KYCModal 
+        isOpen={kycModalOpen} 
+        onClose={() => setKycModalOpen(false)}
+        onSuccess={handleKycSuccess}
+      />
     </div>
   );
 };

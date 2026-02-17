@@ -132,9 +132,10 @@ const KYCModal = ({ isOpen, onClose, onSuccess, requiresKyc = false }) => {
         setStep('success');
         setSuccess('KYC verification successful!');
         
-        // Call success callback
+        // Call success callback with user data (either from authenticated or unauthenticated response)
         setTimeout(() => {
-          onSuccess(data);
+          const userData = data.user || data.kycData || data;
+          onSuccess(userData);
         }, 1500);
       } else {
         setError(data.message || 'OTP verification failed');
