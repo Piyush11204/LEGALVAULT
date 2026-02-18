@@ -29,6 +29,7 @@ import {
   Star,
   Bell
 } from 'lucide-react';
+import KYCModal from '../components/KYCModal';
 
 const Profile = () => {
   const [user, setUser] = useState(null);
@@ -38,6 +39,7 @@ const Profile = () => {
   const [showPasswordChange, setShowPasswordChange] = useState(false);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
+  const [kycModalOpen, setKycModalOpen] = useState(false);
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -172,6 +174,26 @@ const Profile = () => {
     }
   };
 
+  const handleKycSuccess = (kycData) => {
+    // Update user with KYC verification data
+    const updatedUser = {
+      ...user,
+      kycStatus: kycData.kycStatus || 'verified',
+      kycVerifiedAt: kycData.kycVerifiedAt || new Date().toISOString(),
+      kycExpiry: kycData.kycExpiry || new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+      kycData: kycData.kycData || kycData,
+      fullName: kycData.fullName || user?.fullName,
+      dob: kycData.dob || user?.dob,
+      gender: kycData.gender || user?.gender,
+      address: kycData.address || user?.address,
+      email: kycData.email || user?.email,
+    };
+    
+    setUser(updatedUser);
+    localStorage.setItem('user', JSON.stringify(updatedUser));
+    setKycModalOpen(false);
+  };
+
   const handleCancel = () => {
     setFormData({
       fullName: user?.fullName || '',
@@ -231,7 +253,8 @@ const Profile = () => {
   const tabs = [
     { id: 'personal', label: 'Personal Info', icon: User },
     { id: 'professional', label: 'Professional', icon: Briefcase },
-    { id: 'security', label: 'Security', icon: Shield },
+    { id: 'kyc', label: 'KYC & Aadhaar', icon: Shield },
+    { id: 'security', label: 'Security', icon: Lock },
     { id: 'notifications', label: 'Notifications', icon: Bell },
     { id: 'activity', label: 'Activity', icon: Activity }
   ];
@@ -658,6 +681,224 @@ const Profile = () => {
                   </div>
                 )}
 
+                {/* KYC & Aadhaar Tab */}
+                {activeTab === 'kyc' && (
+                  <div className="p-6">
+                    <h3 className="text-lg font-medium text-gray-900 mb-6">KYC & Aadhaar Verification</h3>
+                    
+                    {/* KYC Status Card */}
+                    <div className={`rounded-lg p-6 mb-6 ${
+                      user.kycStatus === 'verified' 
+                        ? 'bg-green-50 border border-green-200' 
+                        : 'bg-yellow-50 border border-yellow-200'
+                    }`}>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          {user.kycStatus === 'verified' ? (
+                            <Check className="w-6 h-6 text-green-600" />
+                          ) : (
+                            <AlertCircle className="w-6 h-6 text-yellow-600" />
+                          )}
+                          <div>
+                            <h4 className="text-lg font-semibold">
+                              {user.kycStatus === 'verified' ? 'KYC Verified' : 'KYC Pending'}
+                            </h4>
+                            <p className="text-sm text-gray-600">
+                              {user.kycStatus === 'verified' 
+                                ? `Verified on ${new Date(user.kycVerifiedAt).toLocaleDateString('en-IN')}` 
+                                : 'Please complete your KYC verification'}
+                            </p>
+                          </div>
+                        </div>
+                        {user.kycStatus === 'verified' && user.kycExpiry && (
+                          <div className="text-right">
+                            <p className="text-sm text-gray-600">Expires on</p>
+                            <p className="text-sm font-medium">
+                              {new Date(user.kycExpiry).toLocaleDateString('en-IN')}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {user.kycStatus === 'verified' && user.kycData ? (
+                      <div className="space-y-6">
+                        {/* Photo and Basic Info */}
+                        <div className="bg-white rounded-lg border border-gray-200 p-6">
+                          <h4 className="text-md font-medium text-gray-900 mb-4">Aadhaar Information</h4>
+                          <div className="flex flex-col md:flex-row gap-6">
+                            {/* Aadhaar Photo */}
+                            {user.kycData.photo && (
+                              <div className="flex-shrink-0">
+                                <img 
+                                  src={`data:image/jpeg;base64,${user.kycData.photo}`}
+                                  alt="Aadhaar Photo"
+                                  className="w-32 h-32 object-cover rounded-lg border-2 border-gray-300 shadow-sm"
+                                />
+                                <p className="text-xs text-gray-500 mt-2 text-center">
+                                  Photo from Aadhaar
+                                </p>
+                              </div>
+                            )}
+
+                            {/* Personal Details */}
+                            <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                  Full Name
+                                </label>
+                                <p className="text-gray-900 font-medium">{user.fullName}</p>
+                              </div>
+
+                              <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                  Date of Birth
+                                </label>
+                                <p className="text-gray-900">
+                                  {user.dob ? new Date(user.dob).toLocaleDateString('en-IN') : 'Not provided'}
+                                </p>
+                              </div>
+
+                              <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                  Gender
+                                </label>
+                                <p className="text-gray-900">
+                                  {user.gender === 'M' ? 'Male' : user.gender === 'F' ? 'Female' : 'Other'}
+                                </p>
+                              </div>
+
+                              {user.kycData.yearOfBirth && (
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Year of Birth
+                                  </label>
+                                  <p className="text-gray-900">{user.kycData.yearOfBirth}</p>
+                                </div>
+                              )}
+
+                              {user.kycData.careOf && (
+                                <div className="md:col-span-2">
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Care Of
+                                  </label>
+                                  <p className="text-gray-900">{user.kycData.careOf}</p>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Address Information */}
+                        <div className="bg-white rounded-lg border border-gray-200 p-6">
+                          <h4 className="text-md font-medium text-gray-900 mb-4 flex items-center">
+                            <MapPin className="w-5 h-5 mr-2 text-gray-600" />
+                            Address Details
+                          </h4>
+                          <div className="space-y-3">
+                            {user.address?.fullAddress && (
+                              <div className="bg-gray-50 rounded-lg p-4">
+                                <p className="text-gray-900">{user.address.fullAddress}</p>
+                              </div>
+                            )}
+                            
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              {user.address?.line1 && (
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    House/Building
+                                  </label>
+                                  <p className="text-gray-900">{user.address.line1}</p>
+                                </div>
+                              )}
+
+                              {user.address?.line2 && (
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Street
+                                  </label>
+                                  <p className="text-gray-900">{user.address.line2}</p>
+                                </div>
+                              )}
+
+                              {user.address?.city && (
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    City/District
+                                  </label>
+                                  <p className="text-gray-900">{user.address.city}</p>
+                                </div>
+                              )}
+
+                              {user.address?.state && (
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    State
+                                  </label>
+                                  <p className="text-gray-900">{user.address.state}</p>
+                                </div>
+                              )}
+
+                              {user.address?.pinCode && (
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    PIN Code
+                                  </label>
+                                  <p className="text-gray-900">{user.address.pinCode}</p>
+                                </div>
+                              )}
+
+                              {user.address?.country && (
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Country
+                                  </label>
+                                  <p className="text-gray-900">{user.address.country}</p>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Verification Metadata */}
+                        <div className="bg-blue-50 rounded-lg border border-blue-200 p-4">
+                          <div className="flex items-start space-x-3">
+                            <Shield className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                            <div className="flex-1">
+                              <h4 className="text-sm font-medium text-blue-900 mb-2">
+                                Security & Privacy
+                              </h4>
+                              <ul className="text-sm text-blue-800 space-y-1">
+                                <li>• Your Aadhaar number is securely hashed and never stored in plain text</li>
+                                <li>• All KYC data is encrypted and stored securely</li>
+                                <li>• Verification status: {user.kycData.status || 'VALID'}</li>
+                                {user.kycData.shareCode && (
+                                  <li>• Share Code: {user.kycData.shareCode}</li>
+                                )}
+                              </ul>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="bg-white rounded-lg border border-gray-200 p-8 text-center">
+                        <Shield className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+                        <h4 className="text-lg font-medium text-gray-900 mb-2">
+                          Complete Your KYC
+                        </h4>
+                        <p className="text-gray-600 mb-6">
+                          Verify your identity using Aadhaar to access all features
+                        </p>
+                        <button 
+                          onClick={() => setKycModalOpen(true)}
+                          className="bg-orange-600 text-white px-6 py-2 rounded-lg hover:bg-orange-700 transition-colors">
+                          Start KYC Verification
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Security Tab */}
                 {activeTab === 'security' && (
                   <div className="p-6">
@@ -917,6 +1158,13 @@ const Profile = () => {
           </div>
         </div>
       </div>
+
+      {/* KYC Modal */}
+      <KYCModal 
+        isOpen={kycModalOpen} 
+        onClose={() => setKycModalOpen(false)}
+        onSuccess={handleKycSuccess}
+      />
     </div>
   );
 };

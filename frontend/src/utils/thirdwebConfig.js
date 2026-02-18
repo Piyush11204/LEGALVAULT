@@ -6,14 +6,24 @@
 import { defineChain } from "thirdweb";
 
 // Supported chains for LEGALVAULT
+const SEPOLIA_CHAIN_ID = Number(
+  import.meta.env.VITE_THIRDWEB_CHAIN_ID || 11155111,
+);
+
+// Optional RPC override to avoid thirdweb default RPC (which needs a valid clientId)
+const SEPOLIA_RPC_URL =
+  import.meta.env.VITE_SEPOLIA_RPC_URL || import.meta.env.VITE_RPC_URL;
+
 export const SUPPORTED_CHAINS = {
-  sepolia: defineChain(11155111), // Ethereum Sepolia Testnet
-  //   ethereum: defineChain(1), // Ethereum Mainnet
-  //   polygon: defineChain(137), // Polygon Mainnet
-  //   polygonAmoy: defineChain(80002), // Polygon Amoy Testnet
+  sepolia: defineChain({
+    id: SEPOLIA_CHAIN_ID,
+    rpc: SEPOLIA_RPC_URL ? [SEPOLIA_RPC_URL] : undefined,
+    name: "Sepolia",
+    nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+  }), // Sepolia (configurable via env)
 };
 
-// Default chain (using Sepolia testnet for development)
+// Default chain (Sepolia only)
 export const DEFAULT_CHAIN = SUPPORTED_CHAINS.sepolia;
 
 // Thirdweb Client ID (should be set in environment variables)

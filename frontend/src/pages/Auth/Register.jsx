@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Scale, Eye, EyeOff, AlertCircle, CheckCircle, User, Mail, Phone, Building } from 'lucide-react';
+import { Scale, Eye, EyeOff, AlertCircle, CheckCircle, User, Mail, Phone, Building, Shield } from 'lucide-react';
+import KYCModal from '../../components/KYCModal';
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -16,7 +17,11 @@ const Register = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [showKYCModal, setShowKYCModal] = useState(false);
+  const [tempUserData, setTempUserData] = useState(null);
   const navigate = useNavigate();
+
+  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -77,8 +82,7 @@ const Register = () => {
     setSuccess('');
 
     try {
-      // Hardcoded working URL for development
-      const response = await fetch('http://localhost:5000/api/auth/register', {
+      const response = await fetch(`${API_URL}/auth/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -96,10 +100,14 @@ const Register = () => {
       const data = await response.json();
 
       if (response.ok) {
-        setSuccess('Registration successful! Please login to continue.');
-        setTimeout(() => {
-          navigate('/login');
-        }, 2000);
+        setSuccess('Account created! Please verify your Aadhaar to complete registration.');
+        setTempUserData({
+          email: formData.email,
+          fullName: formData.fullName,
+          phone: formData.phone,
+          userId: data.userId || null
+        });
+        setShowKYCModal(true);
       } else {
         setError(data.message || 'Registration failed');
       }
@@ -109,6 +117,36 @@ const Register = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleKYCSuccess = (kycData) => {
+    // KYC verification successful during registration
+    setShowKYCModal(false);
+    setSuccess('Registration and KYC verification complete! Redirecting to login...');
+    
+    setTimeout(() => {
+      navigate('/login', {
+        state: {
+          message: 'Registration successful! Please log in with your credentials.',
+          email: tempUserData.email
+        }
+      });
+    }, 2000);
+  };
+
+  const handleKYCClose = () => {
+    // User can skip KYC during registration
+    setShowKYCModal(false);
+    setSuccess('Account created! You can verify your Aadhaar anytime from your profile.');
+    
+    setTimeout(() => {
+      navigate('/login', {
+        state: {
+          message: 'Registration successful! Please log in to access your account.',
+          email: tempUserData.email
+        }
+      });
+    }, 2000);
   };
 
   return (
@@ -290,6 +328,14 @@ const Register = () => {
               </p>
             </div>
 
+            {/* Aadhaar KYC Notice */}
+            <div className="flex items-start space-x-3 bg-green-50 border border-green-200 rounded-md p-3">
+              <Shield className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
+              <p className="text-xs text-green-800">
+                <strong>Aadhaar Verification:</strong> After registration, you'll need to verify your Aadhaar number for compliance with Government of India regulations.
+              </p>
+            </div>
+
             <div className="flex items-center">
               <input
                 id="terms"
@@ -314,7 +360,7 @@ const Register = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-orange-600 hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-orange-600 hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {loading ? (
                   <div className="flex items-center">
@@ -351,10 +397,18 @@ const Register = () => {
 
         {/* Footer */}
         <div className="text-center text-xs text-gray-500">
-          <p>Secured by Blockchain Technology</p>
+          <p>Secured by Blockchain Technology & Aadhaar Authentication</p>
           <p className="mt-1">© 2024 Government of India. All rights reserved.</p>
         </div>
       </div>
+
+      {/* KYC Modal for Registration */}
+      <KYCModal
+        isOpen={showKYCModal}
+        onClose={handleKYCClose}
+        onSuccess={handleKYCSuccess}
+        requiresKyc={true}
+      />
     </div>
   );
 };
