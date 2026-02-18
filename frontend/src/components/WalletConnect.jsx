@@ -260,6 +260,7 @@ const WalletConnect = ({ user, isCompact = false }) => {
                     theme="light"
                     client={client}
                     chain={DEFAULT_CHAIN}
+                    supportedChains={[DEFAULT_CHAIN]}
                     wallets={wallets}
                     connectModal={{
                       size: "wide",
@@ -340,6 +341,7 @@ const WalletConnect = ({ user, isCompact = false }) => {
               <ConnectButton
                 client={client}
                 chain={DEFAULT_CHAIN}
+                supportedChains={[DEFAULT_CHAIN]}
                 wallets={wallets}
               />
 

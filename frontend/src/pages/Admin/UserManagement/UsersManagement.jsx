@@ -217,6 +217,7 @@ const UsersManagement = () => {
   const getRoleDisplayName = (role) => {
     const roleMap = {
       'admin': 'Administrator',
+      'role_assigner': 'Role Assigner',
       'police': 'Police Officer',
       'lawyer': 'Legal Counsel',
       'judge': 'Judge',
@@ -229,6 +230,7 @@ const UsersManagement = () => {
   const getRoleBadge = (role) => {
     const roleStyles = {
       admin: 'bg-purple-100 text-purple-800',
+      role_assigner: 'bg-pink-100 text-pink-800',
       police: 'bg-blue-100 text-blue-800',
       lawyer: 'bg-green-100 text-green-800',
       judge: 'bg-indigo-100 text-indigo-800',
@@ -333,6 +335,7 @@ const UsersManagement = () => {
               >
                 <option value="all">All Roles</option>
                 <option value="admin">Administrator</option>
+                <option value="role_assigner">Role Assigner</option>
                 <option value="police">Police Officer</option>
                 <option value="lawyer">Legal Counsel</option>
                 <option value="judge">Judge</option>
@@ -511,6 +514,7 @@ const UsersManagement = () => {
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500"
                   >
                     <option value="admin">Administrator</option>
+                    <option value="role_assigner">Role Assigner</option>
                     <option value="police">Police Officer</option>
                     <option value="lawyer">Legal Counsel</option>
                     <option value="judge">Judge</option>

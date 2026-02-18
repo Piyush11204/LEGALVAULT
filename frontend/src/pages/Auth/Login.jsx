@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Scale, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { Scale, Eye, EyeOff, AlertCircle, Shield } from 'lucide-react';
+import KYCModal from '../../components/KYCModal';
 
 const Login = () => {
   const [formData, setFormData] = useState({
@@ -10,7 +11,13 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [showKYCModal, setShowKYCModal] = useState(false);
+  const [kycRequired, setKycRequired] = useState(false);
+  const [tempUserData, setTempUserData] = useState(null);
+  const [tempToken, setTempToken] = useState(null);
   const navigate = useNavigate();
+
+  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -28,8 +35,7 @@ const Login = () => {
     setError('');
 
     try {
-      // Hardcoded working URL for development
-      const response = await fetch('http://localhost:5000/api/auth/login', {
+      const response = await fetch(`${API_URL}/auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -40,22 +46,17 @@ const Login = () => {
       const data = await response.json();
 
       if (response.ok) {
-        // Store user data and token
-        localStorage.setItem('token', data.token);
-        localStorage.setItem('user', JSON.stringify(data.user));
-        
-        // Redirect based on role
-        const dashboardRoutes = {
-          'admin': '/admin-dashboard',
-          'police': '/police-dashboard',
-          'lawyer': '/lawyer-dashboard',
-          'judge': '/judge-dashboard',
-          'forensic_expert': '/forensic-dashboard',
-          'user': '/dashboard' // Default for regular users
-        };
-        
-        const redirectPath = dashboardRoutes[data.user.role] || '/dashboard';
-        navigate(redirectPath);
+        // Check if KYC is required for this user
+        if (data.user.kycStatus !== 'verified') {
+          // Store token and user data temporarily
+          setTempToken(data.token);
+          setTempUserData(data.user);
+          setKycRequired(true);
+          setShowKYCModal(true);
+        } else {
+          // Complete login and redirect
+          completeLogin(data);
+        }
       } else {
         setError(data.message || 'Login failed');
       }
@@ -65,6 +66,61 @@ const Login = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const completeLogin = (data) => {
+    // Store user data and token
+    localStorage.setItem('token', data.token);
+    localStorage.setItem('user', JSON.stringify(data.user));
+    
+    // Redirect based on role
+    const dashboardRoutes = {
+      'admin': '/admin-dashboard',
+      'police': '/police-dashboard',
+      'lawyer': '/lawyer-dashboard',
+      'judge': '/judge-dashboard',
+      'forensic_expert': '/forensic-dashboard',
+      'user': '/dashboard'
+    };
+    
+    const redirectPath = dashboardRoutes[data.user.role] || '/dashboard';
+    navigate(redirectPath);
+  };
+
+  const handleKYCSuccess = (kycData) => {
+    // KYC verification successful
+    // Use stored token and user data to complete login
+    if (tempToken && tempUserData) {
+      const userData = {
+        ...tempUserData,
+        kycStatus: 'verified'
+      };
+      
+      localStorage.setItem('token', tempToken);
+      localStorage.setItem('user', JSON.stringify(userData));
+      
+      setShowKYCModal(false);
+      
+      // Redirect based on role
+      const dashboardRoutes = {
+        'admin': '/admin-dashboard',
+        'police': '/police-dashboard',
+        'lawyer': '/lawyer-dashboard',
+        'judge': '/judge-dashboard',
+        'forensic_expert': '/forensic-dashboard',
+        'user': '/dashboard'
+      };
+      
+      const redirectPath = dashboardRoutes[tempUserData.role] || '/dashboard';
+      navigate(redirectPath);
+    }
+  };
+
+  const handleKYCClose = () => {
+    setShowKYCModal(false);
+    setTempUserData(null);
+    setTempToken(null);
+    setKycRequired(false);
   };
 
   return (
@@ -165,11 +221,19 @@ const Login = () => {
               </div>
             </div>
 
+            {/* KYC Notice */}
+            <div className="flex items-start space-x-3 bg-blue-50 border border-blue-200 rounded-md p-3">
+              <Shield className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+              <p className="text-xs text-blue-800">
+                <strong>Aadhaar KYC Required:</strong> Some features require Aadhaar verification for compliance with Government of India regulations.
+              </p>
+            </div>
+
             <div>
               <button
                 type="submit"
                 disabled={loading}
-                className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-orange-600 hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-orange-600 hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {loading ? (
                   <div className="flex items-center">
@@ -206,10 +270,18 @@ const Login = () => {
 
         {/* Footer */}
         <div className="text-center text-xs text-gray-500">
-          <p>Secured by Blockchain Technology</p>
+          <p>Secured by Blockchain Technology & Aadhaar Authentication</p>
           <p className="mt-1">© 2024 Government of India. All rights reserved.</p>
         </div>
       </div>
+
+      {/* KYC Modal */}
+      <KYCModal
+        isOpen={showKYCModal}
+        onClose={handleKYCClose}
+        onSuccess={handleKYCSuccess}
+        requiresKyc={kycRequired}
+      />
     </div>
   );
 };

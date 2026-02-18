@@ -1,7 +1,8 @@
 const multer = require("multer");
+const path = require("path");
 const logger = require("../utils/logger");
 
-// Configure Multer for file uploads
+// Use memory storage so downstream services get file.buffer (needed for IPFS/Cloudinary)
 const storage = multer.memoryStorage();
 
 const fileFilter = (req, file, cb) => {
@@ -121,14 +122,12 @@ const documentUploadMiddleware = (req, res, next) => {
   });
 };
 
-module.exports = {
-  evidenceUploadMiddleware,
-  documentUploadMiddleware,
-  // Default export for backward compatibility
-  default: evidenceUploadMiddleware,
+// Middleware for multiple file uploads with different fields
+const uploadMultiple = (fields) => {
+  return upload.fields(fields);
 };
 
-// For backward compatibility, export as default
 module.exports = evidenceUploadMiddleware;
 module.exports.evidenceUploadMiddleware = evidenceUploadMiddleware;
 module.exports.documentUploadMiddleware = documentUploadMiddleware;
+module.exports.uploadMultiple = uploadMultiple;
