@@ -24,8 +24,10 @@
     "multer": "^2.0.2",
     "node-fetch": "^2.7.0",
     "nodemailer": "^7.0.6",
+    "pdf-parse": "^2.4.5",
     "sharp": "^0.34.3",
     "simple-swizzle": "^0.2.4",
+    "tesseract.js": "^7.0.0",
     "winston": "^3.17.0"
   },
   "devDependencies": {

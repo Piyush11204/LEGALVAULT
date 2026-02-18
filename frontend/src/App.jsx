@@ -38,6 +38,7 @@ import DatabaseBackup from './pages/Admin/DatabaseBackup/DatabaseBackup';
 import ChatbotEnhanced from './pages/Chatbot/ChatbotEnhanced';
 import RoleRequestForm from './pages/RoleRequestForm';
 import RoleRequestManagement from './pages/Admin/RoleRequestManagement';
+import EvidenceVerification from './pages/Admin/EvidenceVerification';
 import RoleAssignerDashboard from './pages/RoleAssigner/RoleAssignerDashboard';
 import RoleAssignerRequests from './pages/RoleAssigner/RoleAssignerRequests';
 import RoleAssignerRequestDetail from './pages/RoleAssigner/RoleAssignerRequestDetail';
@@ -453,6 +454,17 @@ function App() {
             <ProtectedRoute adminOnly>
               <AdminLayout>
                 <AdminEvidence />
+              </AdminLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin/evidence-verification"
+          element={
+            <ProtectedRoute adminOnly>
+              <AdminLayout>
+                <EvidenceVerification />
               </AdminLayout>
             </ProtectedRoute>
           }

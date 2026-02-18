@@ -15,7 +15,8 @@ import {
   Scale,
   Home,
   Activity,
-  CheckSquare
+  CheckSquare,
+  FileWarning
 } from 'lucide-react';
 
 const AdminLayout = ({ children }) => {
@@ -30,6 +31,7 @@ const AdminLayout = ({ children }) => {
     { name: 'Blog Management', href: '/admin/blog-management', icon: BookOpen },
     { name: 'API Status', href: '/admin/api-status', icon: Activity },
     { name: 'Evidence Monitor', href: '/admin/evidence', icon: FileText },
+    { name: 'Evidence Verification', href: '/admin/evidence-verification', icon: FileWarning },
     { name: 'Reports & Analytics', href: '/admin/reports', icon: BarChart3 },
     { name: 'Security Audit', href: '/admin/security', icon: Shield },
     { name: 'System Settings', href: '/admin/settings', icon: Settings },
