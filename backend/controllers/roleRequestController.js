@@ -224,9 +224,9 @@ exports.getAllRoleRequests = async (req, res) => {
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(parseInt(limit))
-      .populate("userId", "email fullName")
-      .populate("verifiedBy", "fullName email")
-      .populate("reviewedBy", "fullName email");
+      .populate("userId", "email fullName phone role agency kycStatus")
+      .populate("verifiedBy", "fullName email phone role agency designation")
+      .populate("reviewedBy", "fullName email phone role agency");
 
     const total = await RoleRequest.countDocuments(filter);
 
@@ -256,9 +256,9 @@ exports.getRoleRequestById = async (req, res) => {
     const { id } = req.params;
 
     const request = await RoleRequest.findById(id)
-      .populate("userId", "email fullName phone")
-      .populate("verifiedBy", "fullName email")
-      .populate("reviewedBy", "fullName email");
+      .populate("userId", "email fullName phone role agency kycStatus")
+      .populate("verifiedBy", "fullName email phone role agency designation")
+      .populate("reviewedBy", "fullName email phone role agency");
 
     if (!request) {
       return res.status(404).json({

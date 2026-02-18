@@ -189,7 +189,7 @@ const RoleRequestManagement = () => {
         const RoleIcon = getRoleIcon(selectedRequest.requestedRole);
         
         return (
-            <div className="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <div className="fixed inset-0  bg-opacity-60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
                 <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[95vh] overflow-y-auto">
                     {/* Header */}
                     <div className="bg-gradient-to-r from-orange-600 to-orange-700 p-6 text-white">
@@ -281,39 +281,200 @@ const RoleRequestManagement = () => {
                             </div>
                         </div>
 
-                        {/* Verification Information */}
-                        {selectedRequest.status === 'verified' && selectedRequest.verifiedBy && (
+                        {/* Verification Information - Formal Patent/Watermark Style */}
+                        {(selectedRequest.verificationWatermark || selectedRequest.verifiedBy) && (
                             <div>
                                 <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
                                     <CheckCircle className="w-5 h-5 text-green-600" />
-                                    Verification Details
+                                    Verification Certificate
                                 </h3>
-                                <div className="bg-green-50 border-2 border-green-200 p-4 rounded-lg space-y-3">
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-sm font-medium text-green-700">Verified by:</span>
-                                        <span className="text-green-900 font-semibold">
-                                            {selectedRequest.verifiedBy.fullName || selectedRequest.verifiedBy.email}
-                                        </span>
+                                
+                                {/* Formal Watermark/Patent Style */}
+                                <div className="relative border-4 border-green-600 rounded-xl p-8 bg-gradient-to-br from-green-50 to-emerald-50 overflow-hidden">
+                                    {/* Decorative background watermark */}
+                                    <div className="absolute inset-0 opacity-5 pointer-events-none">
+                                        <div className="absolute inset-0 flex items-center justify-center">
+                                            <div className="text-9xl font-bold text-green-600 transform -rotate-45">✓</div>
+                                        </div>
                                     </div>
-                                    {selectedRequest.verifiedAt && (
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-sm font-medium text-green-700">Verified on:</span>
-                                            <span className="text-green-900">
-                                                {new Date(selectedRequest.verifiedAt).toLocaleString()}
+                                    
+                                    {/* Main content */}
+                                    <div className="relative z-10 space-y-6">
+                                        {/* Header */}
+                                        <div className="text-center border-b-2 border-green-200 pb-4">
+                                            <p className="text-xs uppercase tracking-widest text-green-700 font-semibold mb-2">Official Verification</p>
+                                            <p className="text-2xl font-bold text-green-900">Role Request Certificate</p>
+                                        </div>
+                                        
+                                        {/* Certificate Details */}
+                                        <div className="grid grid-cols-2 gap-6">
+                                            <div className="text-center">
+                                                <p className="text-xs uppercase text-green-700 font-semibold mb-1">Applicant Name</p>
+                                                <p className="text-sm font-bold text-gray-800">{selectedRequest.fullName}</p>
+                                            </div>
+                                            <div className="text-center">
+                                                <p className="text-xs uppercase text-green-700 font-semibold mb-1">Requested Role</p>
+                                                <p className="text-sm font-bold text-gray-800 uppercase">{selectedRequest.requestedRole}</p>
+                                            </div>
+                                        </div>
+                                        
+                                        {/* Watermark - Main Verification Signature */}
+                                        {selectedRequest.verificationWatermark && (
+                                            <div className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg p-6 text-center border-2 border-green-700">
+                                                <p className="text-lg font-bold mb-2">VERIFICATION SIGNATURE</p>
+                                                <p className="text-base font-mono tracking-wide">
+                                                    {selectedRequest.verificationWatermark}
+                                                </p>
+                                            </div>
+                                        )}
+                                        
+                                        {/* Verification Stamp */}
+                                        <div className="border-t-2 border-b-2 border-green-200 py-4">
+                                            <div className="grid grid-cols-3 gap-4">
+                                                <div>
+                                                    <p className="text-xs uppercase text-green-700 font-semibold mb-2">Verified By</p>
+                                                    <p className="text-sm font-bold text-green-900">
+                                                        {selectedRequest.verifiedBy?.fullName || selectedRequest.verifiedBy?.email || 'Role Verification Officer'}
+                                                    </p>
+                                                    <p className="text-xs text-green-600 mt-1">Verification Officer</p>
+                                                </div>
+                                                {selectedRequest.verifiedAt && (
+                                                    <div className="text-center">
+                                                        <p className="text-xs uppercase text-green-700 font-semibold mb-2">Date</p>
+                                                        <p className="text-sm font-bold text-gray-800">
+                                                            {new Date(selectedRequest.verifiedAt).toLocaleDateString('en-IN', { 
+                                                                year: 'numeric', 
+                                                                month: '2-digit', 
+                                                                day: '2-digit' 
+                                                            })}
+                                                        </p>
+                                                        <p className="text-xs text-gray-600 mt-1">
+                                                            {new Date(selectedRequest.verifiedAt).toLocaleTimeString('en-IN', {
+                                                                hour: '2-digit',
+                                                                minute: '2-digit',
+                                                                second: '2-digit'
+                                                            })}
+                                                        </p>
+                                                    </div>
+                                                )}
+                                                <div className="text-right">
+                                                    <p className="text-xs uppercase text-green-700 font-semibold mb-2">Status</p>
+                                                    <div className="flex items-center justify-end gap-1">
+                                                        <CheckCircle className="w-5 h-5 text-green-600" />
+                                                        <p className="text-sm font-bold text-green-900">Verified</p>
+                                                    </div>
+                                                    <p className="text-xs text-green-600 mt-1">Official</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        {/* Verification Notes */}
+                                        {selectedRequest.verificationNotes && (
+                                            <div className="bg-green-100 border-2 border-green-400 rounded-lg p-4">
+                                                <p className="text-xs uppercase text-green-700 font-semibold mb-2 flex items-center gap-2">
+                                                    <FileText className="w-4 h-4" />
+                                                    Verification Notes
+                                                </p>
+                                                <p className="text-sm text-green-900 font-medium">{selectedRequest.verificationNotes}</p>
+                                            </div>
+                                        )}
+                                        
+                                        {/* Footer - Official Seal Style */}
+                                        <div className="text-center border-t-2 border-green-200 pt-4">
+                                            <div className="inline-flex items-center justify-center gap-2">
+                                                <CheckCircle className="w-5 h-5 text-green-600" />
+                                                <p className="text-xs uppercase tracking-widest text-green-700 font-bold">
+                                                    Officially Verified & Certified
+                                                </p>
+                                                <CheckCircle className="w-5 h-5 text-green-600" />
+                                            </div>
+                                            <p className="text-xs text-green-600 mt-2">This document certifies the official verification of the role request</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Verifier Full Details */}
+                        {selectedRequest.verifiedBy && (
+                            <div>
+                                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                                    <User className="w-5 h-5 text-blue-600" />
+                                    Verification Officer Details
+                                </h3>
+                                <div className="grid grid-cols-2 gap-4 bg-blue-50 p-4 rounded-lg border-2 border-blue-200">
+                                    <div>
+                                        <p className="text-sm text-blue-600 font-semibold">Full Name</p>
+                                        <p className="font-bold text-gray-800">{selectedRequest.verifiedBy.fullName || 'N/A'}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-sm text-blue-600 font-semibold">Email</p>
+                                        <p className="font-medium text-gray-800">{selectedRequest.verifiedBy.email || 'N/A'}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-sm text-blue-600 font-semibold">Phone</p>
+                                        <p className="font-medium text-gray-800">{selectedRequest.verifiedBy.phone || 'N/A'}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-sm text-blue-600 font-semibold">Role</p>
+                                        <p className="font-medium text-gray-800">{selectedRequest.verifiedBy.role || 'N/A'}</p>
+                                    </div>
+                                    {selectedRequest.verifiedBy.agency && (
+                                        <div>
+                                            <p className="text-sm text-blue-600 font-semibold">Agency</p>
+                                            <p className="font-medium text-gray-800">{selectedRequest.verifiedBy.agency}</p>
+                                        </div>
+                                    )}
+                                    {selectedRequest.verifiedBy.designation && (
+                                        <div>
+                                            <p className="text-sm text-blue-600 font-semibold">Designation</p>
+                                            <p className="font-medium text-gray-800">{selectedRequest.verifiedBy.designation}</p>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Applicant Full Details */}
+                        {selectedRequest.userId && (
+                            <div>
+                                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                                    <User className="w-5 h-5 text-purple-600" />
+                                    Applicant Full Profile
+                                </h3>
+                                <div className="grid grid-cols-2 gap-4 bg-purple-50 p-4 rounded-lg border-2 border-purple-200">
+                                    <div>
+                                        <p className="text-sm text-purple-600 font-semibold">Full Name</p>
+                                        <p className="font-bold text-gray-800">{selectedRequest.userId.fullName || 'N/A'}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-sm text-purple-600 font-semibold">Email</p>
+                                        <p className="font-medium text-gray-800">{selectedRequest.userId.email || 'N/A'}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-sm text-purple-600 font-semibold">Phone</p>
+                                        <p className="font-medium text-gray-800">{selectedRequest.userId.phone || 'N/A'}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-sm text-purple-600 font-semibold">Current Role</p>
+                                        <p className="font-medium text-gray-800">{selectedRequest.userId.role || 'N/A'}</p>
+                                    </div>
+                                    {selectedRequest.userId.agency && (
+                                        <div>
+                                            <p className="text-sm text-purple-600 font-semibold">Agency</p>
+                                            <p className="font-medium text-gray-800">{selectedRequest.userId.agency}</p>
+                                        </div>
+                                    )}
+                                    {selectedRequest.userId.kycStatus && (
+                                        <div>
+                                            <p className="text-sm text-purple-600 font-semibold">KYC Status</p>
+                                            <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${
+                                                selectedRequest.userId.kycStatus === 'completed' ? 'bg-green-200 text-green-800' :
+                                                selectedRequest.userId.kycStatus === 'pending' ? 'bg-yellow-200 text-yellow-800' :
+                                                'bg-gray-200 text-gray-800'
+                                            }`}>
+                                                {selectedRequest.userId.kycStatus}
                                             </span>
-                                        </div>
-                                    )}
-                                    {selectedRequest.verificationWatermark && (
-                                        <div className="mt-3 p-3 bg-white border border-green-200 rounded">
-                                            <p className="text-xs font-mono text-gray-700">
-                                                {selectedRequest.verificationWatermark}
-                                            </p>
-                                        </div>
-                                    )}
-                                    {selectedRequest.verificationNotes && (
-                                        <div className="mt-3">
-                                            <p className="text-sm font-medium text-green-700 mb-1">Notes:</p>
-                                            <p className="text-sm text-green-900">{selectedRequest.verificationNotes}</p>
                                         </div>
                                     )}
                                 </div>
