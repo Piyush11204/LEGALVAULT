@@ -42,6 +42,7 @@ import EvidenceVerification from './pages/Admin/EvidenceVerification';
 import RoleAssignerDashboard from './pages/RoleAssigner/RoleAssignerDashboard';
 import RoleAssignerRequests from './pages/RoleAssigner/RoleAssignerRequests';
 import RoleAssignerRequestDetail from './pages/RoleAssigner/RoleAssignerRequestDetail';
+import AdminReports from './pages/Admin/AdminReports';
 import CaseFilingForm from './pages/CaseFilingForm';
 import CaseReport from './pages/CaseReport';
 import MyCases from './pages/MyCases'; 
@@ -97,7 +98,7 @@ const PublicLayout = ({ children }) => {
 
 // Placeholder components for missing admin pages
 const AdminEvidence = () => <div className="p-6"><h1 className="text-2xl font-bold">Evidence Monitor - Coming Soon</h1></div>;
-const AdminReports = () => <div className="p-6"><h1 className="text-2xl font-bold">Reports & Analytics - Coming Soon</h1></div>;
+// AdminReports is now a full page (imported above)
 const AdminSecurityAudit = () => <div className="p-6"><h1 className="text-2xl font-bold">Security Audit - Coming Soon</h1></div>;
 const AdminSettings = () => <div className="p-6"><h1 className="text-2xl font-bold">System Settings - Coming Soon</h1></div>;
 const AdminBackup = () => <div className="p-6"><h1 className="text-2xl font-bold">Database Backup - Coming Soon</h1></div>;
