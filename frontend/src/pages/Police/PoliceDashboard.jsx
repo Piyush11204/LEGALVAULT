@@ -117,10 +117,17 @@ const PoliceDashboard = () => {
                 },
                 {
                   title: "Create New Case",
-                  description: "Start a new investigation",
+                  description: "Prepare and sign on-chain case creation",
                   icon: Plus,
-                  href: "/cases/new",
+                  href: "/police/create-case",
                   color: "bg-green-500",
+                },
+                {
+                  title: "View On-Chain Cases",
+                  description: "Browse cases and their evidence",
+                  icon: Search,
+                  href: "/police/cases-onchain",
+                  color: "bg-purple-500",
                 },
                 {
                   title: "Search Evidence",

@@ -209,7 +209,6 @@ const PoliceEvidenceUploadIPFS = () => {
       return;
     }
 
-    // Require wallet connection for blockchain signature
     if (!activeAccount?.address) {
       setErrorMessage("Please connect your wallet before uploading.");
       setShowError(true);
@@ -229,7 +228,7 @@ const PoliceEvidenceUploadIPFS = () => {
 
       const token = localStorage.getItem("token");
 
-      // Step 1: Upload to IPFS and get prepared blockchain tx
+      // Step 1: Upload to IPFS (reuse existing endpoint)
       const uploadResponse = await fetch(
         `${API_BASE_URL}/evidence/upload/ipfs`,
         {
@@ -247,28 +246,62 @@ const PoliceEvidenceUploadIPFS = () => {
       }
 
       const uploadResult = await uploadResponse.json();
-      const { blockchainTx, ipfsData } = uploadResult;
+      const { ipfsData } = uploadResult;
 
-      if (!blockchainTx?.to || !blockchainTx?.data) {
-        throw new Error(
-          "Invalid blockchain transaction data returned from server",
-        );
+      if (!ipfsData?.cid || !ipfsData?.hash) {
+        throw new Error("Missing IPFS data from server response");
       }
 
-      setUploadProgress(50);
+      setUploadProgress(45);
       setBlockchainStep("signing");
       setSuccessMessage(
-        "Evidence uploaded to IPFS. Please sign the blockchain transaction in your wallet...",
+        "Evidence uploaded to IPFS. Preparing transaction for signature...",
       );
       setShowSuccess(true);
 
-      // Step 2: Sign and send blockchain tx
+      // Step 2: Ask backend for unsigned tx targeting EvidenceRegistry
+      const onchainResponse = await fetch(
+        `${API_BASE_URL}/evidence/onchain/add`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            caseId: formData.caseId,
+            ipfsCID: ipfsData.cid,
+            fileHash: ipfsData.hash,
+            evidenceType: formData.evidenceType,
+            from: activeAccount.address,
+          }),
+        },
+      );
+
+      if (!onchainResponse.ok) {
+        const err = await onchainResponse.json().catch(() => ({}));
+        throw new Error(
+          err.message || "Failed to prepare on-chain transaction",
+        );
+      }
+
+      const onchainResult = await onchainResponse.json();
+      const { tx, contract } = onchainResult || {};
+
+      if (!tx?.to || !tx?.data) {
+        throw new Error("Invalid transaction payload from server");
+      }
+
+      setUploadProgress(65);
+
+      // Step 3: Sign and send transaction with connected wallet
       const preparedTx = prepareTransaction({
         client,
         chain: DEFAULT_CHAIN,
-        to: blockchainTx.to,
-        data: blockchainTx.data,
-        value: 0n,
+        to: tx.to,
+        data: tx.data,
+        value: tx.value ? BigInt(tx.value) : 0n,
+        gas: tx.gasLimit ? BigInt(tx.gasLimit) : undefined,
         from: activeAccount.address,
       });
 
@@ -279,48 +312,18 @@ const PoliceEvidenceUploadIPFS = () => {
         throw new Error("Failed to obtain transaction hash from wallet");
       }
 
-      setUploadProgress(75);
-      setBlockchainStep("confirming");
-      setSuccessMessage("Transaction submitted. Waiting for confirmation...");
-
-      // Step 3: Confirm on backend
-      const confirmResponse = await fetch(
-        `${API_BASE_URL}/evidence/confirm-blockchain`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            txHash: typeof txHash === "string" ? txHash : txHash.toString(),
-            ipfsData: {
-              cid: ipfsData.cid,
-              ipfsUrl: ipfsData.ipfsUrl,
-              hash: ipfsData.hash,
-              fileSize: ipfsData.fileSize,
-              fileType: formData.file.type,
-            },
-            caseId: formData.caseId,
-            evidenceType: formData.evidenceType,
-            description: formData.description,
-            fileName: formData.file.name,
-          }),
-        },
-      );
-
-      if (!confirmResponse.ok) {
-        const err = await confirmResponse.json().catch(() => ({}));
-        throw new Error(err.message || "Blockchain confirmation failed");
-      }
-
-      const confirmResult = await confirmResponse.json();
-
       setUploadProgress(100);
       setBlockchainStep("idle");
-      setUploadedData(confirmResult.data);
+      setUploadedData({
+        cid: ipfsData.cid,
+        ipfsUrl: ipfsData.ipfsUrl,
+        evidenceId: formData.caseId,
+        hash: ipfsData.hash,
+        txHash: txHash.toString(),
+        contract,
+      });
       setSuccessMessage(
-        `Evidence registered on-chain!\nTransaction: ${confirmResult.data.txHash}\nEvidence ID: ${confirmResult.data.evidenceId}`,
+        `Evidence transaction submitted!\nTransaction: ${txHash}\nIPFS CID: ${ipfsData.cid}`,
       );
       setShowSuccess(true);
 

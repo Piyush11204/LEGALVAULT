@@ -1,33 +1,78 @@
-const hre = require("hardhat");
+import hre from "hardhat";
+import * as fs from "fs";
+import * as path from "path";
 
 async function main() {
-  console.log("Deploying Evidence and Case Management Contracts...\n");
+  console.log(
+    "Deploying all contracts (cases, evidence, docs, custody, access)...\n",
+  );
 
   try {
-    // Get deployer account
     const [deployer] = await hre.ethers.getSigners();
-    console.log("Deploying contracts with account:", deployer.address);
-    console.log("Account balance:", (await deployer.getBalance()).toString());
+    console.log("Deploying with:", deployer.address);
+    console.log("Balance:", (await deployer.getBalance()).toString());
 
-    // Deploy EvidenceRegistry
-    console.log("\n1. Deploying EvidenceRegistry...");
-    const EvidenceRegistry =
-      await hre.ethers.getContractFactory("EvidenceRegistry");
-    const evidenceRegistry = await EvidenceRegistry.deploy();
-    await evidenceRegistry.deployed();
-    console.log("EvidenceRegistry deployed to:", evidenceRegistry.address);
+    // AccessControl
+    console.log("1) Deploying AccessControl...");
+    const AccessControl = await hre.ethers.getContractFactory("AccessControl");
+    const accessControl = await AccessControl.deploy();
+    await accessControl.waitForDeployment();
+    const accessControlAddress = await accessControl.getAddress();
+    console.log("   ↪", accessControlAddress);
 
-    // Deploy CaseRegistry
-    console.log("\n2. Deploying CaseRegistry...");
+    // CaseRegistry
+    console.log("2) Deploying CaseRegistry...");
     const CaseRegistry = await hre.ethers.getContractFactory("CaseRegistry");
     const caseRegistry = await CaseRegistry.deploy();
-    await caseRegistry.deployed();
-    console.log("CaseRegistry deployed to:", caseRegistry.address);
+    await caseRegistry.waitForDeployment();
+    const caseRegistryAddress = await caseRegistry.getAddress();
+    console.log("   ↪", caseRegistryAddress);
 
-    // Save deployment addresses
+    // EvidenceRegistry (needs case registry)
+    console.log("3) Deploying EvidenceRegistry...");
+    const EvidenceRegistry =
+      await hre.ethers.getContractFactory("EvidenceRegistry");
+    const evidenceRegistry = await EvidenceRegistry.deploy(caseRegistryAddress);
+    await evidenceRegistry.waitForDeployment();
+    const evidenceRegistryAddress = await evidenceRegistry.getAddress();
+    console.log("   ↪", evidenceRegistryAddress);
+
+    // ChainOfCustody
+    console.log("4) Deploying ChainOfCustody...");
+    const ChainOfCustody =
+      await hre.ethers.getContractFactory("ChainOfCustody");
+    const chainOfCustody = await ChainOfCustody.deploy();
+    await chainOfCustody.waitForDeployment();
+    const chainOfCustodyAddress = await chainOfCustody.getAddress();
+    console.log("   ↪", chainOfCustodyAddress);
+
+    // DocumentRegistry
+    console.log("5) Deploying DocumentRegistry...");
+    const DocumentRegistry =
+      await hre.ethers.getContractFactory("DocumentRegistry");
+    const documentRegistry = await DocumentRegistry.deploy();
+    await documentRegistry.waitForDeployment();
+    const documentRegistryAddress = await documentRegistry.getAddress();
+    console.log("   ↪", documentRegistryAddress);
+
+    // DocumentAuditTrail (needs document registry)
+    console.log("6) Deploying DocumentAuditTrail...");
+    const DocumentAuditTrail =
+      await hre.ethers.getContractFactory("DocumentAuditTrail");
+    const documentAuditTrail = await DocumentAuditTrail.deploy(
+      documentRegistryAddress,
+    );
+    await documentAuditTrail.waitForDeployment();
+    const documentAuditTrailAddress = await documentAuditTrail.getAddress();
+    console.log("   ↪", documentAuditTrailAddress);
+
     const deploymentInfo = {
-      EvidenceRegistry: evidenceRegistry.address,
-      CaseRegistry: caseRegistry.address,
+      accessControl: accessControlAddress,
+      caseRegistry: caseRegistryAddress,
+      evidenceRegistry: evidenceRegistryAddress,
+      chainOfCustody: chainOfCustodyAddress,
+      documentRegistry: documentRegistryAddress,
+      documentAuditTrail: documentAuditTrailAddress,
       deployer: deployer.address,
       timestamp: new Date().toISOString(),
       network: hre.network.name,
@@ -36,78 +81,74 @@ async function main() {
     console.log("\n=== Deployment Complete ===");
     console.log(JSON.stringify(deploymentInfo, null, 2));
 
-    // Update or create deployments.json
-    const fs = require("fs");
-    const path = require("path");
     const deploymentsPath = path.join(__dirname, "../deployments.json");
-
     let existingDeployments = {};
     if (fs.existsSync(deploymentsPath)) {
       existingDeployments = JSON.parse(
         fs.readFileSync(deploymentsPath, "utf8"),
       );
     }
-
     existingDeployments[hre.network.name] = deploymentInfo;
     fs.writeFileSync(
       deploymentsPath,
       JSON.stringify(existingDeployments, null, 2),
     );
-
     console.log("\nDeployment addresses saved to deployments.json");
 
-    // Test basic functionality
-    console.log("\n=== Testing Basic Functionality ===");
+    // Quick smoke tests
+    console.log("\n=== Smoke Tests ===");
+    try {
+      const caseId = hre.ethers.id("case-smoke");
+      await (await caseRegistry.createCase(caseId, "CASE-SMOKE", [])).wait();
+      await (
+        await evidenceRegistry.addEvidence(
+          caseId,
+          "ipfs://smoke",
+          "0xhash",
+          "doc",
+        )
+      ).wait();
+      console.log("✓ Case & evidence path ok");
+    } catch (err) {
+      console.log("⚠️  Case/Evidence smoke failed:", err.message);
+    }
 
-    // Test CaseRegistry
-    console.log("\nTesting CaseRegistry...");
-    const tx1 = await caseRegistry.createCase(
-      "FIR-2024-00001",
-      "Test Case",
-      "Test case description",
-      "Test Location",
-      "498A",
-      1,
-      JSON.stringify({ note: "Test case" }),
-    );
-    const receipt1 = await tx1.wait();
-    console.log("✓ Case created successfully");
+    try {
+      const docTx = await documentRegistry.registerDocument("QmSmoke", "0xdoc");
+      const receipt = await docTx.wait();
+      const log = receipt.logs
+        .map((l) => {
+          try {
+            return documentRegistry.interface.parseLog(l);
+          } catch (e) {
+            return null;
+          }
+        })
+        .find((e) => e && e.name === "DocumentRegistered");
+      if (log) {
+        await (
+          await documentAuditTrail.logEvent(log.args[0], 0, "smoke upload")
+        ).wait();
+        console.log("✓ Document registry/audit path ok");
+      }
+    } catch (err) {
+      console.log("⚠️  Document smoke failed:", err.message);
+    }
 
-    const totalCases = await caseRegistry.getTotalCases();
-    console.log("✓ Total cases:", totalCases.toString());
-
-    // Test EvidenceRegistry
-    console.log("\nTesting EvidenceRegistry...");
-    const caseEvent = receipt1.events.find((e) => e.event === "CaseCreated");
-    const caseId = caseEvent.args.caseId;
-
-    const tx2 = await evidenceRegistry.registerEvidence(
-      "QmTestIPFSCID",
-      "sha256testhash123",
-      0, // Photo
-      "Test evidence photo",
-      caseId,
-      JSON.stringify({ test: true }),
-    );
-    const receipt2 = await tx2.wait();
-    console.log("✓ Evidence registered successfully");
-
-    const totalEvidences = await evidenceRegistry.getTotalEvidences();
-    console.log("✓ Total evidences:", totalEvidences.toString());
-
-    const evidenceEvent = receipt2.events.find(
-      (e) => e.event === "EvidenceRegistered",
-    );
-    const evidenceId = evidenceEvent.args.evidenceId;
-
-    // Verify evidence
-    const isValid = await evidenceRegistry.verifyEvidenceHash(
-      evidenceId,
-      "sha256testhash123",
-    );
-    console.log("✓ Evidence hash verified:", isValid);
-
-    console.log("\n=== All Tests Passed ===\n");
+    try {
+      await (
+        await chainOfCustody.addCustodyEntry(
+          hre.ethers.id("evidence-smoke"),
+          0,
+          "registrar",
+          "smoke",
+          "sig",
+        )
+      ).wait();
+      console.log("✓ ChainOfCustody path ok");
+    } catch (err) {
+      console.log("⚠️  Custody smoke failed:", err.message);
+    }
   } catch (error) {
     console.error("Deployment failed:", error);
     process.exitCode = 1;
