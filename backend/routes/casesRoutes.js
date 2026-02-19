@@ -12,6 +12,7 @@ const {
   deleteCase,
   getAllCases,
   getPlatformStats,
+  searchCases,
 } = require('../controllers/caseController');
 
 // Public/User routes - Case submission and management
@@ -21,6 +22,9 @@ router.post(
   uploadMultiple([{ name: 'documents', maxCount: 10 }]),
   submitCase
 );
+
+// Search cases from Indian Kanoon (public endpoint)
+router.get('/search', searchCases);
 
 router.get('/my-cases', authMiddleware, getMyCases);
 router.get('/my-stats', authMiddleware, getCaseStats);

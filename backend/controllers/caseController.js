@@ -2,6 +2,7 @@ const LegalCase = require("../models/LegalCase");
 const User = require("../models/User");
 const cloudinary = require("../config/cloudinary");
 const { sendEmail } = require("../services/notificationService");
+const { searchCases: searchIndianKanoon } = require("../services/indianKanoonService");
 const path = require("path");
 const fs = require("fs");
 
@@ -890,6 +891,43 @@ exports.getPlatformStats = async (req, res) => {
       success: false,
       message: "Error fetching statistics",
       error: error.message,
+    });
+  }
+};
+
+// Search cases from Indian Kanoon
+exports.searchCases = async (req, res) => {
+  try {
+    const { q, page = 1, limit = 20 } = req.query;
+
+    if (!q || q.trim().length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Search query is required",
+        cases: [],
+      });
+    }
+
+    // Fetch from Indian Kanoon
+    const result = await searchIndianKanoon(q.trim(), parseInt(page), parseInt(limit));
+
+    if (!result.success) {
+      return res.status(500).json(result);
+    }
+
+    res.json({
+      success: true,
+      cases: result.cases || [],
+      pagination: result.pagination,
+      note: result.note,
+    });
+  } catch (error) {
+    console.error("Error searching cases:", error);
+    res.status(500).json({
+      success: false,
+      message: "Error searching cases",
+      error: error.message,
+      cases: [],
     });
   }
 };

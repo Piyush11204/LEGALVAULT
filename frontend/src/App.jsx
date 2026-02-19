@@ -92,6 +92,13 @@ const ProtectedRoute = ({
     }
   }
 
+  if (roleAssignerOnly) {
+    const userData = JSON.parse(user);
+    if (userData.role !== 'role_assigner') {
+      return <Navigate to="/dashboard" replace />;
+    }
+  }
+
   return children;
 };
 
