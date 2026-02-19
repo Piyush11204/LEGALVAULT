@@ -1,49 +1,67 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const { 
-  uploadEvidence, 
-  getEvidence, 
-  updateEvidence, 
-  deleteEvidence, 
-  getAllEvidence 
-} = require('../controllers/evidenceController');
-const authMiddleware = require('../middlewares/authMiddleware');
-const roleMiddleware = require('../middlewares/roleMiddleware');
-const fileMiddleware = require('../middlewares/fileMiddleware');
-const rateLimitMiddleware = require('../middlewares/rateLimitMiddleware');
+const {
+  uploadEvidence,
+  getEvidence,
+  updateEvidence,
+  deleteEvidence,
+  getAllEvidence,
+} = require("../controllers/evidenceController");
+const authMiddleware = require("../middlewares/authMiddleware");
+const roleMiddleware = require("../middlewares/roleMiddleware");
+const fileMiddleware = require("../middlewares/fileMiddleware");
+const rateLimitMiddleware = require("../middlewares/rateLimitMiddleware");
 
 // Evidence routes
-router.post('/upload', 
-  authMiddleware, 
-  roleMiddleware(['officer', 'admin']), 
-  fileMiddleware, 
+router.post(
+  "/upload",
+  authMiddleware,
+  roleMiddleware(["officer", "police", "admin"]),
+  fileMiddleware,
   rateLimitMiddleware,
-  uploadEvidence
+  uploadEvidence,
 );
 
-router.get('/:id', 
-  authMiddleware, 
-  roleMiddleware(['officer', 'forensic', 'legal', 'admin']), 
-  getEvidence
+router.post(
+  "/upload/ipfs",
+  authMiddleware,
+  roleMiddleware(["police", "admin"]),
+  fileMiddleware,
+  rateLimitMiddleware,
+  require("../controllers/evidenceController").uploadEvidenceToIPFS,
 );
 
-router.put('/:id', 
-  authMiddleware, 
-  roleMiddleware(['officer', 'admin']), 
-  updateEvidence
+// Confirm blockchain transaction and save to MongoDB
+router.post(
+  "/confirm-blockchain",
+  authMiddleware,
+  roleMiddleware(["police", "admin"]),
+  rateLimitMiddleware,
+  require("../controllers/evidenceController").confirmEvidenceBlockchain,
 );
 
-router.delete('/:id', 
-  authMiddleware, 
-  roleMiddleware(['officer', 'admin']), 
-  deleteEvidence
+router.get(
+  "/:id",
+  authMiddleware,
+  roleMiddleware(["officer", "police", "forensic", "legal", "admin"]),
+  getEvidence,
+);
+
+router.put(
+  "/:id",
+  authMiddleware,
+  roleMiddleware(["officer", "police", "admin"]),
+  updateEvidence,
+);
+
+router.delete(
+  "/:id",
+  authMiddleware,
+  roleMiddleware(["officer", "police", "admin"]),
+  deleteEvidence,
 );
 
 // Admin routes
-router.get('/', 
-  authMiddleware, 
-  roleMiddleware(['admin']), 
-  getAllEvidence
-);
+router.get("/", authMiddleware, roleMiddleware(["admin"]), getAllEvidence);
 
 module.exports = router;
