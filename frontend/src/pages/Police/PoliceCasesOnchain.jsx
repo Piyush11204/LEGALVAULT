@@ -10,8 +10,12 @@ const PoliceCasesOnchain = () => {
 
   const navigate = useNavigate();
   const [cases, setCases] = useState([]);
+  const [filteredCases, setFilteredCases] = useState([]);
+  const [search, setSearch] = useState("");
   const [selectedCase, setSelectedCase] = useState(null);
   const [evidence, setEvidence] = useState([]);
+  const [filteredEvidence, setFilteredEvidence] = useState([]);
+  const [evidenceSearch, setEvidenceSearch] = useState("");
   const [isLoadingCases, setIsLoadingCases] = useState(false);
   const [isLoadingEvidence, setIsLoadingEvidence] = useState(false);
   const [error, setError] = useState("");
@@ -33,12 +37,50 @@ const PoliceCasesOnchain = () => {
         throw new Error(err.message || "Failed to load cases");
       }
       const data = await resp.json();
-      setCases(data.cases || []);
+      const items = data.cases || [];
+      setCases(items);
+      setFilteredCases(applyFilter(items, search));
     } catch (err) {
       setError(err.message || "Failed to load cases");
     } finally {
       setIsLoadingCases(false);
     }
+  };
+
+  const applyFilter = (list, term) => {
+    const t = term.trim().toLowerCase();
+    if (!t) return list;
+    return list.filter((c) => {
+      const number = c.caseNumber || "";
+      const id = c.caseId || "";
+      const registrar = c.createdBy || "";
+      return (
+        number.toLowerCase().includes(t) ||
+        id.toLowerCase().includes(t) ||
+        registrar.toLowerCase().includes(t)
+      );
+    });
+  };
+
+  const applyEvidenceFilter = (list, term) => {
+    const t = term.trim().toLowerCase();
+    if (!t) return list;
+    return list.filter((ev) => {
+      const cid = ev.ipfsCID || "";
+      const type = ev.evidenceType || "";
+      const uploader = ev.uploader || "";
+      return (
+        cid.toLowerCase().includes(t) ||
+        type.toLowerCase().includes(t) ||
+        uploader.toLowerCase().includes(t)
+      );
+    });
+  };
+
+  const handleSearchChange = (e) => {
+    const term = e.target.value;
+    setSearch(term);
+    setFilteredCases(applyFilter(cases, term));
   };
 
   const fetchEvidence = async (caseIdHex) => {
@@ -59,6 +101,9 @@ const PoliceCasesOnchain = () => {
       }
       const data = await resp.json();
       setEvidence(data.evidence || []);
+      setFilteredEvidence(
+        applyEvidenceFilter(data.evidence || [], evidenceSearch),
+      );
     } catch (err) {
       setError(err.message || "Failed to load evidence");
     } finally {
@@ -73,7 +118,14 @@ const PoliceCasesOnchain = () => {
   const handleSelectCase = (c) => {
     setSelectedCase(c);
     setEvidence([]);
+    setFilteredEvidence([]);
     fetchEvidence(c.caseId);
+  };
+
+  const handleEvidenceSearchChange = (e) => {
+    const term = e.target.value;
+    setEvidenceSearch(term);
+    setFilteredEvidence(applyEvidenceFilter(evidence, term));
   };
 
   return (
@@ -114,15 +166,27 @@ const PoliceCasesOnchain = () => {
               <Shield className="w-4 h-4" /> Cases
             </div>
           </div>
+          <div className="mb-3">
+            <div className="relative">
+              <Search className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                value={search}
+                onChange={handleSearchChange}
+                placeholder="Search by number, caseId, registrar"
+                className="w-full rounded-lg border border-gray-300 pl-9 pr-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
+              />
+            </div>
+          </div>
           {isLoadingCases ? (
             <div className="flex justify-center py-8 text-gray-500">
               <Loader className="w-5 h-5 animate-spin" />
             </div>
-          ) : cases.length === 0 ? (
+          ) : filteredCases.length === 0 ? (
             <p className="text-sm text-gray-500">No cases found.</p>
           ) : (
             <div className="space-y-2 max-h-[520px] overflow-y-auto pr-1">
-              {cases.map((c, idx) => (
+              {filteredCases.map((c, idx) => (
                 <button
                   key={idx}
                   onClick={() => handleSelectCase(c)}
@@ -191,17 +255,29 @@ const PoliceCasesOnchain = () => {
                 <div className="flex items-center justify-between mb-2">
                   <div className="font-semibold text-gray-800">Evidence</div>
                 </div>
+                <div className="mb-3">
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
+                    <input
+                      type="text"
+                      value={evidenceSearch}
+                      onChange={handleEvidenceSearchChange}
+                      placeholder="Search evidence by CID, type, uploader"
+                      className="w-full rounded-lg border border-gray-300 pl-9 pr-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
                 {isLoadingEvidence ? (
                   <div className="flex justify-center py-6 text-gray-500">
                     <Loader className="w-5 h-5 animate-spin" />
                   </div>
-                ) : evidence.length === 0 ? (
+                ) : filteredEvidence.length === 0 ? (
                   <p className="text-sm text-gray-500">
                     No evidence found for this case.
                   </p>
                 ) : (
                   <div className="space-y-3">
-                    {evidence.map((ev, idx) => (
+                    {filteredEvidence.map((ev, idx) => (
                       <div
                         key={idx}
                         className="border border-gray-200 rounded-lg p-3"
