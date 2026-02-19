@@ -54,6 +54,8 @@ import CaseFilingForm from "./pages/CaseFilingForm";
 import CaseReport from "./pages/CaseReport";
 import MyCases from "./pages/MyCases";
 import PoliceEvidenceUploadIPFS from "./pages/Police/PoliceEvidenceUploadIPFS";
+import PoliceCreateCase from "./pages/Police/PoliceCreateCase";
+import PoliceCasesOnchain from "./pages/Police/PoliceCasesOnchain";
 
 // Protected Route Component
 
@@ -190,6 +192,28 @@ function App() {
               <ProtectedRoute>
                 <AuthenticatedLayout>
                   <PoliceEvidenceUploadIPFS />
+                </AuthenticatedLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/police/create-case"
+            element={
+              <ProtectedRoute>
+                <AuthenticatedLayout>
+                  <PoliceCreateCase />
+                </AuthenticatedLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/police/cases-onchain"
+            element={
+              <ProtectedRoute>
+                <AuthenticatedLayout>
+                  <PoliceCasesOnchain />
                 </AuthenticatedLayout>
               </ProtectedRoute>
             }

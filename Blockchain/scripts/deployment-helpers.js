@@ -86,8 +86,18 @@ export function printDeploymentInfo(network = "sepolia") {
     console.log(`📦 DEPLOYMENT INFO (${network})`);
     console.log("═══════════════════════════════════════════════════════════");
     console.log(`Deployer:             ${deployment.deployer}`);
-    console.log(`DocumentRegistry:     ${deployment.documentRegistry}`);
-    console.log(`DocumentAuditTrail:   ${deployment.documentAuditTrail}`);
+    if (deployment.accessControl)
+      console.log(`AccessControl:        ${deployment.accessControl}`);
+    if (deployment.caseRegistry)
+      console.log(`CaseRegistry:         ${deployment.caseRegistry}`);
+    if (deployment.evidenceRegistry)
+      console.log(`EvidenceRegistry:     ${deployment.evidenceRegistry}`);
+    if (deployment.chainOfCustody)
+      console.log(`ChainOfCustody:       ${deployment.chainOfCustody}`);
+    if (deployment.documentRegistry)
+      console.log(`DocumentRegistry:     ${deployment.documentRegistry}`);
+    if (deployment.documentAuditTrail)
+      console.log(`DocumentAuditTrail:   ${deployment.documentAuditTrail}`);
     console.log(`Timestamp:            ${deployment.timestamp}`);
     console.log(
       "═══════════════════════════════════════════════════════════\n",
@@ -95,12 +105,30 @@ export function printDeploymentInfo(network = "sepolia") {
 
     if (network === "sepolia") {
       console.log("🔗 Etherscan Links:");
-      console.log(
-        `   Registry:   https://sepolia.etherscan.io/address/${deployment.documentRegistry}`,
-      );
-      console.log(
-        `   AuditTrail: https://sepolia.etherscan.io/address/${deployment.documentAuditTrail}\n`,
-      );
+      if (deployment.accessControl)
+        console.log(
+          `   AccessControl: https://sepolia.etherscan.io/address/${deployment.accessControl}`,
+        );
+      if (deployment.caseRegistry)
+        console.log(
+          `   CaseRegistry:  https://sepolia.etherscan.io/address/${deployment.caseRegistry}`,
+        );
+      if (deployment.evidenceRegistry)
+        console.log(
+          `   EvidenceRegistry: https://sepolia.etherscan.io/address/${deployment.evidenceRegistry}`,
+        );
+      if (deployment.chainOfCustody)
+        console.log(
+          `   ChainOfCustody:   https://sepolia.etherscan.io/address/${deployment.chainOfCustody}`,
+        );
+      if (deployment.documentRegistry)
+        console.log(
+          `   DocumentRegistry:https://sepolia.etherscan.io/address/${deployment.documentRegistry}`,
+        );
+      if (deployment.documentAuditTrail)
+        console.log(
+          `   AuditTrail:    https://sepolia.etherscan.io/address/${deployment.documentAuditTrail}\n`,
+        );
     }
   } catch (error) {
     console.error(`Error: ${error.message}`);
