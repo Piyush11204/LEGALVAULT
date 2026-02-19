@@ -54,25 +54,25 @@ const Header = () => {
 
   const getRoleDisplayName = (role) => {
     const roleMap = {
-      admin: "Administrator",
+      'admin': 'Administrator',
       'role_assigner': 'Role Assigner',
-      police: "Police Officer",
-      lawyer: "Legal Counsel",
-      judge: "Judge",
-      forensic_expert: "Forensic Expert",
-      user: "User",
+      'police': 'Police Officer',
+      'lawyer': 'Legal Counsel',
+      'judge': 'Judge',
+      'forensic_expert': 'Forensic Expert',
+      'user': 'User'
     };
     return roleMap[role] || role;
   };
 
   const getDashboardRoute = (role) => {
     const routeMap = {
-      admin: "/admin-dashboard",
+      'admin': '/admin-dashboard',
       'role_assigner': '/role-assigner/dashboard',
-      police: "/police-dashboard",
-      lawyer: "/lawyer-dashboard",
-      judge: "/judge-dashboard",
-      forensic_expert: "/forensic-dashboard",
+      'police': '/police/dashboard',
+      'lawyer': '/lawyer/dashboard',
+      'judge': '/judge/dashboard',
+      'forensic_expert': '/forensic/dashboard'
     };
     return routeMap[role] || "/dashboard";
   };
@@ -177,10 +177,7 @@ const Header = () => {
                 <a href="/admin/role-requests" className="text-gray-700 hover:text-orange-600 transition-colors text-sm">
                   Role Requests
                 </a>
-                <a
-                  href="/admin/contact-management"
-                  className="text-gray-700 hover:text-orange-600 transition-colors text-sm"
-                >
+                <a href="/admin/contact-management" className="text-gray-700 hover:text-orange-600 transition-colors text-sm">
                   Messages
                 </a>
               </>
