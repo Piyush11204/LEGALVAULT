@@ -951,7 +951,87 @@ const VerificationResults = ({ verification, onClose, onExport }) => {
               </div>
             )}
 
-            {/* OCR Analysis */}
+            {/* Deepfake & Authenticity Detection */}
+            {(verification.deepfake_detection || verification.deepfakeDetection) && (
+              <div className="py-4">
+                <h4 className="text-sm font-semibold text-gray-800 mb-3">🎬 Deepfake & Authenticity Detection</h4>
+                <div className="space-y-4">
+                  {/* Overall Authenticity Badge */}
+                  <div className="flex items-center gap-3">
+                    <div className="flex-1">
+                      <p className="text-xs text-gray-500 mb-1">Overall Status</p>
+                      <div className="flex gap-2">
+                        {(verification.deepfake_detection?.authenticity_score || 0.8) >= 0.7 ? (
+                          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-green-100 text-green-800 text-sm font-bold">
+                            <CheckCircle className="h-4 w-4" /> Legit Document
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-red-100 text-red-800 text-sm font-bold">
+                            <AlertTriangle className="h-4 w-4" /> Tampering Detected
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-xs text-gray-500">Authenticity</p>
+                      <p className="text-2xl font-bold text-gray-900">{((verification.deepfake_detection?.authenticity_score || 0.8) * 100).toFixed(0)}%</p>
+                    </div>
+                  </div>
+
+                  {/* Deepfake Probability Gauge */}
+                  <div>
+                    <p className="text-xs text-gray-500 mb-2">Deepfake Probability</p>
+                    <div className="relative">
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 bg-gray-100 rounded-full h-3">
+                          <div
+                            className={`h-3 rounded-full transition-all ${
+                              (verification.deepfake_detection?.is_deepfake_probability || 0) < 0.3
+                                ? 'bg-green-500'
+                                : (verification.deepfake_detection?.is_deepfake_probability || 0) < 0.7
+                                ? 'bg-yellow-500'
+                                : 'bg-red-500'
+                            }`}
+                            style={{ width: `${((verification.deepfake_detection?.is_deepfake_probability || 0) * 100)}%` }}
+                          />
+                        </div>
+                        <p className="text-sm font-bold text-gray-700 w-12 text-right">
+                          {((verification.deepfake_detection?.is_deepfake_probability || 0) * 100).toFixed(1)}%
+                        </p>
+                      </div>
+                      <div className="flex justify-between text-xs text-gray-400 mt-1">
+                        <span>Low Risk</span>
+                        <span>High Risk</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Face & Morphing Detection */}
+                  <div className="grid grid-cols-2 gap-3 text-sm">
+                    <div className="bg-gray-50 rounded p-2">
+                      <p className="text-xs text-gray-500">Face Detected</p>
+                      <p className={`font-bold ${verification.deepfake_detection?.face_detected ? 'text-orange-600' : 'text-gray-600'}`}>
+                        {verification.deepfake_detection?.face_detected ? 'Yes' : 'No'}
+                      </p>
+                    </div>
+                    <div className="bg-gray-50 rounded p-2">
+                      <p className="text-xs text-gray-500">Morphing Detected</p>
+                      <p className={`font-bold ${verification.deepfake_detection?.morphing_detected ? 'text-red-600' : 'text-green-600'}`}>
+                        {verification.deepfake_detection?.morphing_detected ? 'Yes ⚠️' : 'No ✅'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Detection Info */}
+                  <div className="text-xs text-gray-600 bg-gray-50 rounded p-2">
+                    <p>Model: {verification.deepfake_detection?.model_used || 'Image Analysis'}</p>
+                    <p>Processing Time: {verification.deepfake_detection?.processing_time_ms || 0}ms</p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* OCR & Text Analysis */}
             {verification.ocrAnalysis && (verification.ocrAnalysis.extractedText || verification.ocrAnalysis.extracted_text) && (
               <div className="py-4">
                 <h4 className="text-sm font-semibold text-gray-800 mb-2">OCR Analysis</h4>
