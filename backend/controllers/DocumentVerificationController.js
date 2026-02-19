@@ -171,7 +171,16 @@ exports.uploadAndVerifyDocument = async (req, res) => {
     const { documentType, caseId } = req.body;
     const userId = req.user.userId;
 
+    console.log("🔍 Upload request received:", {
+      userId,
+      documentType,
+      caseId,
+      file: req.file ? { name: req.file.originalname, size: req.file.size, path: req.file.path } : null,
+      body: req.body,
+    });
+
     if (!req.file) {
+      console.error("❌ No file in request. Multer may have failed.");
       return res.status(400).json({
         success: false,
         message: "No file uploaded",
@@ -179,6 +188,13 @@ exports.uploadAndVerifyDocument = async (req, res) => {
     }
 
     if (!documentType) {
+      console.error("❌ Document type is missing");
+      // Clean up file
+      try {
+        await fs.unlink(req.file.path);
+      } catch (e) {
+        console.warn("Could not delete temp file:", e.message);
+      }
       return res.status(400).json({
         success: false,
         message: "Document type is required",
@@ -196,32 +212,66 @@ exports.uploadAndVerifyDocument = async (req, res) => {
     }
 
     // Upload to Cloudinary
-    const uploadResult = await cloudinary.uploader.upload(req.file.path, {
-      folder: `document-verification/${userId}`,
-      resource_type: "auto",
-      tags: ["verified_document", documentType],
-    });
+    console.log("📤 Uploading to Cloudinary...", { filePath: req.file.path });
+    let uploadResult;
+    try {
+      uploadResult = await cloudinary.uploader.upload(req.file.path, {
+        folder: `document-verification/${userId}`,
+        resource_type: "auto",
+        tags: ["verified_document", documentType],
+      });
+      console.log("✅ Cloudinary upload success:", { public_id: uploadResult.public_id });
+    } catch (cloudinaryError) {
+      console.error("❌ Cloudinary upload failed:", cloudinaryError.message);
+      // Clean up file
+      try {
+        await fs.unlink(req.file.path);
+      } catch (e) {
+        console.warn("Could not delete temp file:", e.message);
+      }
+      throw cloudinaryError;
+    }
 
     // Create initial verification record
-    const verification = await DocumentVerification.create({
-      documentId: uploadResult.public_id,
-      documentUrl: uploadResult.secure_url,
-      documentType: documentType,
-      fileName: req.file.originalname,
-      fileSize: req.file.size,
-      mimeType: req.file.mimetype,
-      uploadedBy: userId,
-      caseId: validatedCaseId,
-      verificationStatus: "pending",
-      verificationStartedAt: new Date(),
-    });
+    console.log("💾 Creating verification record in DB...");
+    let verification;
+    try {
+      verification = await DocumentVerification.create({
+        documentId: uploadResult.public_id,
+        documentUrl: uploadResult.secure_url,
+        documentType: documentType,
+        fileName: req.file.originalname,
+        fileSize: req.file.size,
+        mimeType: req.file.mimetype,
+        uploadedBy: userId,
+        caseId: validatedCaseId,
+        verificationStatus: "pending",
+        verificationStartedAt: new Date(),
+      });
+      console.log("✅ Verification record created:", { verificationId: verification._id });
+    } catch (dbError) {
+      console.error("❌ Database error creating verification record:", dbError.message);
+      // Clean up file
+      try {
+        await fs.unlink(req.file.path);
+      } catch (e) {
+        console.warn("Could not delete temp file:", e.message);
+      }
+      throw dbError;
+    }
 
     // Start async verification process
+    console.log("⚙️ Starting async verification...", { verificationId: verification._id, filePath: req.file.path });
     setImmediate(async () => {
       try {
         await verifyDocument(verification._id, req.file.path, req.file.mimetype);
+        console.log("✅ Async verification completed:", { verificationId: verification._id });
       } catch (error) {
-        console.error("Async verification error:", error);
+        console.error("❌ Async verification error:", {
+          verificationId: verification._id,
+          error: error.message,
+          stack: error.stack,
+        });
         const doc = await DocumentVerification.findById(verification._id);
         if (doc) {
           doc.verificationStatus = "failed";
@@ -239,11 +289,13 @@ exports.uploadAndVerifyDocument = async (req, res) => {
       // Cleanup temp file
       try {
         await fs.unlink(req.file.path);
+        console.log("🗑️ Temp file cleaned up:", req.file.path);
       } catch (e) {
-        console.warn("Could not delete temp file:", e.message);
+        console.warn("⚠️ Could not delete temp file:", { path: req.file.path, error: e.message });
       }
     });
 
+    console.log("✅ Upload response sent successfully", { verificationId: verification._id });
     res.status(201).json({
       success: true,
       message: "Document uploaded and verification initiated",
@@ -254,11 +306,16 @@ exports.uploadAndVerifyDocument = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Error in document upload and verification:", error);
+    console.error("❌ Error in document upload and verification:", {
+      message: error.message,
+      stack: error.stack,
+      code: error.code,
+    });
     res.status(500).json({
       success: false,
       message: "Error uploading and verifying document",
       error: error.message,
+      details: process.env.NODE_ENV === "development" ? error.stack : undefined,
     });
   }
 };
@@ -277,9 +334,12 @@ async function verifyDocument(verificationId, filePath, mimeType) {
     // Use the full OpenAI-powered AI verification service
     let results;
     try {
+      // Read file buffer from local path instead of downloading
+      const fileBuffer = await fs.readFile(filePath);
       results = await aiVerificationServiceFull.verifyDocument(
-        verification.documentUrl,
-        verification.documentType
+        fileBuffer,
+        verification.documentType,
+        mimeType
       );
     } catch (aiError) {
       console.warn("Full AI service failed, falling back to local heuristic:", aiError.message);
@@ -289,11 +349,30 @@ async function verifyDocument(verificationId, filePath, mimeType) {
       try {
         if (mimeType === "application/pdf") {
           const fileBuffer = await fs.readFile(filePath);
-          const pdfData = await pdfParse(fileBuffer);
-          extractedText = pdfData.text;
-        } else if (mimeType.startsWith("image/")) {
-          const result = await Tesseract.recognize(filePath, "eng");
-          extractedText = result.data.text;
+          try {
+            // Try standard pdf-parse usage
+            const pdfModule = require("pdf-parse");
+            const parseFn = pdfModule.default || pdfModule;
+            const pdfData = await parseFn(fileBuffer);
+            extractedText = pdfData.text || "";
+          } catch (pdfErr) {
+            console.warn("PDF parse with pdf-parse failed:", pdfErr.message);
+            // Final fallback: try to extract as text
+            extractedText = fileBuffer.toString("utf8", 0, Math.min(5000, fileBuffer.length));
+          }
+        } else if (mimeType && mimeType.startsWith("image/")) {
+          try {
+            const result = await Tesseract.recognize(filePath, "eng+hin", {
+              logger: (m) => {
+                if (m.status === "recognizing text" && m.progress < 1) {
+                  // Silent progress
+                }
+              },
+            });
+            extractedText = result.data.text || "";
+          } catch (ocrErr) {
+            console.warn("Tesseract OCR failed:", ocrErr.message);
+          }
         }
       } catch (ocrError) {
         console.warn("OCR extraction failed:", ocrError.message);
@@ -408,6 +487,23 @@ async function verifyDocument(verificationId, filePath, mimeType) {
     });
 
     await verification.save();
+
+    // Generate AI-powered verification summary using GPT-4
+    try {
+      console.log("Generating verification summary with GPT-4...");
+      const summary = await aiVerificationServiceFull.generateVerificationSummary(verification);
+      verification.verificationSummary = {
+        summary_text: summary.summary_text,
+        key_findings: summary.key_findings,
+        verdict: summary.verdict,
+        generated_by: summary.generated_by,
+        generated_at: summary.generated_at,
+      };
+      await verification.save();
+      console.log(`✅ Summary generated: verdict=${summary.verdict}, model=${summary.generated_by}`);
+    } catch (summaryError) {
+      console.warn("Summary generation failed (non-critical):", summaryError.message);
+    }
   } catch (error) {
     console.error("Error in verification process:", error);
     verification.verificationStatus = "failed";
@@ -459,6 +555,7 @@ function transformVerificationForFrontend(v) {
       ...doc.deepfakeDetection,
       isDeepfake: (doc.deepfakeDetection.is_deepfake_probability ?? 0) > 0.5,
     } : null,
+    verificationSummary: doc.verificationSummary || null,
   };
 }
 
@@ -606,43 +703,6 @@ exports.getVerificationStatus = async (req, res) => {
   }
 }
 
-/**
- * Get case verifications
- */
-exports.getCaseVerifications = async (req, res) => {
-  try {
-    const { caseId } = req.params;
-    const { page = 1, limit = 10 } = req.query;
-
-    const skip = (page - 1) * limit;
-
-    const verifications = await DocumentVerification.find({ caseId })
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(parseInt(limit))
-      .populate("uploadedBy", "fullName email");
-
-    const total = await DocumentVerification.countDocuments({ caseId });
-
-    res.status(200).json({
-      success: true,
-      data: verifications,
-      pagination: {
-        page: parseInt(page),
-        limit: parseInt(limit),
-        total,
-        pages: Math.ceil(total / limit),
-      },
-    });
-  } catch (error) {
-    console.error("Error fetching case verifications:", error);
-    res.status(500).json({
-      success: false,
-      message: "Error fetching case verifications",
-      error: error.message,
-    });
-  }
-};
 /**
  * Get case verifications
  */

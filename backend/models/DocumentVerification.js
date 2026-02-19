@@ -232,6 +232,18 @@ const documentVerificationSchema = new mongoose.Schema(
       },
     ],
 
+    // AI-Generated Verification Summary
+    verificationSummary: {
+      summary_text: String,
+      key_findings: [String],
+      verdict: {
+        type: String,
+        enum: ["AUTHENTIC", "SUSPICIOUS", "FRAUDULENT", "INCONCLUSIVE"],
+      },
+      generated_by: String,
+      generated_at: Date,
+    },
+
     // Archive & Compliance
     is_archived: { type: Boolean, default: false },
     compliance_notes: String,

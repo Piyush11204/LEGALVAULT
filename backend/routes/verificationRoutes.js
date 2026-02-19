@@ -2,9 +2,17 @@ const express = require("express");
 const router = express.Router();
 const multer = require("multer");
 const path = require("path");
+const fs = require("fs");
 const authMiddleware = require("../middlewares/authMiddleware");
 const roleMiddleware = require("../middlewares/roleMiddleware");
 const DocumentVerificationController = require("../controllers/DocumentVerificationController");
+
+// Ensure temp directory exists
+const tempDir = path.join(__dirname, "../uploads/temp");
+if (!fs.existsSync(tempDir)) {
+  fs.mkdirSync(tempDir, { recursive: true });
+  console.log("✅ Created temp upload directory:", tempDir);
+}
 
 // Configure multer for document upload
 const storage = multer.diskStorage({
@@ -22,13 +30,35 @@ const upload = multer({
   fileFilter: (req, file, cb) => {
     const allowedTypes = ["application/pdf", "image/jpeg", "image/png", "image/jpg"];
     if (allowedTypes.includes(file.mimetype)) {
+      console.log("✅ File type accepted:", file.mimetype);
       cb(null, true);
     } else {
-      cb(new Error("Invalid file type. Only PDF and images allowed."));
+      console.error("❌ File type rejected:", file.mimetype);
+      cb(new Error(`Invalid file type: ${file.mimetype}. Only PDF and images allowed.`));
     }
   },
   limits: { fileSize: 50 * 1024 * 1024 }, // 50MB
 });
+
+// Error handler for multer
+const handleMulterError = (err, req, res, next) => {
+  if (err instanceof multer.MulterError) {
+    console.error("❌ Multer error:", err.code, err.message);
+    return res.status(400).json({
+      success: false,
+      message: `File upload error: ${err.message}`,
+      code: err.code,
+    });
+  } else if (err) {
+    console.error("❌ Upload error:", err.message);
+    return res.status(400).json({
+      success: false,
+      message: err.message,
+    });
+  }
+  next();
+};
+
 
 // All routes require authentication
 router.use(authMiddleware);
@@ -40,7 +70,10 @@ router.use(authMiddleware);
  */
 router.post(
   "/upload",
-  upload.single("document"),
+  (req, res, next) => {
+    console.log("📥 Upload request started...");
+    upload.single("document")(req, res, (err) => handleMulterError(err, req, res, next));
+  },
   DocumentVerificationController.uploadAndVerifyDocument
 );
 

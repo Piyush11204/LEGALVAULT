@@ -12,7 +12,10 @@ import {
   RefreshCw,
   FileWarning,
   Shield,
-  TrendingUp
+  TrendingUp,
+  Bot,
+  Fingerprint,
+  BookOpen
 } from 'lucide-react';
 
 const EvidenceVerification = () => {
@@ -22,9 +25,12 @@ const EvidenceVerification = () => {
   const [highRiskDocs, setHighRiskDocs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [uploadLoading, setUploadLoading] = useState(false);
+  const [verifyingStatus, setVerifyingStatus] = useState(null); // 'polling' | 'completed' | null
   const [selectedDocument, setSelectedDocument] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterRisk, setFilterRisk] = useState('');
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
 
   // Upload form state
   const [uploadForm, setUploadForm] = useState({
@@ -96,11 +102,17 @@ const EvidenceVerification = () => {
   const handleUpload = async (e) => {
     e.preventDefault();
     if (!uploadForm.document) {
-      alert('Please select a document');
+      setError('Please select a document');
+      return;
+    }
+
+    if (!uploadForm.documentType) {
+      setError('Please select a document type');
       return;
     }
 
     try {
+      setError(null);
       setUploadLoading(true);
       const token = localStorage.getItem('token');
       const formData = new FormData();
@@ -109,6 +121,13 @@ const EvidenceVerification = () => {
       if (uploadForm.caseId) {
         formData.append('caseId', uploadForm.caseId);
       }
+
+      console.log('📤 Uploading document:', {
+        name: uploadForm.document.name,
+        type: uploadForm.document.type,
+        size: uploadForm.document.size,
+        documentType: uploadForm.documentType
+      });
 
       const response = await axios.post(
         `${import.meta.env.VITE_API_URL}/verification/upload`,
@@ -121,14 +140,37 @@ const EvidenceVerification = () => {
         }
       );
 
-      alert('Document uploaded and verification started!');
+      console.log('✅ Upload successful:', response.data.data);
+      setSuccess('✅ Document uploaded successfully! AI verification is in progress...');
       setUploadForm({ document: null, documentType: 'legal_document', caseId: '' });
+      setVerifyingStatus('polling');
       
-      // Poll for verification status
-      pollVerificationStatus(response.data.data.verification._id);
+      // Poll for verification status using correct ID field
+      pollVerificationStatus(response.data.data.verificationId);
     } catch (error) {
-      console.error('Error uploading document:', error);
-      alert(error.response?.data?.message || 'Error uploading document');
+      console.error('❌ Error uploading document:', error);
+      
+      // Provide specific error messages
+      let errorMessage = 'Error uploading document';
+      
+      if (error.response?.status === 400) {
+        const msg = error.response?.data?.message;
+        if (msg?.includes('Invalid file type')) {
+          errorMessage = '❌ Invalid file type. Only PDF and JPEG/PNG images are allowed.';
+        } else if (msg?.includes('No file uploaded')) {
+          errorMessage = '❌ No file was selected. Please choose a file.';
+        } else {
+          errorMessage = `❌ ${msg}`;
+        }
+      } else if (error.response?.status === 500) {
+        errorMessage = '❌ Server error while processing document. Please try again.';
+      } else if (error.message === 'Network Error') {
+        errorMessage = '❌ Network error. Please check your connection and try again.';
+      } else {
+        errorMessage = `❌ ${error.response?.data?.message || error.message || errorMessage}`;
+      }
+      
+      setError(errorMessage);
     } finally {
       setUploadLoading(false);
     }
@@ -148,17 +190,36 @@ const EvidenceVerification = () => {
 
         const verification = response.data.data;
         
-        if (verification.verificationStatus === 'completed' || verification.verificationStatus === 'failed') {
+        if (verification.verificationStatus === 'completed') {
+          console.log('✅ Verification completed:', verification);
           setSelectedDocument(verification);
+          setVerifyingStatus('completed');
+          setSuccess('✅ Verification completed! Results are ready.');
           setActiveTab('results');
+        } else if (verification.verificationStatus === 'failed') {
+          console.error('❌ Verification failed:', verification);
+          const errorMsg = verification.errors?.[0]?.error_message || 'Verification failed for unknown reason';
+          setError(`❌ Verification failed: ${errorMsg}`);
+          setVerifyingStatus(null);
+          setSelectedDocument(verification);
         } else if (attempts < maxAttempts) {
           attempts++;
-          setTimeout(checkStatus, 1000);
+          console.log(`⏳ Verification in progress... (${attempts}/${maxAttempts})`);
+          setTimeout(checkStatus, 2000);
         } else {
-          alert('Verification is taking longer than expected. Check history tab.');
+          console.warn('⚠️ Verification timed out');
+          setVerifyingStatus(null);
+          setError('⚠️ Verification is taking longer than expected. You can check the status in the History tab.');
         }
       } catch (error) {
-        console.error('Error polling verification status:', error);
+        console.error('❌ Error polling verification status:', error);
+        if (attempts < maxAttempts) {
+          attempts++;
+          setTimeout(checkStatus, 2000);
+        } else {
+          setVerifyingStatus(null);
+          setError('❌ Unable to fetch verification status. Please check History tab or try refreshing.');
+        }
       }
     };
 
@@ -230,8 +291,8 @@ const EvidenceVerification = () => {
   };
 
   const filteredVerifications = verifications.filter(v => {
-    const matchesSearch = v.fileName.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesRisk = filterRisk === '' || v.riskAssessment?.riskLevel === filterRisk;
+    const matchesSearch = (v.fileName || '').toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesRisk = filterRisk === '' || v.riskAssessment?.risk_level === filterRisk;
     return matchesSearch && matchesRisk;
   });
 
@@ -282,6 +343,37 @@ const EvidenceVerification = () => {
             <div className="bg-white shadow-sm rounded-lg p-6">
               <h2 className="text-xl font-semibold text-gray-900 mb-6">Upload Document for Verification</h2>
               
+              {/* Error Alert */}
+              {error && (
+                <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg flex gap-3">
+                  <XCircle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm text-red-800">{error}</p>
+                    <button
+                      onClick={() => setError(null)}
+                      className="mt-1 text-xs text-red-600 hover:text-red-700 underline"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Success Alert */}
+              {success && (
+                <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg flex gap-3">
+                  <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm text-green-800">{success}</p>
+                    {verifyingStatus === 'polling' && (
+                      <p className="mt-1 text-xs text-green-600 flex items-center gap-1">
+                        <RefreshCw className="h-3 w-3 animate-spin" /> Polling for results...
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+              
               <form onSubmit={handleUpload} className="space-y-6">
                 {/* File Upload */}
                 <div>
@@ -326,11 +418,14 @@ const EvidenceVerification = () => {
                     className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm rounded-md"
                   >
                     <option value="legal_document">Legal Document</option>
-                    <option value="identity_document">Identity Document (Aadhaar, PAN, etc.)</option>
-                    <option value="contract">Contract/Agreement</option>
-                    <option value="evidence_photo">Evidence Photo</option>
-                    <option value="case_document">Case Document</option>
-                    <option value="forensic_report">Forensic Report</option>
+                    <option value="id_proof">ID Proof (Aadhaar / PAN)</option>
+                    <option value="court_order">Court Order</option>
+                    <option value="fir">FIR (First Information Report)</option>
+                    <option value="contract">Contract / Agreement</option>
+                    <option value="affidavit">Affidavit</option>
+                    <option value="stamp_duty">Stamp Duty Document</option>
+                    <option value="license">License / Certificate</option>
+                    <option value="other">Other</option>
                   </select>
                 </div>
 
@@ -372,14 +467,25 @@ const EvidenceVerification = () => {
               <div className="mt-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
                 <h3 className="text-sm font-medium text-blue-900 mb-2">Verification Process Includes:</h3>
                 <ul className="space-y-1 text-sm text-blue-700">
-                  <li>• AI-Generated Text Detection (GPT-4 Analysis)</li>
-                  <li>• Document Tampering Detection</li>
-                  <li>• Deepfake/Face Manipulation Detection</li>
-                  <li>• Signature Authenticity Verification</li>
-                  <li>• OCR & Text Extraction (English + Hindi)</li>
-                  <li>• Metadata & Digital Forensics Analysis</li>
+                  <li>• <strong>AI-Generated Text Detection</strong> — HuggingFace RoBERTa + GPT-4 Analysis</li>
+                  <li>• <strong>Document Tampering Detection</strong> — Image forensics & metadata checks</li>
+                  <li>• <strong>OCR Extraction</strong> — English + Hindi text recognition</li>
+                  <li>• <strong>Content Validation</strong> — Case numbers, court names, IPC sections</li>
+                  <li>• <strong>Metadata & Digital Forensics</strong> — File integrity & anomaly detection</li>
+                  <li>• <strong>GPT-4 Verification Summary</strong> — Verdict & key findings report</li>
                 </ul>
               </div>
+
+              {/* Polling State */}
+              {verifyingStatus === 'polling' && (
+                <div className="mt-4 bg-yellow-50 border border-yellow-200 rounded-lg p-4 flex items-center gap-3">
+                  <RefreshCw className="h-5 w-5 animate-spin text-yellow-600" />
+                  <div>
+                    <p className="font-medium text-yellow-800">Verification in progress...</p>
+                    <p className="text-sm text-yellow-600">GPT-4 & HuggingFace are analyzing your document. This may take 15–30 seconds.</p>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -474,10 +580,10 @@ const EvidenceVerification = () => {
                                 {doc.fileName}
                               </td>
                               <td className="px-6 py-4 whitespace-nowrap">
-                                {getRiskBadge(doc.riskAssessment?.riskLevel)}
+                                {getRiskBadge(doc.riskAssessment?.risk_level)}
                               </td>
                               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                {doc.riskAssessment?.compositeScore?.toFixed(1)}%
+                                {doc.riskAssessment?.overall_risk_score?.toFixed(1)}%
                               </td>
                               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                                 {new Date(doc.createdAt).toLocaleDateString()}
@@ -577,7 +683,7 @@ const EvidenceVerification = () => {
                           <td className="px-6 py-4 text-sm font-medium text-gray-900">{v.fileName}</td>
                           <td className="px-6 py-4 text-sm text-gray-500">{v.documentType?.replace('_', ' ')}</td>
                           <td className="px-6 py-4">{getStatusBadge(v.verificationStatus)}</td>
-                          <td className="px-6 py-4">{v.riskAssessment ? getRiskBadge(v.riskAssessment.riskLevel) : '-'}</td>
+                          <td className="px-6 py-4">{v.riskAssessment ? getRiskBadge(v.riskAssessment.risk_level) : '-'}</td>
                           <td className="px-6 py-4 text-sm text-gray-500">
                             {new Date(v.createdAt).toLocaleDateString()}
                           </td>
@@ -648,82 +754,127 @@ const StatCard = ({ title, value, icon: Icon, color }) => {
 
 // Verification Results Component
 const VerificationResults = ({ verification, onClose, onExport }) => {
-  const [activeSection, setActiveSection] = useState('overview');
+  const risk = verification.riskAssessment || {};
+  const riskLevel = risk.risk_level || 'LOW';
+  const riskScore = risk.overall_risk_score || 0;
+  const summary = verification.verificationSummary;
+
+  const riskColors = {
+    LOW: 'bg-green-100 text-green-800 border-green-200',
+    MEDIUM: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+    HIGH: 'bg-orange-100 text-orange-800 border-orange-200',
+    CRITICAL: 'bg-red-100 text-red-800 border-red-200',
+  };
+
+  const verdictColors = {
+    AUTHENTIC: 'bg-green-100 text-green-900 border-green-300',
+    SUSPICIOUS: 'bg-yellow-100 text-yellow-900 border-yellow-300',
+    FRAUDULENT: 'bg-red-100 text-red-900 border-red-300',
+    INCONCLUSIVE: 'bg-gray-100 text-gray-900 border-gray-300',
+  };
+
+  const verdictIcons = {
+    AUTHENTIC: <CheckCircle className="h-6 w-6 text-green-600" />,
+    SUSPICIOUS: <AlertTriangle className="h-6 w-6 text-yellow-600" />,
+    FRAUDULENT: <XCircle className="h-6 w-6 text-red-600" />,
+    INCONCLUSIVE: <FileWarning className="h-6 w-6 text-gray-600" />,
+  };
 
   return (
     <div className="bg-white rounded-lg shadow-lg">
       {/* Header */}
       <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
-        <h2 className="text-xl font-semibold text-gray-900">Verification Results</h2>
+        <h2 className="text-xl font-semibold text-gray-900 flex items-center gap-2">
+          <Shield className="h-6 w-6 text-orange-600" />
+          Verification Results — {verification.fileName}
+        </h2>
         <div className="flex items-center gap-2">
-          <button
-            onClick={onExport}
-            className="px-4 py-2 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center gap-2"
-          >
-            <Download className="h-4 w-4" />
-            Export Report
+          <button onClick={onExport} className="px-4 py-2 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center gap-2">
+            <Download className="h-4 w-4" /> Export Report
           </button>
-          <button
-            onClick={onClose}
-            className="px-4 py-2 text-sm border border-gray-300 rounded-md hover:bg-gray-50"
-          >
-            Close
-          </button>
+          <button onClick={onClose} className="px-4 py-2 text-sm border border-gray-300 rounded-md hover:bg-gray-50">Close</button>
         </div>
       </div>
 
-      {/* Content */}
       <div className="p-6 space-y-6">
-        {/* Overview Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="border rounded-lg p-4">
-            <p className="text-sm text-gray-600">Document</p>
-            <p className="text-lg font-semibold text-gray-900 truncate">{verification.fileName}</p>
+        {/* Top KPI row */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="border rounded-lg p-4 text-center">
+            <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Risk Level</p>
+            <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-bold border ${riskColors[riskLevel]}`}>
+              {riskLevel}
+            </span>
           </div>
-          <div className="border rounded-lg p-4">
-            <p className="text-sm text-gray-600">Risk Level</p>
-            <div className="mt-1">
-              {verification.riskAssessment && (
-                <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${
-                  verification.riskAssessment.riskLevel === 'LOW' ? 'bg-green-100 text-green-800' :
-                  verification.riskAssessment.riskLevel === 'MEDIUM' ? 'bg-yellow-100 text-yellow-800' :
-                  verification.riskAssessment.riskLevel === 'HIGH' ? 'bg-orange-100 text-orange-800' :
-                  'bg-red-100 text-red-800'
-                }`}>
-                  {verification.riskAssessment.riskLevel}
-                </span>
-              )}
-            </div>
+          <div className="border rounded-lg p-4 text-center">
+            <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Risk Score</p>
+            <p className="text-2xl font-bold text-gray-900">{riskScore}<span className="text-sm font-normal text-gray-500">/100</span></p>
           </div>
-          <div className="border rounded-lg p-4">
-            <p className="text-sm text-gray-600">Risk Score</p>
-            <p className="text-2xl font-bold text-gray-900">
-              {verification.riskAssessment?.compositeScore?.toFixed(1) || 0}%
+          <div className="border rounded-lg p-4 text-center">
+            <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">AI Generated</p>
+            <p className={`text-lg font-bold ${(verification.aiTextDetection?.ai_text_probability || 0) > 0.5 ? 'text-red-600' : 'text-green-600'}`}>
+              {(((verification.aiTextDetection?.ai_text_probability || 0) * 100).toFixed(1))}%
             </p>
+          </div>
+          <div className="border rounded-lg p-4 text-center">
+            <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Document Type</p>
+            <p className="text-sm font-medium text-gray-700 capitalize">{(verification.documentType || 'N/A').replace(/_/g, ' ')}</p>
           </div>
         </div>
 
+        {/* ── AI Verification Summary ── */}
+        {summary ? (
+          <div className={`border-2 rounded-xl p-5 ${verdictColors[summary.verdict] || 'bg-gray-50 border-gray-200'}`}>
+            <div className="flex items-start gap-3 mb-4">
+              {verdictIcons[summary.verdict] || <Bot className="h-6 w-6 text-gray-600" />}
+              <div className="flex-1">
+                <div className="flex items-center gap-3 mb-1">
+                  <h3 className="text-lg font-bold">AI Verification Verdict</h3>
+                  <span className={`px-3 py-0.5 rounded-full text-sm font-bold border ${verdictColors[summary.verdict]}`}>
+                    {summary.verdict}
+                  </span>
+                  <span className="text-xs text-gray-500 ml-auto">via {summary.generated_by}</span>
+                </div>
+                <p className="text-sm leading-relaxed whitespace-pre-line">{summary.summary_text}</p>
+              </div>
+            </div>
+            {summary.key_findings && summary.key_findings.length > 0 && (
+              <div>
+                <h4 className="text-sm font-semibold mb-2 flex items-center gap-1">
+                  <BookOpen className="h-4 w-4" /> Key Findings
+                </h4>
+                <ul className="space-y-1">
+                  {summary.key_findings.map((f, i) => (
+                    <li key={i} className="flex items-start gap-2 text-sm">
+                      <span className="w-5 h-5 rounded-full bg-white bg-opacity-60 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">{i + 1}</span>
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="border border-dashed border-gray-300 rounded-xl p-5 text-center text-sm text-gray-500">
+            <Bot className="h-8 w-8 mx-auto mb-2 text-gray-400" />
+            Summary not yet generated — please wait for verification to complete.
+          </div>
+        )}
+
         {/* Risk Factors */}
-        {verification.riskAssessment?.riskFactors && verification.riskAssessment.riskFactors.length > 0 && (
+        {risk.risk_factors && risk.risk_factors.length > 0 && (
           <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-            <h3 className="text-lg font-semibold text-red-900 mb-3 flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5" />
-              Risk Factors Detected
+            <h3 className="text-base font-semibold text-red-900 mb-3 flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5" /> Risk Factors Detected
             </h3>
             <div className="space-y-2">
-              {verification.riskAssessment.riskFactors.map((factor, idx) => (
+              {risk.risk_factors.map((factor, idx) => (
                 <div key={idx} className="flex items-start gap-3">
-                  <span className={`inline-block px-2 py-1 rounded text-xs font-medium ${
-                    factor.severity === 'critical' ? 'bg-red-600 text-white' :
-                    factor.severity === 'high' ? 'bg-orange-500 text-white' :
-                    'bg-yellow-500 text-white'
-                  }`}>
-                    {factor.severity?.toUpperCase()}
-                  </span>
-                  <div className="flex-1">
-                    <p className="font-medium text-gray-900">{factor.factor}</p>
-                    <p className="text-sm text-gray-600">{factor.description}</p>
-                    <p className="text-xs text-gray-500 mt-1">Score: {factor.score?.toFixed(1)}%</p>
+                  <span className={`shrink-0 inline-block px-2 py-0.5 rounded text-xs font-semibold ${
+                    factor.severity === 'high' ? 'bg-red-600 text-white' : factor.severity === 'medium' ? 'bg-orange-500 text-white' : 'bg-yellow-400 text-gray-900'
+                  }`}>{factor.severity?.toUpperCase()}</span>
+                  <div>
+                    <p className="font-medium text-gray-900 text-sm">{factor.factor}</p>
+                    <p className="text-xs text-gray-600">{factor.description} — Score: {factor.score?.toFixed(1)}</p>
                   </div>
                 </div>
               ))}
@@ -731,36 +882,42 @@ const VerificationResults = ({ verification, onClose, onExport }) => {
           </div>
         )}
 
-        {/* Analysis Details */}
+        {/* Detailed Analysis */}
         <div className="border rounded-lg overflow-hidden">
           <div className="bg-gray-50 px-4 py-3 border-b">
-            <h3 className="text-lg font-semibold text-gray-900">Analysis Details</h3>
+            <h3 className="text-base font-semibold text-gray-900 flex items-center gap-2">
+              <Fingerprint className="h-5 w-5 text-orange-500" /> Detailed Analysis
+            </h3>
           </div>
-          <div className="p-4 space-y-4">
+          <div className="p-4 divide-y divide-gray-100 space-y-0">
             {/* AI Text Detection */}
             {verification.aiTextDetection && (
-              <div>
-                <h4 className="font-medium text-gray-900 mb-2">AI Text Detection</h4>
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <span className="text-gray-600">AI Generated:</span>
-                    <span className={`ml-2 font-medium ${verification.aiTextDetection.isAiGenerated ? 'text-red-600' : 'text-green-600'}`}>
-                      {verification.aiTextDetection.isAiGenerated ? 'Yes' : 'No'}
-                    </span>
+              <div className="py-4 first:pt-0">
+                <h4 className="text-sm font-semibold text-gray-800 mb-2 flex items-center gap-1">
+                  <Bot className="h-4 w-4 text-purple-500" /> AI Text Detection
+                  <span className="ml-2 text-xs text-gray-400">({verification.aiTextDetection.model_used})</span>
+                </h4>
+                <div className="grid grid-cols-3 gap-3 text-sm">
+                  <div className="bg-gray-50 rounded p-2">
+                    <p className="text-xs text-gray-500">AI Probability</p>
+                    <p className={`font-bold ${(verification.aiTextDetection.ai_text_probability || 0) > 0.5 ? 'text-red-600' : 'text-green-600'}`}>
+                      {((verification.aiTextDetection.ai_text_probability || 0) * 100).toFixed(1)}%
+                    </p>
                   </div>
-                  <div>
-                    <span className="text-gray-600">Confidence:</span>
-                    <span className="ml-2 font-medium">{(verification.aiTextDetection.confidence * 100).toFixed(1)}%</span>
+                  <div className="bg-gray-50 rounded p-2">
+                    <p className="text-xs text-gray-500">Human Score</p>
+                    <p className="font-bold text-blue-600">{((verification.aiTextDetection.humanWritingScore || verification.aiTextDetection.human_text_probability || 0) * 100).toFixed(1)}%</p>
                   </div>
-                  <div>
-                    <span className="text-gray-600">Human Writing Score:</span>
-                    <span className="ml-2 font-medium">{(verification.aiTextDetection.humanWritingScore * 100).toFixed(1)}%</span>
+                  <div className="bg-gray-50 rounded p-2">
+                    <p className="text-xs text-gray-500">Confidence</p>
+                    <p className="font-bold text-gray-700">{((verification.aiTextDetection.confidence || 0) * 100).toFixed(1)}%</p>
                   </div>
                 </div>
-                {verification.aiTextDetection.detectedPatterns?.length > 0 && (
-                  <div className="mt-2">
-                    <span className="text-sm text-gray-600">Patterns:</span>
-                    <p className="text-sm text-gray-800 mt-1">{verification.aiTextDetection.detectedPatterns.join(', ')}</p>
+                {(verification.aiTextDetection.detectedPatterns || verification.aiTextDetection.detected_patterns || []).length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {(verification.aiTextDetection.detectedPatterns || verification.aiTextDetection.detected_patterns || []).map((p, i) => (
+                      <span key={i} className="px-2 py-0.5 bg-purple-100 text-purple-700 rounded text-xs">{p.replace(/_/g, ' ')}</span>
+                    ))}
                   </div>
                 )}
               </div>
@@ -768,80 +925,75 @@ const VerificationResults = ({ verification, onClose, onExport }) => {
 
             {/* Tampering Detection */}
             {verification.tamperingDetection && (
-              <div className="border-t pt-4">
-                <h4 className="font-medium text-gray-900 mb-2">Tampering Detection</h4>
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <span className="text-gray-600">Tampered:</span>
-                    <span className={`ml-2 font-medium ${verification.tamperingDetection.isTampered ? 'text-red-600' : 'text-green-600'}`}>
-                      {verification.tamperingDetection.isTampered ? 'Yes' : 'No'}
-                    </span>
+              <div className="py-4">
+                <h4 className="text-sm font-semibold text-gray-800 mb-2">Tampering Detection</h4>
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  <div className="bg-gray-50 rounded p-2">
+                    <p className="text-xs text-gray-500">Tampered</p>
+                    <p className={`font-bold ${(verification.tamperingDetection.isTampered || verification.tamperingDetection.tampering_detected) ? 'text-red-600' : 'text-green-600'}`}>
+                      {(verification.tamperingDetection.isTampered || verification.tamperingDetection.tampering_detected) ? 'YES' : 'No'}
+                    </p>
                   </div>
-                  <div>
-                    <span className="text-gray-600">Integrity Score:</span>
-                    <span className="ml-2 font-medium">{(verification.tamperingDetection.integrityScore * 100).toFixed(1)}%</span>
+                  <div className="bg-gray-50 rounded p-2">
+                    <p className="text-xs text-gray-500">Integrity Score</p>
+                    <p className="font-bold text-gray-700">
+                      {((1 - (verification.tamperingDetection.tamper_probability || 0)) * 100).toFixed(1)}%
+                    </p>
                   </div>
                 </div>
-                {verification.tamperingDetection.inconsistencies?.length > 0 && (
-                  <div className="mt-2">
-                    <span className="text-sm text-gray-600">Inconsistencies:</span>
-                    <p className="text-sm text-gray-800 mt-1">{verification.tamperingDetection.inconsistencies.join(', ')}</p>
+                {(verification.tamperingDetection.inconsistencies || verification.tamperingDetection.suspicious_edits || []).length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {(verification.tamperingDetection.inconsistencies || verification.tamperingDetection.suspicious_edits || []).map((s, i) => (
+                      <span key={i} className="px-2 py-0.5 bg-red-100 text-red-700 rounded text-xs">{s.replace(/_/g, ' ')}</span>
+                    ))}
                   </div>
                 )}
               </div>
             )}
 
             {/* OCR Analysis */}
-            {verification.ocrAnalysis && verification.ocrAnalysis.extractedText && (
-              <div className="border-t pt-4">
-                <h4 className="font-medium text-gray-900 mb-2">OCR Analysis</h4>
-                <div className="grid grid-cols-3 gap-4 text-sm mb-2">
-                  <div>
-                    <span className="text-gray-600">Language:</span>
-                    <span className="ml-2 font-medium">{verification.ocrAnalysis.language}</span>
+            {verification.ocrAnalysis && (verification.ocrAnalysis.extractedText || verification.ocrAnalysis.extracted_text) && (
+              <div className="py-4">
+                <h4 className="text-sm font-semibold text-gray-800 mb-2">OCR Analysis</h4>
+                <div className="grid grid-cols-3 gap-3 text-sm mb-3">
+                  <div className="bg-gray-50 rounded p-2">
+                    <p className="text-xs text-gray-500">Language</p>
+                    <p className="font-medium">{verification.ocrAnalysis.language || (verification.ocrAnalysis.language_detected || ['en'])[0]}</p>
                   </div>
-                  <div>
-                    <span className="text-gray-600">Text Quality:</span>
-                    <span className="ml-2 font-medium capitalize">{verification.ocrAnalysis.textQuality}</span>
+                  <div className="bg-gray-50 rounded p-2">
+                    <p className="text-xs text-gray-500">Text Quality</p>
+                    <p className="font-medium capitalize">{verification.ocrAnalysis.textQuality || 'N/A'}</p>
                   </div>
-                  <div>
-                    <span className="text-gray-600">Confidence:</span>
-                    <span className="ml-2 font-medium">{(verification.ocrAnalysis.confidence * 100).toFixed(1)}%</span>
+                  <div className="bg-gray-50 rounded p-2">
+                    <p className="text-xs text-gray-500">Confidence</p>
+                    <p className="font-medium">{(((verification.ocrAnalysis.confidence || verification.ocrAnalysis.text_confidence || 0) * 100)).toFixed(1)}%</p>
                   </div>
                 </div>
-                <div className="bg-gray-50 rounded p-3 mt-2">
-                  <p className="text-xs text-gray-500 mb-1">Extracted Text (first 500 chars):</p>
-                  <p className="text-sm text-gray-700 font-mono">
-                    {verification.ocrAnalysis.extractedText.substring(0, 500)}
-                    {verification.ocrAnalysis.extractedText.length > 500 && '...'}
+                <div className="bg-gray-50 rounded p-3">
+                  <p className="text-xs text-gray-400 mb-1">Extracted Text (first 500 chars)</p>
+                  <p className="text-xs text-gray-700 font-mono leading-relaxed">
+                    {(verification.ocrAnalysis.extractedText || verification.ocrAnalysis.extracted_text || '').substring(0, 500)}
+                    {(verification.ocrAnalysis.extractedText || verification.ocrAnalysis.extracted_text || '').length > 500 && '…'}
                   </p>
                 </div>
               </div>
             )}
 
-            {/* Metadata */}
+            {/* Metadata Analysis */}
             {verification.metadataAnalysis && (
-              <div className="border-t pt-4">
-                <h4 className="font-medium text-gray-900 mb-2">Metadata Analysis</h4>
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  {verification.metadataAnalysis.creationDate && (
-                    <div>
-                      <span className="text-gray-600">Created:</span>
-                      <span className="ml-2 font-medium">{new Date(verification.metadataAnalysis.creationDate).toLocaleDateString()}</span>
-                    </div>
-                  )}
-                  {verification.metadataAnalysis.software && (
-                    <div>
-                      <span className="text-gray-600">Software:</span>
-                      <span className="ml-2 font-medium">{verification.metadataAnalysis.software}</span>
-                    </div>
-                  )}
-                </div>
-                {verification.metadataAnalysis.suspiciousFlags?.length > 0 && (
-                  <div className="mt-2">
-                    <span className="text-sm text-red-600 font-medium">Suspicious Flags:</span>
-                    <p className="text-sm text-gray-800 mt-1">{verification.metadataAnalysis.suspiciousFlags.join(', ')}</p>
+              <div className="py-4">
+                <h4 className="text-sm font-semibold text-gray-800 mb-2">Metadata Analysis</h4>
+                {(verification.metadataAnalysis.suspiciousFlags || verification.metadataAnalysis.metadata_anomalies || []).length > 0 ? (
+                  <div className="flex flex-wrap gap-1">
+                    {(verification.metadataAnalysis.suspiciousFlags || verification.metadataAnalysis.metadata_anomalies || []).map((f, i) => (
+                      <span key={i} className="px-2 py-0.5 bg-orange-100 text-orange-700 rounded text-xs">{f.replace(/_/g, ' ')}</span>
+                    ))}
                   </div>
+                ) : (
+                  <p className="text-sm text-green-600 flex items-center gap-1"><CheckCircle className="h-4 w-4" /> No metadata anomalies detected</p>
+                )}
+                {verification.metadataAnalysis.file_hash && (
+                  <p className="text-xs text-gray-400 mt-2 font-mono">SHA-256: {verification.metadataAnalysis.file_hash}</p>
                 )}
               </div>
             )}
@@ -849,15 +1001,12 @@ const VerificationResults = ({ verification, onClose, onExport }) => {
         </div>
 
         {/* Recommendations */}
-        {verification.riskAssessment?.recommendations && verification.riskAssessment.recommendations.length > 0 && (
+        {risk.recommendations && risk.recommendations.length > 0 && (
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-            <h3 className="text-lg font-semibold text-blue-900 mb-3">Recommendations</h3>
+            <h3 className="text-base font-semibold text-blue-900 mb-3">Recommendations</h3>
             <ul className="space-y-2">
-              {verification.riskAssessment.recommendations.map((rec, idx) => (
-                <li key={idx} className="flex items-start gap-2 text-sm text-blue-800">
-                  <CheckCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
-                  <span>{rec}</span>
-                </li>
+              {risk.recommendations.map((rec, idx) => (
+                <li key={idx} className="text-sm text-blue-800">{rec}</li>
               ))}
             </ul>
           </div>
@@ -868,3 +1017,5 @@ const VerificationResults = ({ verification, onClose, onExport }) => {
 };
 
 export default EvidenceVerification;
+
+     
