@@ -197,6 +197,14 @@ const PoliceEvidenceUploadIPFS = () => {
       return;
     }
 
+    if (formData.file.size === 0) {
+      setErrorMessage(
+        "Selected file is empty. Please choose a non-empty file.",
+      );
+      setShowError(true);
+      return;
+    }
+
     if (!formData.caseId.trim()) {
       setErrorMessage("Please enter a case ID");
       setShowError(true);

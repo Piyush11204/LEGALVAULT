@@ -3,3 +3,5 @@ node_modules/
 config/env/*.env
 coverage/
 *.log
+
+uploads/

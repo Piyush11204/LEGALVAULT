@@ -10,13 +10,21 @@ import {
 } from "lucide-react";
 
 const PoliceDashboard = () => {
+  const API_BASE_URL =
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+
   const [user, setUser] = useState(null);
   const [policeStats, setPoliceStats] = useState({
-    myCases: 0,
-    evidenceUploaded: 0,
+    onchainCases: 0,
+    onchainEvidence: 0,
     pendingReviews: 0,
     urgentCases: 0,
   });
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [onchainCases, setOnchainCases] = useState([]);
+  const [evidenceByCase, setEvidenceByCase] = useState({});
+  const [recentEvidence, setRecentEvidence] = useState([]);
 
   useEffect(() => {
     const userData = localStorage.getItem("user");
@@ -24,12 +32,89 @@ const PoliceDashboard = () => {
       setUser(JSON.parse(userData));
     }
 
-    setPoliceStats({
-      myCases: 18,
-      evidenceUploaded: 45,
-      pendingReviews: 6,
-      urgentCases: 3,
-    });
+    const token = localStorage.getItem("token");
+    const fetchCounts = async () => {
+      try {
+        setIsLoading(true);
+        setError("");
+
+        const casesResp = await fetch(`${API_BASE_URL}/cases/onchain`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!casesResp.ok) {
+          const err = await casesResp.json().catch(() => ({}));
+          throw new Error(err.message || "Failed to load cases");
+        }
+        const casesData = await casesResp.json();
+        const caseList = casesData.cases || [];
+
+        const evidenceResults = await Promise.all(
+          caseList.map(async (c) => {
+            try {
+              const evResp = await fetch(
+                `${API_BASE_URL}/evidence/onchain/${c.caseId}`,
+                { headers: { Authorization: `Bearer ${token}` } },
+              );
+              if (!evResp.ok)
+                return {
+                  caseId: c.caseId,
+                  caseNumber: c.caseNumber,
+                  count: 0,
+                  items: [],
+                };
+              const evData = await evResp
+                .json()
+                .catch(() => ({ evidence: [] }));
+              const items = (evData.evidence || []).map((ev) => ({
+                ...ev,
+                caseId: c.caseId,
+                caseNumber: c.caseNumber || c.caseId,
+              }));
+              return {
+                caseId: c.caseId,
+                caseNumber: c.caseNumber,
+                count: items.length,
+                items,
+              };
+            } catch (err) {
+              return {
+                caseId: c.caseId,
+                caseNumber: c.caseNumber,
+                count: 0,
+                items: [],
+              };
+            }
+          }),
+        );
+
+        const evidenceMap = {};
+        const evidencePreview = [];
+        evidenceResults.forEach((row) => {
+          evidenceMap[row.caseId] = row.count;
+          evidencePreview.push(...row.items.slice(0, 2));
+        });
+
+        const totalEvidence = Object.values(evidenceMap).reduce(
+          (acc, val) => acc + (Number(val) || 0),
+          0,
+        );
+
+        setPoliceStats((prev) => ({
+          ...prev,
+          onchainCases: caseList.length,
+          onchainEvidence: totalEvidence,
+        }));
+        setOnchainCases(caseList);
+        setEvidenceByCase(evidenceMap);
+        setRecentEvidence(evidencePreview.slice(0, 6));
+      } catch (err) {
+        setError(err.message || "Failed to load dashboard stats");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchCounts();
   }, []);
 
   const StatCard = ({ title, value, icon: Icon, color, action }) => (
@@ -63,18 +148,25 @@ const PoliceDashboard = () => {
           </p>
         </div>
 
+        {error && (
+          <div className="mb-4 flex items-start rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+            <AlertCircle className="w-4 h-4 mt-0.5 mr-2" />
+            <span>{error}</span>
+          </div>
+        )}
+
         {/* Police Stats */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <StatCard
-            title="My Cases"
-            value={policeStats.myCases}
+            title="On-Chain Cases"
+            value={policeStats.onchainCases}
             icon={Briefcase}
             color="bg-blue-500"
             action="View All"
           />
           <StatCard
-            title="Evidence Uploaded"
-            value={policeStats.evidenceUploaded}
+            title="On-Chain Evidence"
+            value={policeStats.onchainEvidence}
             icon={FileText}
             color="bg-green-500"
           />
@@ -101,20 +193,20 @@ const PoliceDashboard = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {[
                 {
-                  title: "Upload Evidence to IPFS",
+                  title: "Upload Evidence",
                   description:
                     "Upload digital evidence (photos, videos, documents, audio, FIRs, charge sheets) to IPFS",
                   icon: Upload,
                   href: "/police/upload-evidence-ipfs",
                   color: "bg-orange-600",
                 },
-                {
-                  title: "Upload Evidence",
-                  description: "Add new evidence to a case",
-                  icon: Upload,
-                  href: "/evidence/upload",
-                  color: "bg-blue-500",
-                },
+                // {
+                //   title: "Upload Evidence",
+                //   description: "Add new evidence to a case",
+                //   icon: Upload,
+                //   href: "/evidence/upload",
+                //   color: "bg-blue-500",
+                // },
                 {
                   title: "Create New Case",
                   description: "Prepare and sign on-chain case creation",
@@ -123,19 +215,19 @@ const PoliceDashboard = () => {
                   color: "bg-green-500",
                 },
                 {
-                  title: "View On-Chain Cases",
+                  title: "View Cases",
                   description: "Browse cases and their evidence",
                   icon: Search,
                   href: "/police/cases-onchain",
                   color: "bg-purple-500",
                 },
-                {
-                  title: "Search Evidence",
-                  description: "Find existing evidence",
-                  icon: Search,
-                  href: "/evidence/search",
-                  color: "bg-purple-500",
-                },
+                // {
+                //   title: "Search Evidence",
+                //   description: "Find existing evidence",
+                //   icon: Search,
+                //   href: "/evidence/search",
+                //   color: "bg-purple-500",
+                // },
               ].map((action, index) => (
                 <a
                   key={index}
@@ -166,54 +258,37 @@ const PoliceDashboard = () => {
               </h3>
             </div>
             <div className="p-6">
-              <div className="space-y-4">
-                {[
-                  {
-                    id: "2024-001",
-                    title: "Theft Investigation",
-                    priority: "High",
-                    lastUpdate: "2 hours ago",
-                  },
-                  {
-                    id: "2024-002",
-                    title: "Fraud Case",
-                    priority: "Medium",
-                    lastUpdate: "1 day ago",
-                  },
-                  {
-                    id: "2024-003",
-                    title: "Assault Case",
-                    priority: "High",
-                    lastUpdate: "3 days ago",
-                  },
-                ].map((case_item, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center justify-between p-4 border border-gray-200 rounded-lg"
-                  >
-                    <div>
-                      <h4 className="font-medium text-gray-900">
-                        Case #{case_item.id}
-                      </h4>
-                      <p className="text-sm text-gray-600">{case_item.title}</p>
-                      <p className="text-xs text-gray-500">
-                        Updated {case_item.lastUpdate}
-                      </p>
+              {isLoading ? (
+                <p className="text-sm text-gray-500">Loading cases…</p>
+              ) : onchainCases.length === 0 ? (
+                <p className="text-sm text-gray-500">No cases available.</p>
+              ) : (
+                <div className="space-y-4">
+                  {onchainCases.slice(0, 6).map((c) => (
+                    <div
+                      key={c.caseId}
+                      className="flex items-center justify-between p-4 border border-gray-200 rounded-lg"
+                    >
+                      <div className="min-w-0">
+                        <h4 className="font-medium text-gray-900 truncate">
+                          {c.caseNumber || c.caseId}
+                        </h4>
+                        <p className="text-xs text-gray-500 break-all">
+                          {c.caseId}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          Status: {c.status}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <span className="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800">
+                          Evidence: {evidenceByCase[c.caseId] || 0}
+                        </span>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <span
-                        className={`px-2 py-1 text-xs font-medium rounded-full ${
-                          case_item.priority === "High"
-                            ? "bg-red-100 text-red-800"
-                            : "bg-yellow-100 text-yellow-800"
-                        }`}
-                      >
-                        {case_item.priority}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
@@ -224,45 +299,38 @@ const PoliceDashboard = () => {
               </h3>
             </div>
             <div className="p-6">
-              <div className="space-y-4">
-                {[
-                  {
-                    type: "Document",
-                    name: "Witness Statement",
-                    case: "2024-001",
-                    uploaded: "1 hour ago",
-                  },
-                  {
-                    type: "Image",
-                    name: "Crime Scene Photo",
-                    case: "2024-002",
-                    uploaded: "3 hours ago",
-                  },
-                  {
-                    type: "Video",
-                    name: "CCTV Footage",
-                    case: "2024-001",
-                    uploaded: "5 hours ago",
-                  },
-                ].map((evidence, index) => (
-                  <div key={index} className="flex items-center space-x-3">
-                    <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
-                      <FileText className="w-5 h-5 text-gray-600" />
+              {isLoading ? (
+                <p className="text-sm text-gray-500">Loading evidence…</p>
+              ) : recentEvidence.length === 0 ? (
+                <p className="text-sm text-gray-500">No evidence available.</p>
+              ) : (
+                <div className="space-y-4">
+                  {recentEvidence.map((ev, idx) => (
+                    <div
+                      key={`${ev.caseId}-${idx}`}
+                      className="flex items-center space-x-3"
+                    >
+                      <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
+                        <FileText className="w-5 h-5 text-gray-600" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-gray-900 truncate">
+                          {ev.evidenceType}
+                        </p>
+                        <p className="text-xs text-gray-500 break-all">
+                          Case: {ev.caseNumber} ({ev.caseId})
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          Uploaded by {ev.uploader}
+                        </p>
+                      </div>
+                      <span className="text-xs text-gray-400">
+                        {ev.timestamp}
+                      </span>
                     </div>
-                    <div className="flex-1">
-                      <p className="text-sm font-medium text-gray-900">
-                        {evidence.name}
-                      </p>
-                      <p className="text-sm text-gray-500">
-                        Case #{evidence.case} • {evidence.uploaded}
-                      </p>
-                    </div>
-                    <span className="text-xs text-gray-400">
-                      {evidence.type}
-                    </span>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>
