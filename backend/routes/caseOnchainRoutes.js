@@ -7,7 +7,7 @@ const {
   assignAccessTx,
   getCaseOnchain,
   getAllCasesOnchain,
-} = require("../controllers/caseOnchainController");
+} = require("../controllers/Blockchain/caseOnchainController");
 
 const authMiddleware = require("../middlewares/authMiddleware");
 const roleMiddleware = require("../middlewares/roleMiddleware");
@@ -26,7 +26,7 @@ router.post(
 router.post(
   "/status",
   authMiddleware,
-  roleMiddleware(["registrar", "judge", "admin"]),
+  roleMiddleware(["registrar", "judge", "admin", "forensic"]),
   rateLimitMiddleware,
   updateCaseStatusTx,
 );
@@ -35,7 +35,7 @@ router.post(
 router.post(
   "/access",
   authMiddleware,
-  roleMiddleware(["registrar", "admin"]),
+  roleMiddleware(["registrar", "admin", "forensic"]),
   rateLimitMiddleware,
   assignAccessTx,
 );

@@ -121,7 +121,8 @@ exports.uploadEvidenceToIPFS = async (req, res) => {
 
     // Return transaction data for client to sign
     res.status(200).json({
-      message: "Evidence uploaded to IPFS. Please sign the blockchain transaction.",
+      message:
+        "Evidence uploaded to IPFS. Please sign the blockchain transaction.",
       ipfsData: {
         cid,
         ipfsUrl,
@@ -140,14 +141,8 @@ exports.uploadEvidenceToIPFS = async (req, res) => {
 // Step 2: Confirm blockchain transaction and save to MongoDB
 exports.confirmEvidenceBlockchain = async (req, res) => {
   try {
-    const {
-      txHash,
-      ipfsData,
-      caseId,
-      evidenceType,
-      description,
-      fileName,
-    } = req.body;
+    const { txHash, ipfsData, caseId, evidenceType, description, fileName } =
+      req.body;
 
     if (!txHash) {
       return res.status(400).json({ message: "Transaction hash required" });

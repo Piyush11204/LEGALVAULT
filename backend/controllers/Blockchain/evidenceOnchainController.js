@@ -1,8 +1,8 @@
 const { ethers } = require("ethers");
-const logger = require("../utils/logger");
+const logger = require("../../utils/logger");
 
-const deployments = require("../../Blockchain/deployments.json");
-const EvidenceRegistryArtifact = require("../../Blockchain/artifacts/contracts/EvidenceRegistry.sol/EvidenceRegistry.json");
+const deployments = require("../../../Blockchain/deployments.json");
+const EvidenceRegistryArtifact = require("../../../Blockchain/artifacts/contracts/EvidenceRegistry.sol/EvidenceRegistry.json");
 
 const resolveNetwork = () =>
   process.env.HARDHAT_NETWORK ||
@@ -17,11 +17,7 @@ const resolveContractAddress = () => {
 };
 
 const getProvider = () =>
-  new ethers.JsonRpcProvider(
-    process.env.BLOCKCHAIN_RPC_URL ||
-      process.env.RPC_URL ||
-      "http://localhost:8545",
-  );
+  new ethers.JsonRpcProvider(process.env.RPC_URL || "http://localhost:8545");
 
 const getContractRead = () => {
   const address = resolveContractAddress();
@@ -52,6 +48,23 @@ const formatEvidence = (ev) => ({
   uploader: ev.uploader,
   timestamp: Number(ev.timestamp),
 });
+
+exports.getAllEvidenceOnchain = async (_req, res) => {
+  try {
+    const contract = getContractRead();
+    const [caseIds, evidences] = await contract.getAllEvidence();
+
+    const cases = caseIds.map((caseId, idx) => ({
+      caseId,
+      evidence: (evidences[idx] || []).map(formatEvidence),
+    }));
+
+    res.json({ success: true, cases });
+  } catch (error) {
+    logger.error("getAllEvidenceOnchain failed", { error: error.message });
+    res.status(400).json({ message: error.message });
+  }
+};
 
 exports.addEvidenceOnchain = async (req, res) => {
   try {

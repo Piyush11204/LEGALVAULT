@@ -1,70 +1,99 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { Scale, Eye, EyeOff, AlertCircle, CheckCircle, User, Mail, Phone, Building, Shield } from 'lucide-react';
-import KYCModal from '../../components/KYCModal';
+import React, { useState, useEffect } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import {
+  Scale,
+  Eye,
+  EyeOff,
+  AlertCircle,
+  CheckCircle,
+  User,
+  Mail,
+  Phone,
+  Building,
+  Shield,
+} from "lucide-react";
+import KYCModal from "../../components/KYCModal";
+import { useAuth } from "../../context/AuthContext";
 
 const Register = () => {
   const [formData, setFormData] = useState({
-    fullName: '',
-    email: '',
-    phone: '',
-    password: '',
-    confirmPassword: '',
-    agency: ''
+    fullName: "",
+    email: "",
+    phone: "",
+    password: "",
+    confirmPassword: "",
+    agency: "",
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [showKYCModal, setShowKYCModal] = useState(false);
   const [tempUserData, setTempUserData] = useState(null);
   const navigate = useNavigate();
+  const { isAuthenticated, isReady, user } = useAuth();
 
-  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+  const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
+  // Redirect if already logged in
+  useEffect(() => {
+    if (isReady && isAuthenticated && user) {
+      const dashboardRoutes = {
+        admin: "/admin-dashboard",
+        police: "/police-dashboard",
+        lawyer: "/lawyer-dashboard",
+        judge: "/judge-dashboard",
+        forensic_expert: "/forensic-dashboard",
+        user: "/dashboard",
+      };
+      const redirectPath = dashboardRoutes[user.role] || "/dashboard";
+      navigate(redirectPath, { replace: true });
+    }
+  }, [isReady, isAuthenticated, user, navigate]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
     // Clear error when user starts typing
-    if (error) setError('');
-    if (success) setSuccess('');
+    if (error) setError("");
+    if (success) setSuccess("");
   };
 
   const validateForm = () => {
     if (!formData.fullName.trim()) {
-      setError('Full name is required');
+      setError("Full name is required");
       return false;
     }
     if (!formData.email.trim()) {
-      setError('Email is required');
+      setError("Email is required");
       return false;
     }
     if (!/^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$/.test(formData.email)) {
-      setError('Please enter a valid email address');
+      setError("Please enter a valid email address");
       return false;
     }
     if (!formData.phone.trim()) {
-      setError('Phone number is required');
+      setError("Phone number is required");
       return false;
     }
     if (!/^\d{10}$/.test(formData.phone)) {
-      setError('Please enter a valid 10-digit phone number');
+      setError("Please enter a valid 10-digit phone number");
       return false;
     }
     if (!formData.password) {
-      setError('Password is required');
+      setError("Password is required");
       return false;
     }
     if (formData.password.length < 8) {
-      setError('Password must be at least 8 characters long');
+      setError("Password must be at least 8 characters long");
       return false;
     }
     if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match');
+      setError("Passwords do not match");
       return false;
     }
     return true;
@@ -72,48 +101,50 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (!validateForm()) {
       return;
     }
 
     setLoading(true);
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
 
     try {
       const response = await fetch(`${API_URL}/auth/register`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           fullName: formData.fullName,
           email: formData.email,
           phone: formData.phone,
           password: formData.password,
-          role: 'user', // Fixed role as 'user'
-          agency: formData.agency || undefined
+          role: "user", // Fixed role as 'user'
+          agency: formData.agency || undefined,
         }),
       });
 
       const data = await response.json();
 
       if (response.ok) {
-        setSuccess('Account created! Please verify your Aadhaar to complete registration.');
+        setSuccess(
+          "Account created! Please verify your Aadhaar to complete registration.",
+        );
         setTempUserData({
           email: formData.email,
           fullName: formData.fullName,
           phone: formData.phone,
-          userId: data.userId || null
+          userId: data.userId || null,
         });
         setShowKYCModal(true);
       } else {
-        setError(data.message || 'Registration failed');
+        setError(data.message || "Registration failed");
       }
     } catch (error) {
-      console.error('Registration error:', error);
-      setError('Network error. Please check if the server is running.');
+      console.error("Registration error:", error);
+      setError("Network error. Please check if the server is running.");
     } finally {
       setLoading(false);
     }
@@ -122,14 +153,17 @@ const Register = () => {
   const handleKYCSuccess = (kycData) => {
     // KYC verification successful during registration
     setShowKYCModal(false);
-    setSuccess('Registration and KYC verification complete! Redirecting to login...');
-    
+    setSuccess(
+      "Registration and KYC verification complete! Redirecting to login...",
+    );
+
     setTimeout(() => {
-      navigate('/login', {
+      navigate("/login", {
         state: {
-          message: 'Registration successful! Please log in with your credentials.',
-          email: tempUserData.email
-        }
+          message:
+            "Registration successful! Please log in with your credentials.",
+          email: tempUserData.email,
+        },
       });
     }, 2000);
   };
@@ -137,14 +171,17 @@ const Register = () => {
   const handleKYCClose = () => {
     // User can skip KYC during registration
     setShowKYCModal(false);
-    setSuccess('Account created! You can verify your Aadhaar anytime from your profile.');
-    
+    setSuccess(
+      "Account created! You can verify your Aadhaar anytime from your profile.",
+    );
+
     setTimeout(() => {
-      navigate('/login', {
+      navigate("/login", {
         state: {
-          message: 'Registration successful! Please log in to access your account.',
-          email: tempUserData.email
-        }
+          message:
+            "Registration successful! Please log in to access your account.",
+          email: tempUserData.email,
+        },
       });
     }, 2000);
   };
@@ -188,7 +225,10 @@ const Register = () => {
             )}
 
             <div>
-              <label htmlFor="fullName" className="block text-sm font-medium text-gray-700">
+              <label
+                htmlFor="fullName"
+                className="block text-sm font-medium text-gray-700"
+              >
                 <User className="w-4 h-4 inline mr-1" />
                 Full Name
               </label>
@@ -205,7 +245,10 @@ const Register = () => {
             </div>
 
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+              <label
+                htmlFor="email"
+                className="block text-sm font-medium text-gray-700"
+              >
                 <Mail className="w-4 h-4 inline mr-1" />
                 Email Address
               </label>
@@ -223,7 +266,10 @@ const Register = () => {
             </div>
 
             <div>
-              <label htmlFor="phone" className="block text-sm font-medium text-gray-700">
+              <label
+                htmlFor="phone"
+                className="block text-sm font-medium text-gray-700"
+              >
                 <Phone className="w-4 h-4 inline mr-1" />
                 Phone Number
               </label>
@@ -240,7 +286,10 @@ const Register = () => {
             </div>
 
             <div>
-              <label htmlFor="agency" className="block text-sm font-medium text-gray-700">
+              <label
+                htmlFor="agency"
+                className="block text-sm font-medium text-gray-700"
+              >
                 <Building className="w-4 h-4 inline mr-1" />
                 Agency/Organization (Optional)
               </label>
@@ -256,7 +305,10 @@ const Register = () => {
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+              <label
+                htmlFor="password"
+                className="block text-sm font-medium text-gray-700"
+              >
                 Password
               </label>
               <div className="mt-1 relative">
@@ -289,7 +341,10 @@ const Register = () => {
             </div>
 
             <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">
+              <label
+                htmlFor="confirmPassword"
+                className="block text-sm font-medium text-gray-700"
+              >
                 Confirm Password
               </label>
               <div className="mt-1 relative">
@@ -324,7 +379,8 @@ const Register = () => {
                 <strong>Account Type:</strong> Standard User
               </p>
               <p className="text-xs text-blue-600 mt-1">
-                All new accounts are created as standard users. Contact your administrator for role upgrades.
+                All new accounts are created as standard users. Contact your
+                administrator for role upgrades.
               </p>
             </div>
 
@@ -332,7 +388,9 @@ const Register = () => {
             <div className="flex items-start space-x-3 bg-green-50 border border-green-200 rounded-md p-3">
               <Shield className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
               <p className="text-xs text-green-800">
-                <strong>Aadhaar Verification:</strong> After registration, you'll need to verify your Aadhaar number for compliance with Government of India regulations.
+                <strong>Aadhaar Verification:</strong> After registration,
+                you'll need to verify your Aadhaar number for compliance with
+                Government of India regulations.
               </p>
             </div>
 
@@ -344,13 +402,22 @@ const Register = () => {
                 required
                 className="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300 rounded"
               />
-              <label htmlFor="terms" className="ml-2 block text-sm text-gray-900">
-                I agree to the{' '}
-                <a href="/terms" className="text-orange-600 hover:text-orange-500">
+              <label
+                htmlFor="terms"
+                className="ml-2 block text-sm text-gray-900"
+              >
+                I agree to the{" "}
+                <a
+                  href="/terms"
+                  className="text-orange-600 hover:text-orange-500"
+                >
                   Terms of Service
-                </a>{' '}
-                and{' '}
-                <a href="/privacy" className="text-orange-600 hover:text-orange-500">
+                </a>{" "}
+                and{" "}
+                <a
+                  href="/privacy"
+                  className="text-orange-600 hover:text-orange-500"
+                >
                   Privacy Policy
                 </a>
               </label>
@@ -368,7 +435,7 @@ const Register = () => {
                     Creating account...
                   </div>
                 ) : (
-                  'Create Account'
+                  "Create Account"
                 )}
               </button>
             </div>
@@ -380,7 +447,9 @@ const Register = () => {
                 <div className="w-full border-t border-gray-300" />
               </div>
               <div className="relative flex justify-center text-sm">
-                <span className="px-2 bg-white text-gray-500">Already have an account?</span>
+                <span className="px-2 bg-white text-gray-500">
+                  Already have an account?
+                </span>
               </div>
             </div>
 
@@ -398,7 +467,9 @@ const Register = () => {
         {/* Footer */}
         <div className="text-center text-xs text-gray-500">
           <p>Secured by Blockchain Technology & Aadhaar Authentication</p>
-          <p className="mt-1">© 2024 Government of India. All rights reserved.</p>
+          <p className="mt-1">
+            © 2024 Government of India. All rights reserved.
+          </p>
         </div>
       </div>
 
