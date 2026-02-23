@@ -17,10 +17,13 @@ import {
 } from "lucide-react";
 import { DEFAULT_CHAIN } from "../../utils/thirdwebConfig";
 import { client } from "../../utils/thirdwebClient";
+import { useAuth } from "../../context/AuthContext";
 
 const PoliceEvidenceUploadIPFS = () => {
   const API_BASE_URL =
     import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+
+  const { token } = useAuth();
 
   const [isLoading, setIsLoading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -234,15 +237,13 @@ const PoliceEvidenceUploadIPFS = () => {
       uploadFormData.append("evidenceType", formData.evidenceType);
       uploadFormData.append("description", formData.description);
 
-      const token = localStorage.getItem("token");
-
       // Step 1: Upload to IPFS (reuse existing endpoint)
       const uploadResponse = await fetch(
         `${API_BASE_URL}/evidence/upload/ipfs`,
         {
           method: "POST",
           headers: {
-            Authorization: `Bearer ${token}`,
+            Authorization: token ? `Bearer ${token}` : undefined,
           },
           body: uploadFormData,
         },
@@ -274,7 +275,7 @@ const PoliceEvidenceUploadIPFS = () => {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
+            Authorization: token ? `Bearer ${token}` : undefined,
           },
           body: JSON.stringify({
             caseId: formData.caseId,
@@ -383,7 +384,7 @@ const PoliceEvidenceUploadIPFS = () => {
         {/* Alert Messages */}
         {showError && (
           <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start">
-            <AlertCircle className="w-5 h-5 text-red-600 mt-0.5 mr-3 flex-shrink-0" />
+            <AlertCircle className="w-5 h-5 text-red-600 mt-0.5 mr-3 shrink-0" />
             <div>
               <h3 className="text-sm font-medium text-red-800">Error</h3>
               <p className="text-sm text-red-700 mt-1 whitespace-pre-line">
@@ -402,7 +403,7 @@ const PoliceEvidenceUploadIPFS = () => {
         {showSuccess && uploadedData && (
           <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg">
             <div className="flex items-start">
-              <CheckCircle className="w-5 h-5 text-green-600 mt-0.5 mr-3 flex-shrink-0" />
+              <CheckCircle className="w-5 h-5 text-green-600 mt-0.5 mr-3 shrink-0" />
               <div className="flex-1">
                 <h3 className="text-sm font-medium text-green-800">
                   Upload Successful!
@@ -682,7 +683,7 @@ const PoliceEvidenceUploadIPFS = () => {
             {/* Info Box */}
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
               <div className="flex">
-                <div className="flex-shrink-0">
+                <div className="shrink-0">
                   <FileJson className="h-5 w-5 text-blue-400" />
                 </div>
                 <div className="ml-3">

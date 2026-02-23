@@ -4,8 +4,9 @@ const router = express.Router();
 const {
   addEvidenceOnchain,
   freezeEvidenceOnchain,
+  getAllEvidenceOnchain,
   getCaseEvidenceOnchain,
-} = require("../controllers/evidenceOnchainController");
+} = require("../controllers/Blockchain/evidenceOnchainController");
 
 const authMiddleware = require("../middlewares/authMiddleware");
 const roleMiddleware = require("../middlewares/roleMiddleware");
@@ -26,6 +27,23 @@ router.post(
   roleMiddleware(["judge", "registrar", "admin"]),
   rateLimitMiddleware,
   freezeEvidenceOnchain,
+);
+
+// List all cases that have evidence
+router.get(
+  "/",
+  authMiddleware,
+  roleMiddleware([
+    "police",
+    "officer",
+    "admin",
+    "judge",
+    "registrar",
+    "forensic",
+    "legal",
+  ]),
+  rateLimitMiddleware,
+  getAllEvidenceOnchain,
 );
 
 router.get(

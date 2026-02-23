@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Briefcase,
   FileText,
@@ -8,12 +9,23 @@ import {
   Search,
   Plus,
 } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
+
+const formatTimestamp = (ts) => {
+  if (!ts) return "N/A";
+  const date =
+    typeof ts === "number" ? new Date(ts * 1000 || ts) : new Date(ts);
+  if (Number.isNaN(date.getTime())) return "N/A";
+  return date.toLocaleString();
+};
 
 const PoliceDashboard = () => {
   const API_BASE_URL =
     import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 
-  const [user, setUser] = useState(null);
+  const { token } = useAuth();
+  const navigate = useNavigate();
+
   const [policeStats, setPoliceStats] = useState({
     onchainCases: 0,
     onchainEvidence: 0,
@@ -27,12 +39,7 @@ const PoliceDashboard = () => {
   const [recentEvidence, setRecentEvidence] = useState([]);
 
   useEffect(() => {
-    const userData = localStorage.getItem("user");
-    if (userData) {
-      setUser(JSON.parse(userData));
-    }
-
-    const token = localStorage.getItem("token");
+    if (!token) return;
     const fetchCounts = async () => {
       try {
         setIsLoading(true);
@@ -47,50 +54,55 @@ const PoliceDashboard = () => {
         }
         const casesData = await casesResp.json();
         const caseList = casesData.cases || [];
+        const caseCount = casesData.count;
 
-        const evidenceResults = await Promise.all(
-          caseList.map(async (c) => {
-            try {
-              const evResp = await fetch(
-                `${API_BASE_URL}/evidence/onchain/${c.caseId}`,
-                { headers: { Authorization: `Bearer ${token}` } },
-              );
-              if (!evResp.ok)
-                return {
-                  caseId: c.caseId,
-                  caseNumber: c.caseNumber,
-                  count: 0,
-                  items: [],
-                };
-              const evData = await evResp
-                .json()
-                .catch(() => ({ evidence: [] }));
-              const items = (evData.evidence || []).map((ev) => ({
-                ...ev,
-                caseId: c.caseId,
-                caseNumber: c.caseNumber || c.caseId,
-              }));
-              return {
-                caseId: c.caseId,
-                caseNumber: c.caseNumber,
-                count: items.length,
-                items,
-              };
-            } catch (err) {
-              return {
+        // Fetch evidence counts sequentially to avoid bursting API rate limits
+        const evidenceResults = [];
+        for (const c of caseList) {
+          try {
+            const evResp = await fetch(
+              `${API_BASE_URL}/evidence/onchain/${c.caseId}`,
+              { headers: { Authorization: `Bearer ${token}` } },
+            );
+            if (!evResp.ok) {
+              evidenceResults.push({
                 caseId: c.caseId,
                 caseNumber: c.caseNumber,
                 count: 0,
                 items: [],
-              };
+              });
+              continue;
             }
-          }),
-        );
+            const evData = await evResp.json().catch(() => ({ evidence: [] }));
+            const items = (evData.evidence || []).map((ev) => ({
+              ...ev,
+              caseId: c.caseId,
+              caseNumber: c.caseNumber || c.caseId,
+            }));
+            evidenceResults.push({
+              caseId: c.caseId,
+              caseNumber: c.caseNumber,
+              count: items.length,
+              items,
+            });
+          } catch (err) {
+            evidenceResults.push({
+              caseId: c.caseId,
+              caseNumber: c.caseNumber,
+              count: 0,
+              items: [],
+              error: err.message,
+            });
+          }
+        }
 
-        const evidenceMap = {};
+        const evidenceMap = evidenceResults.reduce((acc, cur) => {
+          acc[cur.caseId] = cur.count;
+          return acc;
+        }, {});
+
         const evidencePreview = [];
         evidenceResults.forEach((row) => {
-          evidenceMap[row.caseId] = row.count;
           evidencePreview.push(...row.items.slice(0, 2));
         });
 
@@ -101,7 +113,7 @@ const PoliceDashboard = () => {
 
         setPoliceStats((prev) => ({
           ...prev,
-          onchainCases: caseList.length,
+          onchainCases: caseCount,
           onchainEvidence: totalEvidence,
         }));
         setOnchainCases(caseList);
@@ -115,7 +127,7 @@ const PoliceDashboard = () => {
     };
 
     fetchCounts();
-  }, []);
+  }, [token]);
 
   const StatCard = ({ title, value, icon: Icon, color, action }) => (
     <div className="bg-white rounded-lg shadow p-6">
@@ -229,10 +241,10 @@ const PoliceDashboard = () => {
                 //   color: "bg-purple-500",
                 // },
               ].map((action, index) => (
-                <a
+                <button
                   key={index}
-                  href={action.href}
-                  className="block p-6 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                  onClick={() => navigate(action.href)}
+                  className="block p-6 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-left"
                 >
                   <div
                     className={`w-12 h-12 ${action.color} rounded-lg flex items-center justify-center mb-4`}
@@ -243,7 +255,7 @@ const PoliceDashboard = () => {
                     {action.title}
                   </h4>
                   <p className="text-sm text-gray-600">{action.description}</p>
-                </a>
+                </button>
               ))}
             </div>
           </div>
@@ -325,7 +337,7 @@ const PoliceDashboard = () => {
                         </p>
                       </div>
                       <span className="text-xs text-gray-400">
-                        {ev.timestamp}
+                        {formatTimestamp(ev.timestamp)}
                       </span>
                     </div>
                   ))}

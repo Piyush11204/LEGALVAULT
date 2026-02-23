@@ -11,6 +11,7 @@ import {
   Plus,
   Users,
 } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
 
 const PoliceCreateCase = () => {
   const API_BASE_URL =
@@ -18,6 +19,7 @@ const PoliceCreateCase = () => {
 
   const activeAccount = useActiveAccount();
   const { mutateAsync: sendTransaction } = useSendTransaction();
+  const { token } = useAuth();
 
   const [form, setForm] = useState({
     caseId: "",
@@ -62,14 +64,13 @@ const PoliceCreateCase = () => {
       setIsLoading(true);
       setStatus("preparing");
 
-      const token = localStorage.getItem("token");
       const initialAccessArray = parseInitialAccess(form.initialAccess);
 
       const resp = await fetch(`${API_BASE_URL}/cases/onchain/create`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+          Authorization: token ? `Bearer ${token}` : undefined,
         },
         body: JSON.stringify({
           caseId: form.caseId,

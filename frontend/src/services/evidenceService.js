@@ -2,6 +2,8 @@
  * Evidence Service - API calls for evidence management
  */
 
+import { authHeaders, jsonAuthHeaders } from "../utils/authHeaders";
+
 const API_BASE_URL = "/api/evidence";
 
 export const evidenceService = {
@@ -11,7 +13,7 @@ export const evidenceService = {
    * @param {Function} onProgress - Progress callback function
    * @returns {Promise<Object>} - Upload response with IPFS details
    */
-  uploadEvidenceToIPFS: async (formData, onProgress = null) => {
+  uploadEvidenceToIPFS: async (formData, token, onProgress = null) => {
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
 
@@ -54,9 +56,11 @@ export const evidenceService = {
       });
 
       // Start upload
-      const token = localStorage.getItem("token");
       xhr.open("POST", `${API_BASE_URL}/upload/ipfs`);
-      xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+      const headers = authHeaders(token);
+      if (headers.Authorization) {
+        xhr.setRequestHeader("Authorization", headers.Authorization);
+      }
       xhr.send(formData);
     });
   },
@@ -66,13 +70,10 @@ export const evidenceService = {
    * @param {FormData} formData - Form data containing evidence file and metadata
    * @returns {Promise<Object>} - Upload response
    */
-  uploadEvidence: async (formData) => {
-    const token = localStorage.getItem("token");
+  uploadEvidence: async (formData, token) => {
     const response = await fetch(`${API_BASE_URL}/upload`, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: authHeaders(token),
       body: formData,
     });
 
@@ -88,12 +89,9 @@ export const evidenceService = {
    * @param {string} evidenceId - Evidence ID
    * @returns {Promise<Object>} - Evidence details
    */
-  getEvidence: async (evidenceId) => {
-    const token = localStorage.getItem("token");
+  getEvidence: async (evidenceId, token) => {
     const response = await fetch(`${API_BASE_URL}/${evidenceId}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: authHeaders(token),
     });
 
     if (!response.ok) {
@@ -109,14 +107,10 @@ export const evidenceService = {
    * @param {Object} updateData - Data to update
    * @returns {Promise<Object>} - Updated evidence
    */
-  updateEvidence: async (evidenceId, updateData) => {
-    const token = localStorage.getItem("token");
+  updateEvidence: async (evidenceId, updateData, token) => {
     const response = await fetch(`${API_BASE_URL}/${evidenceId}`, {
       method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
+      headers: jsonAuthHeaders(token),
       body: JSON.stringify(updateData),
     });
 
@@ -132,13 +126,10 @@ export const evidenceService = {
    * @param {string} evidenceId - Evidence ID
    * @returns {Promise<Object>} - Deletion response
    */
-  deleteEvidence: async (evidenceId) => {
-    const token = localStorage.getItem("token");
+  deleteEvidence: async (evidenceId, token) => {
     const response = await fetch(`${API_BASE_URL}/${evidenceId}`, {
       method: "DELETE",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: authHeaders(token),
     });
 
     if (!response.ok) {
@@ -153,13 +144,10 @@ export const evidenceService = {
    * @param {Object} filters - Filter options (page, limit, status, uploaderId, caseId)
    * @returns {Promise<Object>} - Evidence list
    */
-  getAllEvidence: async (filters = {}) => {
-    const token = localStorage.getItem("token");
+  getAllEvidence: async (filters = {}, token) => {
     const queryParams = new URLSearchParams(filters);
     const response = await fetch(`${API_BASE_URL}?${queryParams}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: authHeaders(token),
     });
 
     if (!response.ok) {
@@ -174,12 +162,9 @@ export const evidenceService = {
    * @param {string} caseId - Case ID
    * @returns {Promise<Object>} - Evidence list for case
    */
-  getEvidenceByCase: async (caseId) => {
-    const token = localStorage.getItem("token");
+  getEvidenceByCase: async (caseId, token) => {
     const response = await fetch(`${API_BASE_URL}?caseId=${caseId}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: authHeaders(token),
     });
 
     if (!response.ok) {
@@ -194,12 +179,9 @@ export const evidenceService = {
    * @param {string} evidenceId - Evidence ID
    * @returns {Promise<Object>} - Verification result
    */
-  verifyEvidence: async (evidenceId) => {
-    const token = localStorage.getItem("token");
+  verifyEvidence: async (evidenceId, token) => {
     const response = await fetch(`${API_BASE_URL}/${evidenceId}/verify`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: authHeaders(token),
     });
 
     if (!response.ok) {

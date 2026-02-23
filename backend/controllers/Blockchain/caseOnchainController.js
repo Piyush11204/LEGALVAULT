@@ -1,8 +1,9 @@
 const { ethers } = require("ethers");
-const logger = require("../utils/logger");
+const logger = require("../../utils/logger");
+const OnchainCase = require("../../models/OnchainCase");
 
-const deployments = require("../../Blockchain/deployments.json");
-const CaseRegistryArtifact = require("../../Blockchain/artifacts/contracts/CaseRegistry.sol/CaseRegistry.json");
+const deployments = require("../../../Blockchain/deployments.json");
+const CaseRegistryArtifact = require("../../../Blockchain/artifacts/contracts/CaseRegistry.sol/CaseRegistry.json");
 
 const resolveNetwork = () =>
   process.env.HARDHAT_NETWORK ||
@@ -67,6 +68,17 @@ exports.createCaseTx = async (req, res) => {
       caseNumber,
       initialAccess,
     ]);
+    try {
+      await OnchainCase.findOneAndUpdate(
+        { caseId: cid },
+        { caseId: cid, caseNumber },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      );
+    } catch (error) {
+      logger.error("Failed to insert case into database", {
+        error: error.message,
+      });
+    }
     const chainId = await resolveChainId();
 
     const tx = { to: address, data, value: "0", chainId };
@@ -177,11 +189,9 @@ exports.getAllCasesOnchain = async (_req, res) => {
     const contract = getContractRead();
     const cases = await contract.getAllCases();
     const normalized = cases.map(formatCase);
-    res.json({ success: true, cases: normalized });
+    res.json({ success: true, cases: normalized, count: normalized.length });
   } catch (error) {
     // If the deployed contract is the older version without getAllCases/getCaseIds, surface a clear hint
-    const hint =
-      "getAllCases is not available on the deployed CaseRegistry. Redeploy the updated contract (with caseIds/getAllCases) and set CASE_REGISTRY_ADDRESS.";
     logger.error("getAllCasesOnchain failed", { error: error.message, hint });
     res.status(400).json({ message: `${error.message}. ${hint}` });
   }
