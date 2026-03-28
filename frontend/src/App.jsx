@@ -15,7 +15,7 @@ import Footer from "./components/layout/Footer";
 import AdminLayout from "./components/layout/AdminLayout";
 import RoleAssignerLayout from "./components/layout/RoleAssignerLayout";
 import "./App.css";
-
+import { ToastContainer } from "react-toastify";
 // Import your page components
 import Login from "./pages/Auth/Login";
 import Register from "./pages/Auth/Register";
@@ -119,6 +119,11 @@ const AuthenticatedLayout = ({ children }) => {
       <Header />
       <main className="flex-1 mt-16">{children}</main>
       <ScrollTop />
+      <ToastContainer
+        position="top-right"
+        autoClose={5000}
+        hideProgressBar={false}
+      />
       <Footer />
       <ChatbotEnhanced />
     </div>

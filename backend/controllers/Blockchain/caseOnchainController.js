@@ -50,10 +50,10 @@ const formatCase = (c) => ({
   timestampCreated: Number(c.timestampCreated),
 });
 
-// Prepare unsigned tx for createCase(bytes32 caseId, string caseNumber, address[] initialAccess)
+// Prepare unsigned tx for createCase(bytes32 caseId, string caseNumber, string[] initialAccessEmails)
 exports.createCaseTx = async (req, res) => {
   try {
-    const { caseId, caseNumber, initialAccess = ["Police"], from } = req.body;
+    const { caseId, caseNumber, initialAccessEmails = [], from } = req.body;
     if (!caseNumber || !caseNumber.trim()) {
       return res.status(400).json({ message: "caseNumber is required" });
     }
@@ -66,7 +66,7 @@ exports.createCaseTx = async (req, res) => {
     const data = iface.encodeFunctionData("createCase", [
       cid,
       caseNumber,
-      initialAccess,
+      initialAccessEmails,
     ]);
     try {
       await OnchainCase.findOneAndUpdate(
@@ -133,11 +133,12 @@ exports.updateCaseStatusTx = async (req, res) => {
   }
 };
 
-// Prepare unsigned tx for assignAccess(bytes32 caseId, address user, bool canAccess)
+// Prepare unsigned tx for assignAccess(bytes32 caseId, string email, bool canAccess)
 exports.assignAccessTx = async (req, res) => {
   try {
-    const { caseId, user, canAccess = true, from } = req.body;
-    if (!user) return res.status(400).json({ message: "user is required" });
+    const { caseId, email, canAccess = true, from } = req.body;
+    if (!email || !email.trim())
+      return res.status(400).json({ message: "email is required" });
 
     const address = resolveContractAddress();
     if (!address) throw new Error("CaseRegistry address not configured");
@@ -146,7 +147,7 @@ exports.assignAccessTx = async (req, res) => {
     const iface = new ethers.Interface(CaseRegistryArtifact.abi);
     const data = iface.encodeFunctionData("assignAccess", [
       cid,
-      user,
+      email,
       canAccess,
     ]);
     const chainId = await resolveChainId();

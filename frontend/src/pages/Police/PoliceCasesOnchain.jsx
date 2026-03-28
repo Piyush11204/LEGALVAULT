@@ -191,7 +191,7 @@ const PoliceCasesOnchain = () => {
           ) : filteredCases.length === 0 ? (
             <p className="text-sm text-gray-500">No cases found.</p>
           ) : (
-            <div className="space-y-2 max-h-[520px] overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-130 overflow-y-auto pr-1">
               {filteredCases.map((c, idx) => (
                 <button
                   key={idx}

@@ -24,7 +24,7 @@ const PoliceCreateCase = () => {
   const [form, setForm] = useState({
     caseId: "",
     caseNumber: "",
-    initialAccess: "", // comma-separated addresses
+    initialAccess: "", // comma-separated emails
   });
 
   const [isLoading, setIsLoading] = useState(false);
@@ -64,7 +64,7 @@ const PoliceCreateCase = () => {
       setIsLoading(true);
       setStatus("preparing");
 
-      const initialAccessArray = parseInitialAccess(form.initialAccess);
+      const initialAccessEmails = parseInitialAccess(form.initialAccess);
 
       const resp = await fetch(`${API_BASE_URL}/cases/onchain/create`, {
         method: "POST",
@@ -75,7 +75,7 @@ const PoliceCreateCase = () => {
         body: JSON.stringify({
           caseId: form.caseId,
           caseNumber: form.caseNumber,
-          initialAccess: initialAccessArray,
+          initialAccessEmails,
           from: activeAccount.address,
         }),
       });
@@ -200,8 +200,8 @@ const PoliceCreateCase = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
-              <Users className="w-4 h-4" /> Initial Access (addresses, optional)
+            <label className="block text-sm font-medium text-gray-700 mb-2 items-center gap-2">
+              <Users className="w-4 h-4" /> Initial Access Emails (optional)
             </label>
             <input
               type="text"
@@ -209,12 +209,12 @@ const PoliceCreateCase = () => {
               value={form.initialAccess}
               onChange={handleChange}
               className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
-              placeholder="0xabc...,0xdef..."
+              placeholder="user1@example.com,user2@example.com"
               disabled={isLoading}
             />
             <p className="mt-1 text-xs text-gray-500">
-              Comma-separated addresses that should have access on creation.
-              Registrar is always granted access.
+              Comma-separated email identifiers that should have access on
+              creation. Registrar is managed on-chain.
             </p>
           </div>
 
