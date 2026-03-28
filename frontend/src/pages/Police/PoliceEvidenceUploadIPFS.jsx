@@ -368,7 +368,9 @@ const PoliceEvidenceUploadIPFS = () => {
       );
       setShowError(true);
       setBlockchainStep("idle");
-      notifyError(error?.message || "An error occurred during upload. Please try again.");
+      notifyError(
+        error?.message || "An error occurred during upload. Please try again.",
+      );
     } finally {
       setIsLoading(false);
     }
