@@ -250,7 +250,7 @@ const Login = () => {
 
             {/* KYC Notice */}
             <div className="flex items-start space-x-3 bg-blue-50 border border-blue-200 rounded-md p-3">
-              <Shield className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+              <Shield className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
               <p className="text-xs text-blue-800">
                 <strong>Aadhaar KYC Required:</strong> Some features require
                 Aadhaar verification for compliance with Government of India

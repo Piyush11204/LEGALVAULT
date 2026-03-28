@@ -8,19 +8,12 @@ interface ICaseRegistry {
 }
 
 contract EvidenceRegistry {
-    enum EvidenceStatus {
-        Submitted,
-        Verified,
-        Signed
-    }
-
     struct Evidence {
         string ipfsCID;
         string fileHash;
         string evidenceType;
         address uploader;
         uint256 timestamp;
-        EvidenceStatus status;
     }
 
     ICaseRegistry public caseRegistry;
@@ -28,8 +21,6 @@ contract EvidenceRegistry {
     mapping(bytes32 => bool) public frozen; // caseId => frozen flag
     bytes32[] private casesWithEvidence; // track caseIds that have at least one evidence
     mapping(bytes32 => bool) private hasEvidenceEntry; // de-dup caseIds in casesWithEvidence
-    mapping(address => bool) public forensicSigners;
-    mapping(address => bool) public roleAssigners;
 
     event EvidenceAdded(
         bytes32 indexed caseId,
@@ -37,15 +28,6 @@ contract EvidenceRegistry {
         string fileHash,
         string evidenceType,
         address indexed uploader,
-        uint256 timestamp
-    );
-
-    event EvidenceStatusUpdated(
-        bytes32 indexed caseId,
-        uint256 indexed index,
-        EvidenceStatus status,
-        address indexed actor,
-        string signatureHash,
         uint256 timestamp
     );
 
@@ -69,36 +51,6 @@ contract EvidenceRegistry {
         caseRegistry = ICaseRegistry(caseRegistryAddress);
     }
 
-    modifier onlyRegistrar() {
-        require(msg.sender == caseRegistry.registrar(), "Registrar only");
-        _;
-    }
-
-    modifier onlyAuthorizedVerifier() {
-        require(
-            msg.sender == caseRegistry.registrar() ||
-                caseRegistry.judges(msg.sender) ||
-                forensicSigners[msg.sender] ||
-                roleAssigners[msg.sender],
-            "Not authorized to verify"
-        );
-        _;
-    }
-
-    function setForensicSigner(
-        address user,
-        bool canSign
-    ) external onlyRegistrar {
-        forensicSigners[user] = canSign;
-    }
-
-    function setRoleAssigner(
-        address user,
-        bool canSign
-    ) external onlyRegistrar {
-        roleAssigners[user] = canSign;
-    }
-
     function addEvidence(
         bytes32 caseId,
         string calldata ipfsCID,
@@ -116,8 +68,7 @@ contract EvidenceRegistry {
             fileHash: fileHash,
             evidenceType: evidenceType,
             uploader: msg.sender,
-            timestamp: block.timestamp,
-            status: EvidenceStatus.Submitted
+            timestamp: block.timestamp
         });
         caseEvidence[caseId].push(ev);
 
@@ -148,29 +99,6 @@ contract EvidenceRegistry {
         bytes32 caseId
     ) external view returns (Evidence[] memory) {
         return caseEvidence[caseId];
-    }
-
-    function updateEvidenceStatus(
-        bytes32 caseId,
-        uint256 index,
-        EvidenceStatus newStatus,
-        string calldata signatureHash
-    ) external onlyAuthorizedVerifier {
-        require(caseRegistry.exists(caseId), "Case not found");
-        require(!frozen[caseId], "Case evidence frozen");
-        require(bytes(signatureHash).length > 0, "signatureHash required");
-        require(index < caseEvidence[caseId].length, "Invalid index");
-
-        caseEvidence[caseId][index].status = newStatus;
-
-        emit EvidenceStatusUpdated(
-            caseId,
-            index,
-            newStatus,
-            msg.sender,
-            signatureHash,
-            block.timestamp
-        );
     }
 
     // Returns all caseIds that have evidence along with their evidence lists

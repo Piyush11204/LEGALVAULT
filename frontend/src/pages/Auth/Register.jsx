@@ -72,7 +72,7 @@ const Register = () => {
       setError("Email is required");
       return false;
     }
-    if (!/^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$/.test(formData.email)) {
+    if (!/^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$/.test(formData.email)) {
       setError("Please enter a valid email address");
       return false;
     }
@@ -150,7 +150,7 @@ const Register = () => {
     }
   };
 
-  const handleKYCSuccess = (kycData) => {
+  const handleKYCSuccess = () => {
     // KYC verification successful during registration
     setShowKYCModal(false);
     setSuccess(
@@ -187,7 +187,7 @@ const Register = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 via-white to-green-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-orange-50 via-white to-green-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
         {/* Header */}
         <div className="text-center">
@@ -386,7 +386,7 @@ const Register = () => {
 
             {/* Aadhaar KYC Notice */}
             <div className="flex items-start space-x-3 bg-green-50 border border-green-200 rounded-md p-3">
-              <Shield className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
+              <Shield className="w-5 h-5 text-green-600 shrink-0 mt-0.5" />
               <p className="text-xs text-green-800">
                 <strong>Aadhaar Verification:</strong> After registration,
                 you'll need to verify your Aadhaar number for compliance with

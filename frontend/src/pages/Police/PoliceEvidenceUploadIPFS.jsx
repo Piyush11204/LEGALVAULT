@@ -18,6 +18,7 @@ import {
 import { DEFAULT_CHAIN } from "../../utils/thirdwebConfig";
 import { client } from "../../utils/thirdwebClient";
 import { useAuth } from "../../context/AuthContext";
+import { toast } from "react-toastify";
 
 const PoliceEvidenceUploadIPFS = () => {
   const API_BASE_URL =
@@ -119,6 +120,9 @@ const PoliceEvidenceUploadIPFS = () => {
     return file.size <= MAX_FILE_SIZE;
   };
 
+  const notifyError = (message) => toast.error(message);
+  const notifySuccess = (message) => toast.success(message);
+
   const formatFileSize = (bytes) => {
     if (bytes === 0) return "0 Bytes";
     const k = 1024;
@@ -155,6 +159,9 @@ const PoliceEvidenceUploadIPFS = () => {
         "Invalid file type. Please upload: Photos (JPEG, PNG), Videos (MP4), Documents (PDF, DOC, DOCX, etc.), Audio (MP3, WAV), or Archives (ZIP, RAR)",
       );
       setShowError(true);
+      notifyError(
+        "Invalid file type. Allowed: JPEG, PNG, MP4, PDF/DOC/DOCX, XLS/XLSX/TXT, MP3/WAV, ZIP/RAR.",
+      );
       setTimeout(() => setShowError(false), 5000);
       return;
     }
@@ -165,6 +172,9 @@ const PoliceEvidenceUploadIPFS = () => {
         `File size exceeds 100MB limit. Your file is ${formatFileSize(file.size)}`,
       );
       setShowError(true);
+      notifyError(
+        `File size exceeds 100MB limit. Your file is ${formatFileSize(file.size)}`,
+      );
       setTimeout(() => setShowError(false), 5000);
       return;
     }
@@ -197,6 +207,7 @@ const PoliceEvidenceUploadIPFS = () => {
     if (!formData.file) {
       setErrorMessage("Please select a file to upload");
       setShowError(true);
+      notifyError("Please select a file to upload");
       return;
     }
 
@@ -205,24 +216,28 @@ const PoliceEvidenceUploadIPFS = () => {
         "Selected file is empty. Please choose a non-empty file.",
       );
       setShowError(true);
+      notifyError("Selected file is empty. Please choose a non-empty file.");
       return;
     }
 
     if (!formData.caseId.trim()) {
       setErrorMessage("Please enter a case ID");
       setShowError(true);
+      notifyError("Please enter a case ID");
       return;
     }
 
     if (!formData.evidenceType.trim()) {
       setErrorMessage("Please select an evidence type");
       setShowError(true);
+      notifyError("Please select an evidence type");
       return;
     }
 
     if (!activeAccount?.address) {
       setErrorMessage("Please connect your wallet before uploading.");
       setShowError(true);
+      notifyError("Please connect your wallet before uploading.");
       return;
     }
 
@@ -267,6 +282,7 @@ const PoliceEvidenceUploadIPFS = () => {
         "Evidence uploaded to IPFS. Preparing transaction for signature...",
       );
       setShowSuccess(true);
+      notifySuccess("Evidence uploaded to IPFS. Preparing transaction...");
 
       // Step 2: Ask backend for unsigned tx targeting EvidenceRegistry
       const onchainResponse = await fetch(
@@ -335,6 +351,7 @@ const PoliceEvidenceUploadIPFS = () => {
         `Evidence transaction submitted!\nTransaction: ${txHash}\nIPFS CID: ${ipfsData.cid}`,
       );
       setShowSuccess(true);
+      notifySuccess("Evidence transaction submitted to the network.");
 
       setFormData({
         file: null,
@@ -351,6 +368,9 @@ const PoliceEvidenceUploadIPFS = () => {
       );
       setShowError(true);
       setBlockchainStep("idle");
+      notifyError(
+        error?.message || "An error occurred during upload. Please try again.",
+      );
     } finally {
       setIsLoading(false);
     }
