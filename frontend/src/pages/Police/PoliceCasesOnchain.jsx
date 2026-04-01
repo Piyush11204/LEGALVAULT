@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { AlertCircle, FileText, Loader, Search, Shield } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
 
 const PoliceCasesOnchain = () => {
   const API_BASE_URL =
@@ -8,7 +8,6 @@ const PoliceCasesOnchain = () => {
   const IPFS_GATEWAY =
     import.meta.env.VITE_IPFS_GATEWAY || "https://ipfs.io/ipfs";
 
-  const navigate = useNavigate();
   const [cases, setCases] = useState([]);
   const [filteredCases, setFilteredCases] = useState([]);
   const [search, setSearch] = useState("");
@@ -20,8 +19,16 @@ const PoliceCasesOnchain = () => {
   const [isLoadingEvidence, setIsLoadingEvidence] = useState(false);
   const [error, setError] = useState("");
 
-  const token =
-    typeof window !== "undefined" ? localStorage.getItem("token") : null;
+  const { token } = useAuth();
+
+  const formatTimestamp = (value) => {
+    if (value === undefined || value === null) return "";
+    const num = Number(value);
+    if (Number.isNaN(num) || num <= 0) return String(value);
+    const date = new Date(num * 1000);
+    if (Number.isNaN(date.getTime())) return String(value);
+    return date.toLocaleString();
+  };
 
   const fetchCases = async () => {
     try {
@@ -87,23 +94,21 @@ const PoliceCasesOnchain = () => {
     try {
       setIsLoadingEvidence(true);
       setError("");
-      const resp = await fetch(
-        `${API_BASE_URL}/evidence/onchain/${caseIdHex}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+      const resp = await fetch(`${API_BASE_URL}/evidence/onchain`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
         },
-      );
+      });
       if (!resp.ok) {
         const err = await resp.json().catch(() => ({}));
         throw new Error(err.message || "Failed to load evidence");
       }
       const data = await resp.json();
-      setEvidence(data.evidence || []);
-      setFilteredEvidence(
-        applyEvidenceFilter(data.evidence || [], evidenceSearch),
-      );
+      const all = data.cases || [];
+      const found = all.find((c) => c.caseId === caseIdHex);
+      const list = found?.evidence || [];
+      setEvidence(list);
+      setFilteredEvidence(applyEvidenceFilter(list, evidenceSearch));
     } catch (err) {
       setError(err.message || "Failed to load evidence");
     } finally {
@@ -112,8 +117,9 @@ const PoliceCasesOnchain = () => {
   };
 
   useEffect(() => {
+    if (!token) return;
     fetchCases();
-  }, []);
+  }, [token]);
 
   const handleSelectCase = (c) => {
     setSelectedCase(c);
@@ -185,7 +191,7 @@ const PoliceCasesOnchain = () => {
           ) : filteredCases.length === 0 ? (
             <p className="text-sm text-gray-500">No cases found.</p>
           ) : (
-            <div className="space-y-2 max-h-[520px] overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-130 overflow-y-auto pr-1">
               {filteredCases.map((c, idx) => (
                 <button
                   key={idx}
@@ -291,9 +297,9 @@ const PoliceCasesOnchain = () => {
                           >
                             View evidence
                           </a>
-                          <span className="text-xs text-gray-500 break-all">
+                          {/* <span className="text-xs text-gray-500 break-all">
                             CID: {ev.ipfsCID}
-                          </span>
+                          </span> */}
                         </div>
                         <p className="text-sm text-gray-700">
                           <span className="font-semibold">Type:</span>{" "}
@@ -303,8 +309,9 @@ const PoliceCasesOnchain = () => {
                           Uploader: {ev.uploader}
                         </p>
                         <p className="text-xs text-gray-500">
-                          Timestamp:{" "}
-                          {ev.timestamp?.toString?.() || ev.timestamp}
+                          {/* Timestamp:{" "} */}
+                          Timestamp: {formatTimestamp(ev.timestamp)}
+                          {/* {ev.timestamp?.toString?.() || ev.timestamp} */}
                         </p>
                       </div>
                     ))}

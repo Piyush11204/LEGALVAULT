@@ -17,10 +17,14 @@ import {
 } from "lucide-react";
 import { DEFAULT_CHAIN } from "../../utils/thirdwebConfig";
 import { client } from "../../utils/thirdwebClient";
+import { useAuth } from "../../context/AuthContext";
+import { toast } from "react-toastify";
 
 const PoliceEvidenceUploadIPFS = () => {
   const API_BASE_URL =
     import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+
+  const { token } = useAuth();
 
   const [isLoading, setIsLoading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -116,6 +120,9 @@ const PoliceEvidenceUploadIPFS = () => {
     return file.size <= MAX_FILE_SIZE;
   };
 
+  const notifyError = (message) => toast.error(message);
+  const notifySuccess = (message) => toast.success(message);
+
   const formatFileSize = (bytes) => {
     if (bytes === 0) return "0 Bytes";
     const k = 1024;
@@ -152,6 +159,9 @@ const PoliceEvidenceUploadIPFS = () => {
         "Invalid file type. Please upload: Photos (JPEG, PNG), Videos (MP4), Documents (PDF, DOC, DOCX, etc.), Audio (MP3, WAV), or Archives (ZIP, RAR)",
       );
       setShowError(true);
+      notifyError(
+        "Invalid file type. Allowed: JPEG, PNG, MP4, PDF/DOC/DOCX, XLS/XLSX/TXT, MP3/WAV, ZIP/RAR.",
+      );
       setTimeout(() => setShowError(false), 5000);
       return;
     }
@@ -162,6 +172,9 @@ const PoliceEvidenceUploadIPFS = () => {
         `File size exceeds 100MB limit. Your file is ${formatFileSize(file.size)}`,
       );
       setShowError(true);
+      notifyError(
+        `File size exceeds 100MB limit. Your file is ${formatFileSize(file.size)}`,
+      );
       setTimeout(() => setShowError(false), 5000);
       return;
     }
@@ -194,24 +207,37 @@ const PoliceEvidenceUploadIPFS = () => {
     if (!formData.file) {
       setErrorMessage("Please select a file to upload");
       setShowError(true);
+      notifyError("Please select a file to upload");
+      return;
+    }
+
+    if (formData.file.size === 0) {
+      setErrorMessage(
+        "Selected file is empty. Please choose a non-empty file.",
+      );
+      setShowError(true);
+      notifyError("Selected file is empty. Please choose a non-empty file.");
       return;
     }
 
     if (!formData.caseId.trim()) {
       setErrorMessage("Please enter a case ID");
       setShowError(true);
+      notifyError("Please enter a case ID");
       return;
     }
 
     if (!formData.evidenceType.trim()) {
       setErrorMessage("Please select an evidence type");
       setShowError(true);
+      notifyError("Please select an evidence type");
       return;
     }
 
     if (!activeAccount?.address) {
       setErrorMessage("Please connect your wallet before uploading.");
       setShowError(true);
+      notifyError("Please connect your wallet before uploading.");
       return;
     }
 
@@ -226,15 +252,13 @@ const PoliceEvidenceUploadIPFS = () => {
       uploadFormData.append("evidenceType", formData.evidenceType);
       uploadFormData.append("description", formData.description);
 
-      const token = localStorage.getItem("token");
-
       // Step 1: Upload to IPFS (reuse existing endpoint)
       const uploadResponse = await fetch(
         `${API_BASE_URL}/evidence/upload/ipfs`,
         {
           method: "POST",
           headers: {
-            Authorization: `Bearer ${token}`,
+            Authorization: token ? `Bearer ${token}` : undefined,
           },
           body: uploadFormData,
         },
@@ -258,6 +282,7 @@ const PoliceEvidenceUploadIPFS = () => {
         "Evidence uploaded to IPFS. Preparing transaction for signature...",
       );
       setShowSuccess(true);
+      notifySuccess("Evidence uploaded to IPFS. Preparing transaction...");
 
       // Step 2: Ask backend for unsigned tx targeting EvidenceRegistry
       const onchainResponse = await fetch(
@@ -266,7 +291,7 @@ const PoliceEvidenceUploadIPFS = () => {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
+            Authorization: token ? `Bearer ${token}` : undefined,
           },
           body: JSON.stringify({
             caseId: formData.caseId,
@@ -326,6 +351,7 @@ const PoliceEvidenceUploadIPFS = () => {
         `Evidence transaction submitted!\nTransaction: ${txHash}\nIPFS CID: ${ipfsData.cid}`,
       );
       setShowSuccess(true);
+      notifySuccess("Evidence transaction submitted to the network.");
 
       setFormData({
         file: null,
@@ -342,6 +368,9 @@ const PoliceEvidenceUploadIPFS = () => {
       );
       setShowError(true);
       setBlockchainStep("idle");
+      notifyError(
+        error?.message || "An error occurred during upload. Please try again.",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -375,7 +404,7 @@ const PoliceEvidenceUploadIPFS = () => {
         {/* Alert Messages */}
         {showError && (
           <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start">
-            <AlertCircle className="w-5 h-5 text-red-600 mt-0.5 mr-3 flex-shrink-0" />
+            <AlertCircle className="w-5 h-5 text-red-600 mt-0.5 mr-3 shrink-0" />
             <div>
               <h3 className="text-sm font-medium text-red-800">Error</h3>
               <p className="text-sm text-red-700 mt-1 whitespace-pre-line">
@@ -394,7 +423,7 @@ const PoliceEvidenceUploadIPFS = () => {
         {showSuccess && uploadedData && (
           <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg">
             <div className="flex items-start">
-              <CheckCircle className="w-5 h-5 text-green-600 mt-0.5 mr-3 flex-shrink-0" />
+              <CheckCircle className="w-5 h-5 text-green-600 mt-0.5 mr-3 shrink-0" />
               <div className="flex-1">
                 <h3 className="text-sm font-medium text-green-800">
                   Upload Successful!
@@ -674,7 +703,7 @@ const PoliceEvidenceUploadIPFS = () => {
             {/* Info Box */}
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
               <div className="flex">
-                <div className="flex-shrink-0">
+                <div className="shrink-0">
                   <FileJson className="h-5 w-5 text-blue-400" />
                 </div>
                 <div className="ml-3">

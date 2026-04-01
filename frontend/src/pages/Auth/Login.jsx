@@ -1,44 +1,61 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { Scale, Eye, EyeOff, AlertCircle, Shield } from 'lucide-react';
-import KYCModal from '../../components/KYCModal';
-
+import React, { useState, useEffect } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import { Scale, Eye, EyeOff, AlertCircle, Shield } from "lucide-react";
+import KYCModal from "../../components/KYCModal";
+import { useAuth } from "../../context/AuthContext";
+const dashboardRoutes = {
+  admin: "/admin-dashboard",
+  police: "/police-dashboard",
+  lawyer: "/lawyer-dashboard",
+  judge: "/judge-dashboard",
+  forensic_expert: "/forensic-dashboard",
+  user: "/dashboard",
+};
 const Login = () => {
   const [formData, setFormData] = useState({
-    email: '',
-    password: ''
+    email: "",
+    password: "",
   });
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [showKYCModal, setShowKYCModal] = useState(false);
   const [kycRequired, setKycRequired] = useState(false);
   const [tempUserData, setTempUserData] = useState(null);
   const [tempToken, setTempToken] = useState(null);
   const navigate = useNavigate();
+  const { login, isAuthenticated, isReady, user } = useAuth();
 
-  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+  const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
+  // Redirect if already logged in
+  useEffect(() => {
+    if (isReady && isAuthenticated && user) {
+      const redirectPath = dashboardRoutes[user.role] || "/dashboard";
+      navigate(redirectPath, { replace: true });
+    }
+  }, [isReady, isAuthenticated, user, navigate]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
     // Clear error when user starts typing
-    if (error) setError('');
+    if (error) setError("");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    setError('');
+    setError("");
 
     try {
       const response = await fetch(`${API_URL}/auth/login`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify(formData),
       });
@@ -47,7 +64,7 @@ const Login = () => {
 
       if (response.ok) {
         // Check if KYC is required for this user
-        if (data.user.kycStatus !== 'verified') {
+        if (data.user.kycStatus !== "verified") {
           // Store token and user data temporarily
           setTempToken(data.token);
           setTempUserData(data.user);
@@ -58,60 +75,58 @@ const Login = () => {
           completeLogin(data);
         }
       } else {
-        setError(data.message || 'Login failed');
+        setError(data.message || "Login failed");
       }
     } catch (error) {
-      console.error('Login error:', error);
-      setError('Network error. Please check if the server is running.');
+      console.error("Login error:", error);
+      setError("Network error. Please check if the server is running.");
     } finally {
       setLoading(false);
     }
   };
 
   const completeLogin = (data) => {
-    // Store user data and token
-    localStorage.setItem('token', data.token);
-    localStorage.setItem('user', JSON.stringify(data.user));
-    
+    // Store user data and token in context + storage
+    login(data.user, data.token);
+
     // Redirect based on role
-    const dashboardRoutes = {
-      'admin': '/admin-dashboard',
-      'police': '/police-dashboard',
-      'lawyer': '/lawyer-dashboard',
-      'judge': '/judge-dashboard',
-      'forensic_expert': '/forensic-dashboard',
-      'user': '/dashboard'
-    };
-    
-    const redirectPath = dashboardRoutes[data.user.role] || '/dashboard';
+    // const dashboardRoutes = {
+    //   admin: "/admin-dashboard",
+    //   police: "/police-dashboard",
+    //   lawyer: "/lawyer-dashboard",
+    //   judge: "/judge-dashboard",
+    //   forensic_expert: "/forensic-dashboard",
+    //   user: "/dashboard",
+    // };
+
+    const redirectPath = dashboardRoutes[data.user.role] || "/dashboard";
     navigate(redirectPath);
   };
 
-  const handleKYCSuccess = (kycData) => {
+  const handleKYCSuccess = () => {
     // KYC verification successful
     // Use stored token and user data to complete login
     if (tempToken && tempUserData) {
       const userData = {
         ...tempUserData,
-        kycStatus: 'verified'
+        kycStatus: "verified",
       };
-      
-      localStorage.setItem('token', tempToken);
-      localStorage.setItem('user', JSON.stringify(userData));
-      
+
+      login(userData, tempToken);
+
       setShowKYCModal(false);
-      
+
       // Redirect based on role
-      const dashboardRoutes = {
-        'admin': '/admin-dashboard',
-        'police': '/police-dashboard',
-        'lawyer': '/lawyer-dashboard',
-        'judge': '/judge-dashboard',
-        'forensic_expert': '/forensic-dashboard',
-        'user': '/dashboard'
-      };
-      
-      const redirectPath = dashboardRoutes[tempUserData.role] || '/dashboard';
+      // const dashboardRoutes = {
+      //   admin: "/admin-dashboard",
+      //   police: "/police-dashboard",
+      //   lawyer: "/lawyer-dashboard",
+      //   judge: "/judge-dashboard",
+      //   forensic_expert: "/forensic-dashboard",
+      //   user: "/dashboard",
+      // };
+
+      const redirectPath = dashboardRoutes[tempUserData.role] || "/dashboard";
       navigate(redirectPath);
     }
   };
@@ -124,7 +139,7 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 via-white to-green-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-orange-50 via-white to-green-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
         {/* Header */}
         <div className="text-center">
@@ -155,7 +170,10 @@ const Login = () => {
             )}
 
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+              <label
+                htmlFor="email"
+                className="block text-sm font-medium text-gray-700"
+              >
                 Email Address
               </label>
               <input
@@ -172,7 +190,10 @@ const Login = () => {
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+              <label
+                htmlFor="password"
+                className="block text-sm font-medium text-gray-700"
+              >
                 Password
               </label>
               <div className="mt-1 relative">
@@ -209,13 +230,19 @@ const Login = () => {
                   type="checkbox"
                   className="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300 rounded"
                 />
-                <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-900">
+                <label
+                  htmlFor="remember-me"
+                  className="ml-2 block text-sm text-gray-900"
+                >
                   Remember me
                 </label>
               </div>
 
               <div className="text-sm">
-                <a href="/forgot-password" className="font-medium text-orange-600 hover:text-orange-500">
+                <a
+                  href="/forgot-password"
+                  className="font-medium text-orange-600 hover:text-orange-500"
+                >
                   Forgot your password?
                 </a>
               </div>
@@ -223,9 +250,11 @@ const Login = () => {
 
             {/* KYC Notice */}
             <div className="flex items-start space-x-3 bg-blue-50 border border-blue-200 rounded-md p-3">
-              <Shield className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+              <Shield className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
               <p className="text-xs text-blue-800">
-                <strong>Aadhaar KYC Required:</strong> Some features require Aadhaar verification for compliance with Government of India regulations.
+                <strong>Aadhaar KYC Required:</strong> Some features require
+                Aadhaar verification for compliance with Government of India
+                regulations.
               </p>
             </div>
 
@@ -241,7 +270,7 @@ const Login = () => {
                     Signing in...
                   </div>
                 ) : (
-                  'Sign in'
+                  "Sign in"
                 )}
               </button>
             </div>
@@ -253,7 +282,9 @@ const Login = () => {
                 <div className="w-full border-t border-gray-300" />
               </div>
               <div className="relative flex justify-center text-sm">
-                <span className="px-2 bg-white text-gray-500">New to the system?</span>
+                <span className="px-2 bg-white text-gray-500">
+                  New to the system?
+                </span>
               </div>
             </div>
 
@@ -271,7 +302,9 @@ const Login = () => {
         {/* Footer */}
         <div className="text-center text-xs text-gray-500">
           <p>Secured by Blockchain Technology & Aadhaar Authentication</p>
-          <p className="mt-1">© 2024 Government of India. All rights reserved.</p>
+          <p className="mt-1">
+            © 2024 Government of India. All rights reserved.
+          </p>
         </div>
       </div>
 

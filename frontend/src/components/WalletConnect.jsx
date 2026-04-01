@@ -1,127 +1,47 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { Wallet, X, AlertCircle } from "lucide-react";
-import { useActiveAccount, ConnectButton } from "thirdweb/react";
-import {
-  WALLET_CONNECTED_ROLES,
-  DEFAULT_CHAIN,
-} from "../utils/thirdwebConfig.js";
+import { ConnectButton } from "thirdweb/react";
+import { DEFAULT_CHAIN } from "../utils/thirdwebConfig.js";
 import { client } from "../utils/thirdwebClient.js";
 import { createWallet } from "thirdweb/wallets";
-import { walletAuthService } from "../services/walletAuthService.js";
+import { useWallet } from "../context/WalletContext";
 
 /**
  * WalletConnect Component
  * Allows authenticated users with specific roles to connect their blockchain wallets
  * Integrated with wallet linking and hybrid auth (email + wallet)
  */
-const WalletConnect = ({ user, isCompact = false }) => {
+const WalletConnect = ({ isCompact = false }) => {
+  const {
+    walletAddress,
+    isConnected,
+    linkedWallets,
+    isLinking,
+    error,
+    isWalletEligible,
+    linkActiveWallet,
+    refreshLinkedWallets,
+    disconnectWallet,
+  } = useWallet();
+
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [walletAddress, setWalletAddress] = useState(null);
-  const [isConnected, setIsConnected] = useState(false);
-  const [linkedWallets, setLinkedWallets] = useState([]);
-  const [isLinking, setIsLinking] = useState(false);
   const [linkError, setLinkError] = useState(null);
-
-  const activeAccount = useActiveAccount();
-
-  // Check if user role is allowed to connect wallet
-  const isWalletEligible = user && WALLET_CONNECTED_ROLES.includes(user.role);
-
-  // Load linked wallets on component mount
   useEffect(() => {
-    if (user && isWalletEligible) {
-      loadLinkedWallets();
+    if (isWalletEligible) {
+      refreshLinkedWallets();
     }
-  }, [user, isWalletEligible]);
+  }, [isWalletEligible]);
 
-  // Update connection status when active account changes
   useEffect(() => {
-    if (activeAccount) {
-      setWalletAddress(activeAccount.address);
-      setIsConnected(true);
-      // Store wallet connection in localStorage
-      localStorage.setItem(
-        "userWallet",
-        JSON.stringify({
-          address: activeAccount.address,
-          timestamp: new Date().toISOString(),
-          role: user.role,
-        }),
-      );
-
-      // Check if this wallet is already linked
-      checkIfWalletLinked(activeAccount.address);
-    } else {
-      setWalletAddress(null);
-      setIsConnected(false);
-    }
-  }, [activeAccount, user.role]);
-
-  const checkIfWalletLinked = async (address) => {
-    try {
-      const isLinked = await walletAuthService.isWalletLinked(address);
-      if (isLinked) {
-        console.log("Wallet is already linked to this account");
-      }
-    } catch (error) {
-      console.error("Error checking wallet link status:", error);
-    }
-  };
-
-  const loadLinkedWallets = async () => {
-    try {
-      const wallets = await walletAuthService.getLinkedWallets();
-      setLinkedWallets(wallets || []);
-    } catch (error) {
-      console.error("Error loading linked wallets:", error);
-    }
-  };
-
-  const handleDisconnect = () => {
-    setWalletAddress(null);
-    setIsConnected(false);
-    localStorage.removeItem("userWallet");
-  };
+    setLinkError(error || null);
+  }, [error]);
 
   // Manual wallet linking - sign message directly with connected wallet
   const handleLinkWallet = async () => {
-    if (!activeAccount) {
-      setLinkError("No wallet connected. Please connect your wallet first.");
-      return;
-    }
-
     try {
-      setIsLinking(true);
       setLinkError(null);
-
-      const address = activeAccount.address;
-      console.log("Starting wallet linking for:", address);
-
-      // 1. Get the verification message from backend
-      const payload =
-        await walletAuthService.generateVerificationMessage(address);
-      console.log(
-        "Verification message generated:",
-        payload.message.slice(0, 50) + "...",
-      );
-
-      // 2. Sign the message using the connected wallet
-      console.log("Requesting signature from wallet...");
-      const signature = await activeAccount.signMessage({
-        message: payload.message,
-      });
-      console.log("Signature received:", signature.slice(0, 20) + "...");
-
-      // 3. Send to backend for verification and linking
-      const result = await walletAuthService.addWalletToAccount(
-        address,
-        signature,
-        payload.message, // Send the EXACT message that was signed
-      );
-
-      if (result.success) {
-        await loadLinkedWallets();
-        console.log("✅ Wallet linked successfully!");
+      const result = await linkActiveWallet();
+      if (result?.success) {
         setLinkError(null);
       }
     } catch (error) {
@@ -131,9 +51,11 @@ const WalletConnect = ({ user, isCompact = false }) => {
         error.message ||
         "Failed to link wallet";
       setLinkError(errorMsg);
-    } finally {
-      setIsLinking(false);
     }
+  };
+
+  const handleDisconnect = () => {
+    disconnectWallet();
   };
 
   if (!isWalletEligible) {
@@ -151,7 +73,7 @@ const WalletConnect = ({ user, isCompact = false }) => {
   // Compact view for header
   if (isCompact) {
     return (
-      <div className="relative ">
+      <div className="relative border ">
         <button
           onClick={() => setIsModalOpen(true)}
           className={`flex items-center space-x-2 px-3 py-1.5 rounded-lg transition-all duration-200 text-sm font-medium ${

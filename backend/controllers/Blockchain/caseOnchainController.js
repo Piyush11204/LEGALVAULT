@@ -1,8 +1,9 @@
 const { ethers } = require("ethers");
-const logger = require("../utils/logger");
+const logger = require("../../utils/logger");
+const OnchainCase = require("../../models/OnchainCase");
 
-const deployments = require("../../Blockchain/deployments.json");
-const CaseRegistryArtifact = require("../../Blockchain/artifacts/contracts/CaseRegistry.sol/CaseRegistry.json");
+const deployments = require("../../../Blockchain/deployments.json");
+const CaseRegistryArtifact = require("../../../Blockchain/artifacts/contracts/CaseRegistry.sol/CaseRegistry.json");
 
 const resolveNetwork = () =>
   process.env.HARDHAT_NETWORK ||
@@ -49,10 +50,10 @@ const formatCase = (c) => ({
   timestampCreated: Number(c.timestampCreated),
 });
 
-// Prepare unsigned tx for createCase(bytes32 caseId, string caseNumber, address[] initialAccess)
+// Prepare unsigned tx for createCase(bytes32 caseId, string caseNumber, string[] initialAccessEmails)
 exports.createCaseTx = async (req, res) => {
   try {
-    const { caseId, caseNumber, initialAccess = ["Police"], from } = req.body;
+    const { caseId, caseNumber, initialAccessEmails = [], from } = req.body;
     if (!caseNumber || !caseNumber.trim()) {
       return res.status(400).json({ message: "caseNumber is required" });
     }
@@ -65,8 +66,19 @@ exports.createCaseTx = async (req, res) => {
     const data = iface.encodeFunctionData("createCase", [
       cid,
       caseNumber,
-      initialAccess,
+      initialAccessEmails,
     ]);
+    try {
+      await OnchainCase.findOneAndUpdate(
+        { caseId: cid },
+        { caseId: cid, caseNumber },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      );
+    } catch (error) {
+      logger.error("Failed to insert case into database", {
+        error: error.message,
+      });
+    }
     const chainId = await resolveChainId();
 
     const tx = { to: address, data, value: "0", chainId };
@@ -121,11 +133,12 @@ exports.updateCaseStatusTx = async (req, res) => {
   }
 };
 
-// Prepare unsigned tx for assignAccess(bytes32 caseId, address user, bool canAccess)
+// Prepare unsigned tx for assignAccess(bytes32 caseId, string email, bool canAccess)
 exports.assignAccessTx = async (req, res) => {
   try {
-    const { caseId, user, canAccess = true, from } = req.body;
-    if (!user) return res.status(400).json({ message: "user is required" });
+    const { caseId, email, canAccess = true, from } = req.body;
+    if (!email || !email.trim())
+      return res.status(400).json({ message: "email is required" });
 
     const address = resolveContractAddress();
     if (!address) throw new Error("CaseRegistry address not configured");
@@ -134,7 +147,7 @@ exports.assignAccessTx = async (req, res) => {
     const iface = new ethers.Interface(CaseRegistryArtifact.abi);
     const data = iface.encodeFunctionData("assignAccess", [
       cid,
-      user,
+      email,
       canAccess,
     ]);
     const chainId = await resolveChainId();
@@ -177,11 +190,9 @@ exports.getAllCasesOnchain = async (_req, res) => {
     const contract = getContractRead();
     const cases = await contract.getAllCases();
     const normalized = cases.map(formatCase);
-    res.json({ success: true, cases: normalized });
+    res.json({ success: true, cases: normalized, count: normalized.length });
   } catch (error) {
     // If the deployed contract is the older version without getAllCases/getCaseIds, surface a clear hint
-    const hint =
-      "getAllCases is not available on the deployed CaseRegistry. Redeploy the updated contract (with caseIds/getAllCases) and set CASE_REGISTRY_ADDRESS.";
     logger.error("getAllCasesOnchain failed", { error: error.message, hint });
     res.status(400).json({ message: `${error.message}. ${hint}` });
   }

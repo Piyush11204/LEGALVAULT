@@ -8,12 +8,14 @@ import {
 import { ThirdwebProvider } from "thirdweb/react";
 import { DEFAULT_CHAIN } from "./utils/thirdwebConfig";
 import { client } from "./utils/thirdwebClient";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import { WalletProvider } from "./context/WalletContext";
 import Header from "./components/layout/Header";
 import Footer from "./components/layout/Footer";
 import AdminLayout from "./components/layout/AdminLayout";
 import RoleAssignerLayout from "./components/layout/RoleAssignerLayout";
 import "./App.css";
-
+import { ToastContainer } from "react-toastify";
 // Import your page components
 import Login from "./pages/Auth/Login";
 import Register from "./pages/Auth/Register";
@@ -29,7 +31,7 @@ import BlogManagement from "./pages/Admin/BlogManagement";
 import PoliceDashboard from "./pages/Police/PoliceDashboard";
 import LawyerDashboard from "./pages/Lawyer/LawyerDashboard";
 import JudgeDashboard from "./pages/JudgeDashboard";
-import ForensicDashboard from "./pages/ForensicDashboard";
+import ForensicDashboard from "./pages/Forensic/ForensicDashboard";
 import Evidence from "./pages/Evidence";
 import Cases from "./pages/Cases";
 import Users from "./pages/Users";
@@ -56,6 +58,7 @@ import MyCases from "./pages/MyCases";
 import PoliceEvidenceUploadIPFS from "./pages/Police/PoliceEvidenceUploadIPFS";
 import PoliceCreateCase from "./pages/Police/PoliceCreateCase";
 import PoliceCasesOnchain from "./pages/Police/PoliceCasesOnchain";
+import ScrollTop from "./components/layout/ScrollTop";
 
 // Protected Route Component
 
@@ -64,42 +67,49 @@ const ProtectedRoute = ({
   adminOnly = false,
   roleAssignerOnly = false,
 }) => {
-  const token = localStorage.getItem("token");
-  const user = localStorage.getItem("user");
+  const { isAuthenticated, user, isReady } = useAuth();
 
-  if (!token || !user) {
+  if (!isReady) {
+    return null;
+  }
+
+  if (!user || !isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
 
-  if (adminOnly) {
-    const userData = JSON.parse(user);
-    if (userData.role !== "admin") {
-      return <Navigate to="/dashboard" replace />;
-    }
+  if (adminOnly && user?.role !== "admin") {
+    return <Navigate to="/dashboard" replace />;
   }
 
-  if (roleAssignerOnly) {
-    const userData = JSON.parse(user);
-    if (userData.role !== "role_assigner") {
-      return <Navigate to="/dashboard" replace />;
-    }
-  }
-
-  if (roleAssignerOnly) {
-    const userData = JSON.parse(user);
-    if (userData.role !== "role_assigner") {
-      return <Navigate to="/dashboard" replace />;
-    }
-  }
-
-  if (roleAssignerOnly) {
-    const userData = JSON.parse(user);
-    if (userData.role !== 'role_assigner') {
-      return <Navigate to="/dashboard" replace />;
-    }
+  if (roleAssignerOnly && user?.role !== "role_assigner") {
+    return <Navigate to="/dashboard" replace />;
   }
 
   return children;
+};
+
+// Smart Redirect Component for root route
+const SmartRedirect = () => {
+  const { isAuthenticated, user, isReady } = useAuth();
+
+  if (!isReady) {
+    return null;
+  }
+
+  if (isAuthenticated && user) {
+    const dashboardRoutes = {
+      admin: "/admin-dashboard",
+      police: "/police-dashboard",
+      lawyer: "/lawyer-dashboard",
+      judge: "/judge-dashboard",
+      forensic_expert: "/forensic-dashboard",
+      user: "/dashboard",
+    };
+    const redirectPath = dashboardRoutes[user.role] || "/dashboard";
+    return <Navigate to={redirectPath} replace />;
+  }
+
+  return <Navigate to="/login" replace />;
 };
 
 // Layout Component for authenticated pages
@@ -108,6 +118,12 @@ const AuthenticatedLayout = ({ children }) => {
     <div className="min-h-screen flex flex-col bg-gray-50">
       <Header />
       <main className="flex-1 mt-16">{children}</main>
+      <ScrollTop />
+      <ToastContainer
+        position="top-right"
+        autoClose={5000}
+        hideProgressBar={false}
+      />
       <Footer />
       <ChatbotEnhanced />
     </div>
@@ -149,559 +165,563 @@ const AdminBackup = () => (
 function App() {
   return (
     <ThirdwebProvider client={client} supportedChains={[DEFAULT_CHAIN]}>
-      <Router>
-        <Routes>
-          {/* Public Routes */}
-          <Route
-            path="/login"
-            element={
-              <PublicLayout>
-                <Login />
-              </PublicLayout>
-            }
-          />
+      <AuthProvider>
+        <WalletProvider>
+          <Router>
+            <Routes>
+              {/* Public Routes */}
+              <Route
+                path="/login"
+                element={
+                  <PublicLayout>
+                    <Login />
+                  </PublicLayout>
+                }
+              />
 
-          <Route
-            path="/register"
-            element={
-              <PublicLayout>
-                <Register />
-              </PublicLayout>
-            }
-          />
+              <Route
+                path="/register"
+                element={
+                  <PublicLayout>
+                    <Register />
+                  </PublicLayout>
+                }
+              />
 
-          {/* Protected Routes with Layout */}
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <Dashboard />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              {/* Protected Routes with Layout */}
+              <Route
+                path="/dashboard"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <Dashboard />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/police-dashboard"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <PoliceDashboard />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/police-dashboard"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <PoliceDashboard />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/police/upload-evidence-ipfs"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <PoliceEvidenceUploadIPFS />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/police/upload-evidence-ipfs"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <PoliceEvidenceUploadIPFS />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/police/create-case"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <PoliceCreateCase />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/police/create-case"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <PoliceCreateCase />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/police/cases-onchain"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <PoliceCasesOnchain />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/police/cases-onchain"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <PoliceCasesOnchain />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/lawyer-dashboard"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <LawyerDashboard />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/lawyer-dashboard"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <LawyerDashboard />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/judge-dashboard"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <JudgeDashboard />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/judge-dashboard"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <JudgeDashboard />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/forensic-dashboard"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <ForensicDashboard />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/forensic-dashboard"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <ForensicDashboard />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/evidence"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <Evidence />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/evidence"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <Evidence />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/cases"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <Cases />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/cases"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <Cases />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/contact"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <ContactUs />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/contact"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <ContactUs />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/about"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <AboutUs />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/about"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <AboutUs />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/users"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <Users />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/users"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <Users />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/profile"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <Profile />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/profile"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <Profile />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/security"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <Security />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/security"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <Security />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/role-request"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <RoleRequestForm />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/role-request"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <RoleRequestForm />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          {/* Role Assigner Routes */}
-          <Route
-            path="/role-assigner/dashboard"
-            element={
-              <ProtectedRoute roleAssignerOnly>
-                <RoleAssignerLayout>
-                  <RoleAssignerDashboard />
-                </RoleAssignerLayout>
-              </ProtectedRoute>
-            }
-          />
+              {/* Role Assigner Routes */}
+              <Route
+                path="/role-assigner/dashboard"
+                element={
+                  <ProtectedRoute roleAssignerOnly>
+                    <RoleAssignerLayout>
+                      <RoleAssignerDashboard />
+                    </RoleAssignerLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/role-assigner/requests"
-            element={
-              <ProtectedRoute roleAssignerOnly>
-                <RoleAssignerLayout>
-                  <RoleAssignerRequests />
-                </RoleAssignerLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/role-assigner/requests"
+                element={
+                  <ProtectedRoute roleAssignerOnly>
+                    <RoleAssignerLayout>
+                      <RoleAssignerRequests />
+                    </RoleAssignerLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/role-assigner/requests/:id"
-            element={
-              <ProtectedRoute roleAssignerOnly>
-                <RoleAssignerLayout>
-                  <RoleAssignerRequestDetail />
-                </RoleAssignerLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/role-assigner/requests/:id"
+                element={
+                  <ProtectedRoute roleAssignerOnly>
+                    <RoleAssignerLayout>
+                      <RoleAssignerRequestDetail />
+                    </RoleAssignerLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/role-assigner/my-verifications"
-            element={
-              <ProtectedRoute roleAssignerOnly>
-                <RoleAssignerLayout>
-                  <RoleAssignerRequests />
-                </RoleAssignerLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/role-assigner/my-verifications"
+                element={
+                  <ProtectedRoute roleAssignerOnly>
+                    <RoleAssignerLayout>
+                      <RoleAssignerRequests />
+                    </RoleAssignerLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/file-case"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <CaseFilingForm />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/file-case"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <CaseFilingForm />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/my-cases"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <MyCases />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/my-cases"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <MyCases />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/case-report/:caseId"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <CaseReport />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/case-report/:caseId"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <CaseReport />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          {/* Admin Routes with AdminLayout */}
-          <Route
-            path="/admin-dashboard"
-            element={
-              <ProtectedRoute adminOnly>
-                <AdminLayout>
-                  <AdminDashboard />
-                </AdminLayout>
-              </ProtectedRoute>
-            }
-          />
+              {/* Admin Routes with AdminLayout */}
+              <Route
+                path="/admin-dashboard"
+                element={
+                  <ProtectedRoute adminOnly>
+                    <AdminLayout>
+                      <AdminDashboard />
+                    </AdminLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/admin/users-management"
-            element={
-              <ProtectedRoute adminOnly>
-                <AdminLayout>
-                  <UsersManagement />
-                </AdminLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/admin/users-management"
+                element={
+                  <ProtectedRoute adminOnly>
+                    <AdminLayout>
+                      <UsersManagement />
+                    </AdminLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          {/* Add the new UserDetails route */}
-          <Route
-            path="/admin/user-details/:userId"
-            element={
-              <ProtectedRoute adminOnly>
-                <AdminLayout>
-                  <UserDetails />
-                </AdminLayout>
-              </ProtectedRoute>
-            }
-          />
+              {/* Add the new UserDetails route */}
+              <Route
+                path="/admin/user-details/:userId"
+                element={
+                  <ProtectedRoute adminOnly>
+                    <AdminLayout>
+                      <UserDetails />
+                    </AdminLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/admin/contact-management"
-            element={
-              <ProtectedRoute adminOnly>
-                <AdminLayout>
-                  <ContactManagement />
-                </AdminLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/admin/contact-management"
+                element={
+                  <ProtectedRoute adminOnly>
+                    <AdminLayout>
+                      <ContactManagement />
+                    </AdminLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/admin/blog-management"
-            element={
-              <ProtectedRoute adminOnly>
-                <AdminLayout>
-                  <BlogManagement />
-                </AdminLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/admin/blog-management"
+                element={
+                  <ProtectedRoute adminOnly>
+                    <AdminLayout>
+                      <BlogManagement />
+                    </AdminLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/admin/api-status"
-            element={
-              <ProtectedRoute adminOnly>
-                <AdminLayout>
-                  <APIStatus />
-                </AdminLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/admin/api-status"
+                element={
+                  <ProtectedRoute adminOnly>
+                    <AdminLayout>
+                      <APIStatus />
+                    </AdminLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/admin/backup"
-            element={
-              <ProtectedRoute adminOnly>
-                <AdminLayout>
-                  <DatabaseBackup />
-                </AdminLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/admin/backup"
+                element={
+                  <ProtectedRoute adminOnly>
+                    <AdminLayout>
+                      <DatabaseBackup />
+                    </AdminLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/admin/role-requests"
-            element={
-              <ProtectedRoute adminOnly>
-                <AdminLayout>
-                  <RoleRequestManagement />
-                </AdminLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/admin/role-requests"
+                element={
+                  <ProtectedRoute adminOnly>
+                    <AdminLayout>
+                      <RoleRequestManagement />
+                    </AdminLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/admin/evidence"
-            element={
-              <ProtectedRoute adminOnly>
-                <AdminLayout>
-                  <AdminEvidence />
-                </AdminLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/admin/evidence"
+                element={
+                  <ProtectedRoute adminOnly>
+                    <AdminLayout>
+                      <AdminEvidence />
+                    </AdminLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/admin/evidence-verification"
-            element={
-              <ProtectedRoute adminOnly>
-                <AdminLayout>
-                  <EvidenceVerification />
-                </AdminLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/admin/evidence-verification"
+                element={
+                  <ProtectedRoute adminOnly>
+                    <AdminLayout>
+                      <EvidenceVerification />
+                    </AdminLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/admin/reports"
-            element={
-              <ProtectedRoute adminOnly>
-                <AdminLayout>
-                  <AdminReports />
-                </AdminLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/admin/reports"
+                element={
+                  <ProtectedRoute adminOnly>
+                    <AdminLayout>
+                      <AdminReports />
+                    </AdminLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/admin/security"
-            element={
-              <ProtectedRoute adminOnly>
-                <AdminLayout>
-                  <AdminSecurityAudit />
-                </AdminLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/admin/security"
+                element={
+                  <ProtectedRoute adminOnly>
+                    <AdminLayout>
+                      <AdminSecurityAudit />
+                    </AdminLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/admin/settings"
-            element={
-              <ProtectedRoute adminOnly>
-                <AdminLayout>
-                  <AdminSettings />
-                </AdminLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/admin/settings"
+                element={
+                  <ProtectedRoute adminOnly>
+                    <AdminLayout>
+                      <AdminSettings />
+                    </AdminLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/admin/backup"
-            element={
-              <ProtectedRoute adminOnly>
-                <AdminLayout>
-                  <AdminBackup />
-                </AdminLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/admin/backup"
+                element={
+                  <ProtectedRoute adminOnly>
+                    <AdminLayout>
+                      <AdminBackup />
+                    </AdminLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          {/* Legal Routes */}
-          <Route path="/terms" element={<TermsOfService />} />
-          <Route path="/privacy" element={<PrivacyPolicy />} />
-          <Route path="/security" element={<SecurityPolicy />} />
+              {/* Legal Routes */}
+              <Route path="/terms" element={<TermsOfService />} />
+              <Route path="/privacy" element={<PrivacyPolicy />} />
+              <Route path="/security" element={<SecurityPolicy />} />
 
-          {/* Default Redirect */}
-          <Route path="/" element={<Navigate to="/login" replace />} />
+              {/* Default Redirect - Smart redirect based on auth status */}
+              <Route path="/" element={<SmartRedirect />} />
 
-          {/* 404 Route */}
-          <Route
-            path="*"
-            element={
-              <AuthenticatedLayout>
-                <div className="flex items-center justify-center min-h-screen">
-                  <div className="text-center">
-                    <h1 className="text-4xl font-bold text-gray-900 mb-4">
-                      404
-                    </h1>
-                    <p className="text-gray-600 mb-8">Page not found</p>
-                    <a
-                      href="/dashboard"
-                      className="bg-orange-600 text-white px-6 py-3 rounded-lg hover:bg-orange-700 transition-colors"
-                    >
-                      Go to Dashboard
-                    </a>
-                  </div>
-                </div>
-              </AuthenticatedLayout>
-            }
-          />
+              {/* 404 Route */}
+              <Route
+                path="*"
+                element={
+                  <AuthenticatedLayout>
+                    <div className="flex items-center justify-center min-h-screen">
+                      <div className="text-center">
+                        <h1 className="text-4xl font-bold text-gray-900 mb-4">
+                          404
+                        </h1>
+                        <p className="text-gray-600 mb-8">Page not found</p>
+                        <a
+                          href="/dashboard"
+                          className="bg-orange-600 text-white px-6 py-3 rounded-lg hover:bg-orange-700 transition-colors"
+                        >
+                          Go to Dashboard
+                        </a>
+                      </div>
+                    </div>
+                  </AuthenticatedLayout>
+                }
+              />
 
-          {/* Lawyer Specific Routes */}
-          <Route
-            path="/lawyer/law-penal"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <LawPenal />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              {/* Lawyer Specific Routes */}
+              <Route
+                path="/lawyer/law-penal"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <LawPenal />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          {/* Blog Routes - Public */}
-          <Route
-            path="/blog"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <Blog />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/blog/:slug"
-            element={
-              <PublicLayout>
-                <Blogdetails />
-              </PublicLayout>
-            }
-          />
+              {/* Blog Routes - Public */}
+              <Route
+                path="/blog"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <Blog />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/blog/:slug"
+                element={
+                  <PublicLayout>
+                    <Blogdetails />
+                  </PublicLayout>
+                }
+              />
 
-          {/* Blog Creation/Edit Routes - Protected */}
-          <Route
-            path="/blog/create"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <BlogForm />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              {/* Blog Creation/Edit Routes - Protected */}
+              <Route
+                path="/blog/create"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <BlogForm />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/blog/edit/:id"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <BlogForm />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/blog/edit/:id"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <BlogForm />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/user/blogs"
-            element={
-              <ProtectedRoute>
-                <AuthenticatedLayout>
-                  <BlogForm mode="manage" />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/user/blogs"
+                element={
+                  <ProtectedRoute>
+                    <AuthenticatedLayout>
+                      <BlogForm mode="manage" />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          {/* Admin Blog Management Routes */}
-          <Route
-            path="/admin/blogs"
-            element={
-              <ProtectedRoute adminOnly={true}>
-                <AuthenticatedLayout>
-                  <BlogManagement />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
+              {/* Admin Blog Management Routes */}
+              <Route
+                path="/admin/blogs"
+                element={
+                  <ProtectedRoute adminOnly={true}>
+                    <AuthenticatedLayout>
+                      <BlogManagement />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/admin/blogs/edit/:id"
-            element={
-              <ProtectedRoute adminOnly={true}>
-                <AuthenticatedLayout>
-                  <BlogForm mode="admin" />
-                </AuthenticatedLayout>
-              </ProtectedRoute>
-            }
-          />
-        </Routes>
-      </Router>
+              <Route
+                path="/admin/blogs/edit/:id"
+                element={
+                  <ProtectedRoute adminOnly={true}>
+                    <AuthenticatedLayout>
+                      <BlogForm mode="admin" />
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                }
+              />
+            </Routes>
+          </Router>
+        </WalletProvider>
+      </AuthProvider>
     </ThirdwebProvider>
   );
 }

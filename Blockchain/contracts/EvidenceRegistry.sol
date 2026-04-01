@@ -19,6 +19,8 @@ contract EvidenceRegistry {
     ICaseRegistry public caseRegistry;
     mapping(bytes32 => Evidence[]) private caseEvidence; // caseId => evidence list
     mapping(bytes32 => bool) public frozen; // caseId => frozen flag
+    bytes32[] private casesWithEvidence; // track caseIds that have at least one evidence
+    mapping(bytes32 => bool) private hasEvidenceEntry; // de-dup caseIds in casesWithEvidence
 
     event EvidenceAdded(
         bytes32 indexed caseId,
@@ -70,6 +72,11 @@ contract EvidenceRegistry {
         });
         caseEvidence[caseId].push(ev);
 
+        if (!hasEvidenceEntry[caseId]) {
+            hasEvidenceEntry[caseId] = true;
+            casesWithEvidence.push(caseId);
+        }
+
         emit EvidenceAdded(
             caseId,
             ipfsCID,
@@ -92,5 +99,26 @@ contract EvidenceRegistry {
         bytes32 caseId
     ) external view returns (Evidence[] memory) {
         return caseEvidence[caseId];
+    }
+
+    // Returns all caseIds that have evidence along with their evidence lists
+    function getAllEvidence()
+        external
+        view
+        returns (bytes32[] memory caseIds, Evidence[][] memory evidences)
+    {
+        uint256 len = casesWithEvidence.length;
+        caseIds = casesWithEvidence;
+        evidences = new Evidence[][](len);
+
+        for (uint256 i = 0; i < len; i++) {
+            Evidence[] storage stored = caseEvidence[caseIds[i]];
+            uint256 evLen = stored.length;
+            Evidence[] memory copied = new Evidence[](evLen);
+            for (uint256 j = 0; j < evLen; j++) {
+                copied[j] = stored[j];
+            }
+            evidences[i] = copied;
+        }
     }
 }

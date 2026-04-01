@@ -3,6 +3,36 @@ const User = require("../models/User");
 const cloudinary = require("../config/cloudinary");
 const { sendEmail } = require("../services/notificationService");
 
+const parseJsonSafely = (value, fallback = {}) => {
+  if (!value) return fallback;
+  try {
+    return typeof value === "string" ? JSON.parse(value) : value;
+  } catch (_err) {
+    return fallback;
+  }
+};
+
+const uploadBufferToCloudinary = (file, folder) =>
+  new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      {
+        folder,
+        resource_type: "auto",
+        filename_override: file.originalname,
+      },
+      (error, result) => {
+        if (error) return reject(error);
+        resolve({
+          url: result.secure_url,
+          publicId: result.public_id,
+          filename: file.originalname,
+        });
+      },
+    );
+
+    stream.end(file.buffer);
+  });
+
 // Submit a new role request
 exports.submitRoleRequest = async (req, res) => {
   try {
@@ -21,8 +51,22 @@ exports.submitRoleRequest = async (req, res) => {
       acceptedTerms,
     } = req.body;
 
+    const parsedOfficeAddress = parseJsonSafely(officeAddress, {});
+    const parsedTechnicalRequirements = parseJsonSafely(
+      technicalRequirements,
+      {},
+    );
+
     // Validate required fields
-    if (!email || !fullName || !phone || !requestedRole || !organizationName || !designation || !purpose) {
+    if (
+      !email ||
+      !fullName ||
+      !phone ||
+      !requestedRole ||
+      !organizationName ||
+      !designation ||
+      !purpose
+    ) {
       return res.status(400).json({
         success: false,
         message: "Please provide all required fields",
@@ -46,13 +90,14 @@ exports.submitRoleRequest = async (req, res) => {
     if (existingRequest) {
       return res.status(400).json({
         success: false,
-        message: "You already have a pending role request. Please wait for admin review.",
+        message:
+          "You already have a pending role request. Please wait for admin review.",
       });
     }
 
     // Handle document uploads from req.files
     const documents = {};
-    
+
     if (req.files) {
       // Upload each document to Cloudinary
       const uploadPromises = [];
@@ -68,15 +113,9 @@ exports.submitRoleRequest = async (req, res) => {
         if (req.files[field] && req.files[field][0]) {
           const file = req.files[field][0];
           uploadPromises.push(
-            cloudinary.uploader.upload(file.path, {
-              folder: `role-requests/${email}`,
-              resource_type: "auto",
-            }).then(result => ({
-              field,
-              url: result.secure_url,
-              publicId: result.public_id,
-              filename: file.originalname,
-            }))
+            uploadBufferToCloudinary(file, `role-requests/${email}`).then(
+              (result) => ({ field, ...result }),
+            ),
           );
         }
       }
@@ -86,24 +125,20 @@ exports.submitRoleRequest = async (req, res) => {
         documents.additionalDocuments = [];
         for (const file of req.files.additionalDocuments) {
           uploadPromises.push(
-            cloudinary.uploader.upload(file.path, {
-              folder: `role-requests/${email}/additional`,
-              resource_type: "auto",
-            }).then(result => ({
-              field: "additional",
-              url: result.secure_url,
-              publicId: result.public_id,
-              filename: file.originalname,
-            }))
+            uploadBufferToCloudinary(
+              file,
+              `role-requests/${email}/additional`,
+            ).then((result) => ({ field: "additional", ...result })),
           );
         }
       }
 
       const uploadResults = await Promise.all(uploadPromises);
-      
+
       for (const result of uploadResults) {
         if (result.field === "additional") {
-          if (!documents.additionalDocuments) documents.additionalDocuments = [];
+          if (!documents.additionalDocuments)
+            documents.additionalDocuments = [];
           documents.additionalDocuments.push({
             url: result.url,
             publicId: result.publicId,
@@ -133,10 +168,11 @@ exports.submitRoleRequest = async (req, res) => {
       designation,
       departmentId,
       officeAddress,
+      officeAddress: parsedOfficeAddress,
       purpose,
       caseDetails,
       documents,
-      technicalRequirements,
+      technicalRequirements: parsedTechnicalRequirements,
       acceptedTerms,
       acceptedAt: new Date(),
       ipAddress: req.ip || req.connection.remoteAddress,
@@ -187,7 +223,8 @@ exports.submitRoleRequest = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: "Role request submitted successfully. You will receive a confirmation email shortly.",
+      message:
+        "Role request submitted successfully. You will receive a confirmation email shortly.",
       data: {
         requestId: roleRequest._id,
         status: roleRequest.status,
@@ -209,14 +246,14 @@ exports.getAllRoleRequests = async (req, res) => {
     const { status, role, page = 1, limit = 10 } = req.query;
 
     const filter = {};
-    
+
     // Admin can see all requests by default, or filter by specific status
-    if (status && status !== 'all') {
+    if (status && status !== "all") {
       filter.status = status;
     }
     // If status is 'all' or not provided, show all requests (no status filter)
-    
-    if (role && role !== 'all') filter.requestedRole = role;
+
+    if (role && role !== "all") filter.requestedRole = role;
 
     const skip = (page - 1) * limit;
 
@@ -432,25 +469,25 @@ exports.deleteRoleRequest = async (req, res) => {
 
     // Delete associated documents from Cloudinary
     const deletePromises = [];
-    
+
     if (request.documents) {
-      Object.values(request.documents).forEach(doc => {
+      Object.values(request.documents).forEach((doc) => {
         if (doc && doc.publicId) {
           deletePromises.push(
-            cloudinary.uploader.destroy(doc.publicId).catch(err => {
+            cloudinary.uploader.destroy(doc.publicId).catch((err) => {
               console.error("Error deleting document:", err);
-            })
+            }),
           );
         }
       });
 
       if (request.documents.additionalDocuments) {
-        request.documents.additionalDocuments.forEach(doc => {
+        request.documents.additionalDocuments.forEach((doc) => {
           if (doc && doc.publicId) {
             deletePromises.push(
-              cloudinary.uploader.destroy(doc.publicId).catch(err => {
+              cloudinary.uploader.destroy(doc.publicId).catch((err) => {
                 console.error("Error deleting document:", err);
-              })
+              }),
             );
           }
         });

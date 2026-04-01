@@ -5,6 +5,7 @@
  */
 
 import axios from "axios";
+import { authHeaders } from "../utils/authHeaders";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
@@ -15,16 +16,13 @@ const walletAuthService = {
    * @param {string} walletAddress - Wallet address to verify
    * @returns {Promise<Object>} Verification data with message and nonce
    */
-  async generateVerificationMessage(walletAddress) {
+  async generateVerificationMessage(walletAddress, token) {
     try {
+      if (!token) throw new Error("Authentication required");
       const response = await axios.post(
         `${API_BASE_URL}/wallet/generate-verification`,
         { walletAddress },
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        },
+        { headers: authHeaders(token) },
       );
 
       if (!response.data.success) {
@@ -45,20 +43,15 @@ const walletAuthService = {
    * @param {string} walletAddress - Wallet address to check
    * @returns {Promise<boolean>} Whether wallet is linked
    */
-  async isWalletLinked(walletAddress) {
+  async isWalletLinked(walletAddress, token) {
     try {
-      const token = localStorage.getItem("token");
       if (!token) {
         return false;
       }
 
       const response = await axios.get(
         `${API_BASE_URL}/wallet/linked-wallets`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
+        { headers: authHeaders(token) },
       );
 
       if (!response.data.success) {
@@ -83,7 +76,13 @@ const walletAuthService = {
    * @param {string} label - Optional label for the wallet
    * @returns {Promise<Object>} Link result
    */
-  async addWalletToAccount(walletAddress, signature, message, label = null) {
+  async addWalletToAccount(
+    walletAddress,
+    signature,
+    message,
+    label = null,
+    token,
+  ) {
     try {
       console.log("Linking wallet with:", {
         walletAddress,
@@ -100,11 +99,7 @@ const walletAuthService = {
           message,
           label,
         },
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        },
+        { headers: authHeaders(token) },
       );
 
       if (!response.data.success) {
@@ -126,15 +121,11 @@ const walletAuthService = {
    * Get all linked wallets for current user
    * @returns {Promise<Array>} Array of linked wallets
    */
-  async getLinkedWallets() {
+  async getLinkedWallets(token) {
     try {
       const response = await axios.get(
         `${API_BASE_URL}/wallet/linked-wallets`,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        },
+        { headers: authHeaders(token) },
       );
 
       if (!response.data.success) {
@@ -155,15 +146,11 @@ const walletAuthService = {
    * @param {string} walletAddress - Wallet address to unlink
    * @returns {Promise<Object>} Unlink result
    */
-  async unlinkWallet(walletAddress) {
+  async unlinkWallet(walletAddress, token) {
     try {
       const response = await axios.delete(
         `${API_BASE_URL}/wallet/unlink/${walletAddress}`,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        },
+        { headers: authHeaders(token) },
       );
 
       if (!response.data.success) {
@@ -182,16 +169,12 @@ const walletAuthService = {
    * @param {string} walletAddress - Wallet address to set as primary
    * @returns {Promise<Object>} Result
    */
-  async setPrimaryWallet(walletAddress) {
+  async setPrimaryWallet(walletAddress, token) {
     try {
       const response = await axios.put(
         `${API_BASE_URL}/wallet/set-primary`,
         { walletAddress },
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        },
+        { headers: authHeaders(token) },
       );
 
       if (!response.data.success) {

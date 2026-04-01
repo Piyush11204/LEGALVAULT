@@ -21,7 +21,7 @@ contract CaseRegistry {
     address public registrar;
     mapping(address => bool) public judges;
     mapping(bytes32 => CaseMetadata) private cases; // caseId => metadata
-    mapping(bytes32 => mapping(address => bool)) private caseAccess; // caseId => user => access flag
+    mapping(bytes32 => mapping(string => bool)) private caseAccess; // caseId => email => access flag
     bytes32[] private caseIds; // enumerable list of caseIds
 
     event CaseCreated(
@@ -41,7 +41,7 @@ contract CaseRegistry {
 
     event AccessAssigned(
         bytes32 indexed caseId,
-        address indexed user,
+        string email,
         bool canAccess,
         address indexed actor,
         uint256 timestamp
@@ -84,7 +84,7 @@ contract CaseRegistry {
     function createCase(
         bytes32 caseId,
         string calldata caseNumber,
-        address[] calldata initialAccess
+        string[] calldata initialAccessEmails
     ) external onlyRegistrar {
         require(caseId != bytes32(0), "caseId required");
         require(bytes(caseNumber).length > 0, "caseNumber required");
@@ -101,9 +101,9 @@ contract CaseRegistry {
         caseIds.push(caseId);
 
         // Registrar always has access; seed any additional recipients.
-        caseAccess[caseId][msg.sender] = true;
-        for (uint256 i = 0; i < initialAccess.length; i++) {
-            caseAccess[caseId][initialAccess[i]] = true;
+        // Seed email access list
+        for (uint256 i = 0; i < initialAccessEmails.length; i++) {
+            caseAccess[caseId][initialAccessEmails[i]] = true;
         }
 
         emit CaseCreated(caseId, caseNumber, msg.sender, block.timestamp);
@@ -130,16 +130,16 @@ contract CaseRegistry {
 
     function assignAccess(
         bytes32 caseId,
-        address user,
+        string calldata email,
         bool canAccess
     ) external onlyRegistrar {
         require(exists(caseId), "Case not found");
-        require(user != address(0), "Invalid user");
+        require(bytes(email).length > 0, "Invalid email");
 
-        caseAccess[caseId][user] = canAccess;
+        caseAccess[caseId][email] = canAccess;
         emit AccessAssigned(
             caseId,
-            user,
+            email,
             canAccess,
             msg.sender,
             block.timestamp
@@ -148,9 +148,9 @@ contract CaseRegistry {
 
     function hasAccess(
         bytes32 caseId,
-        address user
+        string calldata email
     ) external view returns (bool) {
-        return caseAccess[caseId][user];
+        return caseAccess[caseId][email];
     }
 
     function getCase(

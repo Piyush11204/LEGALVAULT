@@ -20,6 +20,7 @@ const walletRoutes = require("./routes/walletRoutes");
 const evidenceRoutes = require("./routes/evidenceRoutes");
 const evidenceOnchainRoutes = require("./routes/evidenceOnchainRoutes");
 const caseOnchainRoutes = require("./routes/caseOnchainRoutes");
+const chainOfCustodyRoutes = require("./routes/chainOfCustodyRoutes");
 const { checkIPFSConnection } = require("./services/ipfsService");
 
 // Import API Health Service
@@ -87,8 +88,11 @@ app.use("/api/role-assigner", roleAssignerRoutes);
 app.use("/api/verification", verificationRoutes);
 
 app.use("/api/wallet", walletRoutes);
-app.use("/api/evidence", evidenceRoutes);
+// Register on-chain evidence routes before generic evidence routes so
+// "/onchain" isn't treated as an evidenceId in the generic router.
 app.use("/api/evidence/onchain", evidenceOnchainRoutes);
+app.use("/api/evidence", evidenceRoutes);
+app.use("/api/custody", chainOfCustodyRoutes);
 // Enhanced Health check endpoint with comprehensive API documentation
 app.get("/api/health", (req, res) => {
   try {
