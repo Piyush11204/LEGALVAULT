@@ -4,7 +4,7 @@ const logger = require('../utils/logger');
 const jwt = require('jsonwebtoken');
 
 const SANDBOX_BASE_URL = 'https://api.sandbox.co.in';
-const SANDBOX_TEST_URL = 'https://test-api.sandbox.co.in';
+const SANDBOX_TEST_URL = 'https://api.sandbox.co.in';
 const API_KEY = process.env.SANDBOX_API_KEY;
 const API_SECRET = process.env.SANDBOX_API_SECRET;
 const ACCESS_TOKEN = process.env.SANDBOX_ACCESS_TOKEN;
@@ -103,12 +103,14 @@ async function generateKycOtp(aadhaarNumber, consent = 'Y', reason = 'kyc_verifi
 
     logger.info('KYC OTP generated successfully', {
       transactionId: response.data.transaction_id,
+      referenceId: response.data.data?.reference_id,
+      referenceIdType: typeof response.data.data?.reference_id,
     });
 
     return {
       success: true,
       transactionId: response.data.transaction_id,
-      referenceId: response.data.data?.reference_id,
+      referenceId: String(response.data.data?.reference_id),
       message: response.data.data?.message || 'OTP sent successfully',
       timestamp: response.data.timestamp,
     };
@@ -150,51 +152,73 @@ async function verifyKycOtp(otp, referenceId) {
       throw new Error('Missing required parameters: otp, referenceId');
     }
 
-    if (!/^\d{6}$/.test(otp)) {
+    // Ensure OTP is a string with exactly 6 digits
+    const otpStr = String(otp).trim();
+    if (!/^\d{6}$/.test(otpStr)) {
       throw new Error('Invalid OTP format. Must be 6 digits.');
     }
+
+    // Ensure referenceId is a string
+    const refIdStr = String(referenceId).trim();
 
     if (!ACCESS_TOKEN) {
       throw new Error('Sandbox access token not configured. Please set SANDBOX_ACCESS_TOKEN in .env');
     }
 
+    // Prepare payload exactly as per Sandbox API specification
     const payload = {
       '@entity': 'in.co.sandbox.kyc.aadhaar.okyc.request',
-      reference_id: referenceId,
-      otp: otp,
+      reference_id: refIdStr,
+      otp: otpStr,
     };
 
     const headers = {
       'x-api-key': API_KEY,
-      'x-api-version': '1',
       'Authorization': ACCESS_TOKEN,
+      'x-api-version': '1',
       'Content-Type': 'application/json',
     };
 
     logger.info('Verifying OTP with Sandbox API', {
-      referenceId,
+      referenceId: refIdStr,
       endpoint: '/kyc/aadhaar/okyc/otp/verify',
+      payload: payload,
     });
 
     const response = await axios.post(
       `${SANDBOX_BASE_URL}/kyc/aadhaar/okyc/otp/verify`,
       payload,
-      { headers, timeout: 10000 }
+      { 
+        headers, 
+        timeout: 10000,
+        validateStatus: function (status) {
+          return status < 500; // Resolve for all status codes less than 500
+        }
+      }
     );
 
-    logger.info('KYC OTP verified successfully', {
-      transactionId: response.data.transaction_id,
-      referenceId,
-      status: response.data.data?.status,
-    });
+    // Check if response has error message from Sandbox
+    if (response.status === 200 && response.data?.code === 200) {
+      logger.info('KYC OTP verified successfully', {
+        transactionId: response.data.transaction_id,
+        referenceId: refIdStr,
+        status: response.data.data?.status,
+      });
 
-    // Verification response contains all KYC data
-    return {
-      success: true,
-      transactionId: response.data.transaction_id,
-      kycData: response.data.data,
-      timestamp: response.data.timestamp,
-    };
+      return {
+        success: true,
+        transactionId: response.data.transaction_id,
+        kycData: response.data.data,
+        timestamp: response.data.timestamp,
+      };
+    } else if (response.status === 200 && response.data?.data?.message) {
+      // Handle specific messages like "OTP Expired", "Invalid OTP", "Request under process"
+      throw new Error(response.data.data.message);
+    } else if (response.status === 422) {
+      throw new Error(`Invalid request format: ${response.data?.message || 'Unspecified error'}`);
+    } else {
+      throw new Error(`Sandbox API error: ${response.data?.message || `Status ${response.status}`}`);
+    }
   } catch (error) {
     const status = error.response?.status;
     const errorMessage = error.response?.data?.message || error.message;
@@ -202,7 +226,7 @@ async function verifyKycOtp(otp, referenceId) {
     logger.error('KYC OTP verification failed', {
       error: errorMessage,
       status: status,
-      referenceId,
+      referenceId: String(referenceId),
     });
 
     if (status === 403) {
@@ -212,6 +236,8 @@ async function verifyKycOtp(otp, referenceId) {
       );
     } else if (status === 401) {
       throw new Error('Authentication failed: Invalid/expired access token.');
+    } else if (status === 422) {
+      throw new Error(`Invalid request body to Sandbox API: ${errorMessage}`);
     }
 
     throw new Error(`KYC OTP verification failed: ${errorMessage}`);

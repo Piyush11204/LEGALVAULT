@@ -221,6 +221,42 @@ const Profile = () => {
     setIsEditing(false);
   };
 
+  const formatAddress = (addressData) => {
+    if (!addressData) return 'Not provided';
+    
+    // If address is a string, return it directly
+    if (typeof addressData === 'string') {
+      return addressData;
+    }
+    
+    // If address is an object (from KYC data), extract fullAddress or construct it
+    if (typeof addressData === 'object') {
+      // Check for fullAddress field from KYC
+      if (addressData.fullAddress) {
+        return addressData.fullAddress;
+      }
+      
+      // Check for address.fullAddress nested structure
+      if (addressData.full_address) {
+        return addressData.full_address;
+      }
+      
+      // Construct from individual fields
+      const parts = [];
+      if (addressData.house) parts.push(addressData.house);
+      if (addressData.street) parts.push(addressData.street);
+      if (addressData.line1) parts.push(addressData.line1);
+      if (addressData.line2) parts.push(addressData.line2);
+      if (addressData.city || addressData.district) parts.push(addressData.city || addressData.district);
+      if (addressData.state) parts.push(addressData.state);
+      if (addressData.pincode || addressData.pinCode) parts.push(addressData.pincode || addressData.pinCode);
+      
+      return parts.length > 0 ? parts.join(', ') : 'Not provided';
+    }
+    
+    return 'Not provided';
+  };
+
   const getRoleDisplayName = (role) => {
     const roleMap = {
       'admin': 'Administrator',
@@ -238,7 +274,12 @@ const Profile = () => {
       formData.fullName, formData.phone, formData.agency, formData.address,
       formData.city, formData.state, formData.designation, formData.qualification
     ];
-    const completed = fields.filter(field => field && field.trim() !== '').length;
+    const completed = fields.filter(field => {
+      // Check if field exists and is not empty after conversion to string and trimming
+      if (field === null || field === undefined) return false;
+      const fieldStr = String(field).trim();
+      return fieldStr !== '' && fieldStr !== '0';
+    }).length;
     return Math.round((completed / fields.length) * 100);
   };
 
@@ -451,7 +492,7 @@ const Profile = () => {
                         ) : (
                           <div className="flex items-start">
                             <MapPin className="w-4 h-4 mr-2 text-gray-400 mt-0.5" />
-                            <span className="text-gray-900">{user.address || 'Not provided'}</span>
+                            <span className="text-gray-900">{formatAddress(user.address)}</span>
                           </div>
                         )}
                       </div>

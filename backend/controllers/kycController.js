@@ -85,13 +85,29 @@ exports.generateKycOtp = async (req, res) => {
 // Verify KYC OTP and retrieve Aadhaar details
 exports.verifyKycOtp = async (req, res) => {
   try {
+    logger.info('KYC OTP verification request received', {
+      body: req.body,
+      bodyKeys: Object.keys(req.body),
+    });
+
     const { error, value } = kycVerifyOtpSchema.validate(req.body);
     if (error) {
+      logger.error('Validation error in verify OTP', {
+        error: error.details[0].message,
+        details: error.details,
+      });
       return res.status(400).json({ message: error.details[0].message });
     }
 
     const { referenceId, otp } = value;
     const userId = req.user?.userId || req.user?.id;
+
+    logger.info('Validated OTP data', {
+      referenceId,
+      referenceIdType: typeof referenceId,
+      otp: '****',
+      userId: userId || 'unauthenticated',
+    });
 
     let user = null;
     if (userId) {
@@ -130,6 +146,7 @@ exports.verifyKycOtp = async (req, res) => {
       if (kyc.date_of_birth) {
         const [day, month, year] = kyc.date_of_birth.split('-');
         user.dob = new Date(`${year}-${month}-${day}`);
+        user.markModified('dob');
       }
       
       user.gender = kyc.gender || user.gender;
@@ -144,11 +161,14 @@ exports.verifyKycOtp = async (req, res) => {
           pinCode: kyc.address.pincode?.toString() || '',
           country: kyc.address.country || 'India',
         };
+        // Ensure Mongoose detects the change
+        user.markModified('address');
       }
 
       // Store full address string
       if (kyc.full_address) {
         user.address.fullAddress = kyc.full_address;
+        user.markModified('address');
       }
 
       // Store care_of, photo, and other details
@@ -162,6 +182,8 @@ exports.verifyKycOtp = async (req, res) => {
         status: kyc.status,
         message: kyc.message,
       };
+      // Ensure Mongoose detects nested object changes
+      user.markModified('kycData');
 
       // Store Aadhaar hash (never store actual Aadhaar)
       const aadhaarHash = user.tempKycData?.aadhaarHash;
@@ -171,10 +193,38 @@ exports.verifyKycOtp = async (req, res) => {
       user.kycVerifiedAt = new Date();
       user.kycExpiry = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000); // 1 year
 
+      // Add KYC verification to activity log
+      user.activityLog.push({
+        action: 'kyc_updated',
+        timestamp: new Date(),
+        ipAddress: req.ip || 'Unknown',
+        userAgent: req.get('user-agent') || 'Unknown',
+        details: `KYC verified successfully from ${kyc.status === 'VALID' ? 'Aadhaar' : 'alternative'} verification`,
+        category: 'security',
+        severity: 'high',
+      });
+      user.markModified('activityLog');
+
       // Clean up temporary data
       user.tempKycData = undefined;
+      user.markModified('tempKycData');
+
+      logger.info('Saving KYC data to user', {
+        userId: user._id,
+        email: user.email,
+        kycStatus: user.kycStatus,
+        hasKycData: !!user.kycData,
+        hasAddress: !!user.address,
+        addressFields: user.address ? Object.keys(user.address) : [],
+      });
 
       await user.save();
+
+      logger.info('User saved successfully with KYC data', {
+        userId: user._id,
+        savedKycStatus: user.kycStatus,
+        savedKycVerifiedAt: user.kycVerifiedAt,
+      });
 
       // Log KYC verification to blockchain
       try {
@@ -194,6 +244,7 @@ exports.verifyKycOtp = async (req, res) => {
         userId: user._id,
         kycStatus: 'verified',
         fullName: user.fullName,
+        kycDataSaved: user.kycData?.careOf ? 'yes' : 'no',
       });
 
       res.status(200).json({
@@ -225,6 +276,7 @@ exports.verifyKycOtp = async (req, res) => {
   } catch (error) {
     logger.error('KYC OTP verification failed', {
       error: error.message,
+      stack: error.stack,
       userId: req.user?.userId || 'unauthenticated',
     });
     res.status(400).json({

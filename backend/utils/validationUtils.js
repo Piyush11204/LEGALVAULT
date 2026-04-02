@@ -63,7 +63,12 @@ const kycGenerateOtpSchema = Joi.object({
 
 // Schema for KYC OTP verification
 const kycVerifyOtpSchema = Joi.object({
-  referenceId: Joi.number().required(),
+  referenceId: Joi.alternatives()
+    .try(Joi.number(), Joi.string())
+    .required()
+    .messages({
+      "alternatives.match": "reference_id must be a number or string",
+    }),
   otp: Joi.string()
     .length(6)
     .pattern(/^\d+$/)
