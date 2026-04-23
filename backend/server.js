@@ -153,7 +153,7 @@ app.get("/api/status", (req, res) => {
   });
 });
 
-const frontendDistPath = path.join(__dirname, "..", "frontend", "dist");
+const frontendDistPath = path.join(__dirname, "frontend-build");
 const frontendIndexPath = path.join(frontendDistPath, "index.html");
 const hasFrontendBuild = () => fs.existsSync(frontendIndexPath);
 
@@ -288,10 +288,12 @@ process.on("SIGINT", async () => {
 // Start Server
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
+  const publicBaseUrl =
+    process.env.PUBLIC_BASE_URL || `http://localhost:${PORT}`;
   console.log(`🚀 LEGALVAULT Server running on port ${PORT}`);
-  console.log(`📋 Health check: http://localhost:${PORT}/api/health`);
-  console.log(`📚 API docs: http://localhost:${PORT}/api/docs`);
-  console.log(`⚡ Status check: http://localhost:${PORT}/api/status`);
-  console.log(`🌐 Root endpoint: http://localhost:${PORT}/`);
+  console.log(`📋 Health check: ${publicBaseUrl}/api/health`);
+  console.log(`📚 API docs: ${publicBaseUrl}/api/docs`);
+  console.log(`⚡ Status check: ${publicBaseUrl}/api/status`);
+  console.log(`🌐 Root endpoint: ${publicBaseUrl}/`);
   console.log(`🔗 Environment: ${process.env.NODE_ENV || "development"}`);
 });

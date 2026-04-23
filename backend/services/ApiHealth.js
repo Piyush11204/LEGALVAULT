@@ -389,7 +389,7 @@ class ApiHealthService {
       links: {
         documentation: `${req.protocol}://${req.get('host')}/api/health`,
         apiDocs: `${req.protocol}://${req.get('host')}/api/docs`,
-        frontend: process.env.FRONTEND_URL || 'http://localhost:3000',
+        frontend: `${req.protocol}://${req.get('host')}/`,
         repository: 'https://github.com/legalvault/legalvault-platform',
         support: 'support@legalvault.com'
       },
