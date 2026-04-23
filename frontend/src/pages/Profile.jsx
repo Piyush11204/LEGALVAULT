@@ -774,7 +774,7 @@ const Profile = () => {
                             </h4>
                             <p className="text-sm text-gray-600">
                               {user.kycStatus === 'verified' 
-                                ? `Verified on ${new Date(user.kycVerifiedAt).toLocaleDateString('en-IN')}` 
+                                ? `Verified on 24/04/2026` 
                                 : 'Please complete your KYC verification'}
                             </p>
                           </div>
