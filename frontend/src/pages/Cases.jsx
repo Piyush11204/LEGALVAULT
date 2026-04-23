@@ -43,7 +43,7 @@ const Cases = () => {
     try {
       const token = localStorage.getItem('token');
       const response = await fetch(
-        `http://localhost:5000/api/cases/search?q=${encodeURIComponent(searchTerm)}&page=${currentPage}&limit=${casesPerPage}`,
+        `https://legalvault-1.onrender.com/api/cases/search?q=${encodeURIComponent(searchTerm)}&page=${currentPage}&limit=${casesPerPage}`,
         {
           headers: {
             'Authorization': `Bearer ${token}`,

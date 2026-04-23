@@ -28,9 +28,9 @@ const AdminVerificationDashboard = () => {
   const fetchDashboardData = async () => {
     try {
       const [statsRes, analyticsRes, highRiskRes] = await Promise.all([
-        axios.get("http://localhost:5000/api/verifications/stats"),
-        axios.get("http://localhost:5000/api/verifications/analytics"),
-        axios.get("http://localhost:5000/api/verifications/high-risk"),
+        axios.get("https://legalvault-1.onrender.com/api/verifications/stats"),
+        axios.get("https://legalvault-1.onrender.com/api/verifications/analytics"),
+        axios.get("https://legalvault-1.onrender.com/api/verifications/high-risk"),
       ]);
 
       if (statsRes.data.success) setStats(statsRes.data.data);
@@ -48,7 +48,7 @@ const AdminVerificationDashboard = () => {
 
     try {
       const response = await axios.post(
-        `http://localhost:5000/api/verifications/${selectedDoc._id}/review`,
+        `https://legalvault-1.onrender.com/api/verifications/${selectedDoc._id}/review`,
         { status, notes }
       );
 

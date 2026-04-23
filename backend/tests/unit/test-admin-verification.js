@@ -8,7 +8,7 @@ const http = require('http');
 
 class AdminVerificationTester {
     constructor() {
-        this.baseUrl = 'http://localhost:5000';
+        this.baseUrl = 'https://legalvault-1.onrender.com';
         this.jwtToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2OGJmMjU3ZGJjYmQ5YzQxZGZmYmM0ODMiLCJlbWFpbCI6InBpeXVzaGtyaXNobmExMUBnbWFpbC5jb20iLCJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3NTk0MTY4NzEsImV4cCI6MTc1OTUwMzI3MX0.JUDGg-I4ys_ElAtumZK7AxRzfDZzciv_mwRhj60BLRU';
         this.verificationCode = 'ADMIN_SECURE_PIN_2025';
     }

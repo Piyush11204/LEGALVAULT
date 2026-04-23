@@ -32,7 +32,7 @@ const APIStatus = () => {
   const fetchAPIStatus = async () => {
     try {
       setLoading(true);
-      const response = await fetch('http://localhost:5000/api/health');
+      const response = await fetch('https://legalvault-1.onrender.com/api/health');
 
       if (!response.ok) {
         throw new Error('Failed to fetch API status');

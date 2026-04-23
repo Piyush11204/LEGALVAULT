@@ -32,7 +32,7 @@ const VerificationResults = ({ verificationId, onClose }) => {
     try {
       setLoading(true);
       const response = await axios.get(
-        `http://localhost:5000/api/verifications/${verificationId}`
+        `https://legalvault-1.onrender.com/api/verifications/${verificationId}`
       );
 
       if (response.data.success) {
@@ -84,7 +84,7 @@ const VerificationResults = ({ verificationId, onClose }) => {
   const handleExportReport = async () => {
     try {
       const response = await axios.get(
-        `http://localhost:5000/api/verifications/${verificationId}/export`
+        `https://legalvault-1.onrender.com/api/verifications/${verificationId}/export`
       );
 
       const reportData = JSON.stringify(response.data.data, null, 2);

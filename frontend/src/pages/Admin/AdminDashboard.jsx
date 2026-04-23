@@ -37,7 +37,7 @@ const AdminDashboard = () => {
       
       // Fetch users count
       try {
-        const usersResponse = await fetch('http://localhost:5000/api/auth/users?page=1&limit=1', {
+        const usersResponse = await fetch('https://legalvault-1.onrender.com/api/auth/users?page=1&limit=1', {
           headers: {
             'Authorization': `Bearer ${token}`
           }
@@ -56,7 +56,7 @@ const AdminDashboard = () => {
 
       // Fetch contact messages count
       try {
-        const contactResponse = await fetch('http://localhost:5000/api/contact', {
+        const contactResponse = await fetch('https://legalvault-1.onrender.com/api/contact', {
           headers: {
             'Authorization': `Bearer ${token}`
           }
@@ -76,7 +76,7 @@ const AdminDashboard = () => {
 
       // Fetch blog posts count
       try {
-        const blogResponse = await fetch('http://localhost:5000/api/blogs/admin/all?page=1&limit=1', {
+        const blogResponse = await fetch('https://legalvault-1.onrender.com/api/blogs/admin/all?page=1&limit=1', {
           headers: {
             'Authorization': `Bearer ${token}`
           }

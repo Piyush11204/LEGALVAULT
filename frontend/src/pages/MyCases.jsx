@@ -42,7 +42,7 @@ const MyCases = () => {
     try {
       const token = localStorage.getItem('token');
       const response = await axios.get(
-        'http://localhost:5000/api/cases/my-cases',
+        'https://legalvault-1.onrender.com/api/cases/my-cases',
         {
           headers: { Authorization: `Bearer ${token}` },
         }
@@ -63,7 +63,7 @@ const MyCases = () => {
     try {
       const token = localStorage.getItem('token');
       const response = await axios.get(
-        'http://localhost:5000/api/cases/my-stats',
+        'https://legalvault-1.onrender.com/api/cases/my-stats',
         {
           headers: { Authorization: `Bearer ${token}` },
         }

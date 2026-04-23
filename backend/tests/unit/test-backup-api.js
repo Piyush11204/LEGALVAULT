@@ -17,7 +17,7 @@ const http = require('http');
 
 class BackupAPITester {
     constructor() {
-        this.baseUrl = 'http://localhost:5000';
+        this.baseUrl = 'https://legalvault-1.onrender.com';
         this.testResults = [];
         this.jwtToken = null; // Will be set after login
     }

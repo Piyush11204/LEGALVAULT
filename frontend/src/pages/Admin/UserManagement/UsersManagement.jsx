@@ -49,7 +49,7 @@ const UsersManagement = () => {
     try {
       setLoading(true);
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:5000/api/auth/users?page=${currentPage}&limit=10`, {
+      const response = await fetch(`https://legalvault-1.onrender.com/api/auth/users?page=${currentPage}&limit=10`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -96,7 +96,7 @@ const UsersManagement = () => {
 
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:5000/api/auth/users/${userId}`, {
+      const response = await fetch(`https://legalvault-1.onrender.com/api/auth/users/${userId}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -123,7 +123,7 @@ const UsersManagement = () => {
     try {
       setUpdating(true);
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:5000/api/auth/users/${selectedUser._id}/role`, {
+      const response = await fetch(`https://legalvault-1.onrender.com/api/auth/users/${selectedUser._id}/role`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -165,7 +165,7 @@ const UsersManagement = () => {
     try {
       setUpdating(true);
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:5000/api/auth/users/${selectedUser._id}/status`, {
+      const response = await fetch(`https://legalvault-1.onrender.com/api/auth/users/${selectedUser._id}/status`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,

@@ -40,7 +40,7 @@ const Blogdetails = () => {
     const [shareCount, setShareCount] = useState(0);
     const [showShareMenu, setShowShareMenu] = useState(false);
 
-    const API_BASE_URL = 'http://localhost:5000/api';
+    const API_BASE_URL = 'https://legalvault-1.onrender.com/api';
 
     useEffect(() => {
         fetchBlogDetails();

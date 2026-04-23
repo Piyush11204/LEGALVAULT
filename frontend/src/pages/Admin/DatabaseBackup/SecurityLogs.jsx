@@ -45,7 +45,7 @@ const SecurityLogs = () => {
         }
       });
 
-      const response = await fetch(`http://localhost:5000/api/backup/security-logs?${queryParams}`, {
+      const response = await fetch(`https://legalvault-1.onrender.com/api/backup/security-logs?${queryParams}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
@@ -67,7 +67,7 @@ const SecurityLogs = () => {
   const fetchSecurityStats = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:5000/api/backup/security-stats', {
+      const response = await fetch('https://legalvault-1.onrender.com/api/backup/security-stats', {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
@@ -114,7 +114,7 @@ const SecurityLogs = () => {
         }
       });
 
-      const response = await fetch(`http://localhost:5000/api/backup/security-logs/export?${queryParams}`, {
+      const response = await fetch(`https://legalvault-1.onrender.com/api/backup/security-logs/export?${queryParams}`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }

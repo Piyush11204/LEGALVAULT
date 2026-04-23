@@ -254,14 +254,14 @@ db.users.find({
 
 2. **Test Backend OTP Generation**
    ```bash
-   curl -X POST http://localhost:5000/api/kyc/generate-otp \
+   curl -X POST https://legalvault-1.onrender.com/api/kyc/generate-otp \
      -H "Content-Type: application/json" \
      -d '{"aadhaarNumber": "123456789012"}'
    ```
 
 3. **Test OTP Verification**
    ```bash
-   curl -X POST http://localhost:5000/api/kyc/verify-otp \
+   curl -X POST https://legalvault-1.onrender.com/api/kyc/verify-otp \
      -H "Content-Type: application/json" \
      -H "Authorization: Bearer YOUR_JWT_TOKEN" \
      -d '{"referenceId": "123456", "otp": "421337"}'
@@ -442,7 +442,7 @@ await bulkRepairKycData();
 ## Troubleshooting Checklist
 
 - [ ] Backend `.env` has all Sandbox credentials
-- [ ] Frontend `.env` has correct API URL (`VITE_API_URL=http://localhost:5000/api`)
+- [ ] Frontend `.env` has correct API URL (`VITE_API_URL=https://legalvault-1.onrender.com/api`)
 - [ ] MongoDB connection verified
 - [ ] Service Worker `/public/sw.js` exists
 - [ ] Schema validation test passes (`kycTestFlows.js`)

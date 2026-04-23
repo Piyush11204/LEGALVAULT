@@ -42,7 +42,7 @@ jobs:
       - name: Build application
         working-directory: ./frontend
         env:
-          VITE_API_URL: ${{ secrets.VITE_API_URL || 'http://localhost:5000' }}
+          VITE_API_URL: ${{ secrets.VITE_API_URL || 'https://legalvault-1.onrender.com' }}
         run: npm run build
 
       - name: Check build output

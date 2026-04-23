@@ -42,7 +42,7 @@ const ContactManagement = () => {
       setError('');
       const token = localStorage.getItem('token');
       
-      const response = await fetch('http://localhost:5000/api/contact', {
+      const response = await fetch('https://legalvault-1.onrender.com/api/contact', {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -88,7 +88,7 @@ const ContactManagement = () => {
       
       // Mark as read when viewing
       if (contact.status === 'new') {
-        await fetch(`http://localhost:5000/api/contact/${contact._id}`, {
+        await fetch(`https://legalvault-1.onrender.com/api/contact/${contact._id}`, {
           method: 'PUT',
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -111,7 +111,7 @@ const ContactManagement = () => {
   const handleUpdateStatus = async (contactId, newStatus) => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:5000/api/contact/${contactId}`, {
+      const response = await fetch(`https://legalvault-1.onrender.com/api/contact/${contactId}`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -135,7 +135,7 @@ const ContactManagement = () => {
   const handleUpdatePriority = async (contactId, newPriority) => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:5000/api/contact/${contactId}`, {
+      const response = await fetch(`https://legalvault-1.onrender.com/api/contact/${contactId}`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -163,7 +163,7 @@ const ContactManagement = () => {
 
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:5000/api/contact/${contactId}`, {
+      const response = await fetch(`https://legalvault-1.onrender.com/api/contact/${contactId}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`

@@ -15,7 +15,7 @@ const { handleDocumentRequest } = require('./documentController');
 // Constants
 const NEWS_API_KEY = '6af4a7e3b97844fa8ed04f03530b072f';
 const NEWS_API_BASE_URL = 'https://newsapi.org/v2';
-const API_BASE_URL = 'http://localhost:5000/api';
+const API_BASE_URL = 'https://legalvault-1.onrender.com/api';
 
 // Legal database files
 const lawFiles = ['ipc', 'cpc', 'crpc', 'hma', 'ida', 'iea', 'MVA', 'nia'];

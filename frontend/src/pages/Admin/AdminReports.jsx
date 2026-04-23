@@ -26,7 +26,7 @@ import {
   Layers
 } from 'lucide-react';
 
-const BASE = 'http://localhost:5000/api';
+const BASE = 'https://legalvault-1.onrender.com/api';
 
 /* ─────────────────────────────────────────────
    SVG / CSS Chart Primitives (zero dependencies)

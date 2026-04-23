@@ -55,7 +55,7 @@ const UserDetails = () => {
       setLoading(true);
       setError('');
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:5000/api/auth/users/${userId}`, {
+      const response = await fetch(`https://legalvault-1.onrender.com/api/auth/users/${userId}`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -86,7 +86,7 @@ const UserDetails = () => {
     try {
       setUpdating(true);
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:5000/api/auth/users/${userId}/ban`, {
+      const response = await fetch(`https://legalvault-1.onrender.com/api/auth/users/${userId}/ban`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -130,7 +130,7 @@ const UserDetails = () => {
     try {
       setUpdating(true);
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:5000/api/auth/users/${userId}/notes`, {
+      const response = await fetch(`https://legalvault-1.onrender.com/api/auth/users/${userId}/notes`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -165,7 +165,7 @@ const UserDetails = () => {
   const handleExportActivity = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:5000/api/auth/users/${userId}/activity/export`, {
+      const response = await fetch(`https://legalvault-1.onrender.com/api/auth/users/${userId}/activity/export`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }

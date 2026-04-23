@@ -4,7 +4,7 @@ import { useAuth } from "../../context/AuthContext";
 
 const PoliceCasesOnchain = () => {
   const API_BASE_URL =
-    import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+    import.meta.env.VITE_API_BASE_URL || "https://legalvault-1.onrender.com/api";
   const IPFS_GATEWAY =
     import.meta.env.VITE_IPFS_GATEWAY || "https://ipfs.io/ipfs";
 

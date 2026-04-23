@@ -34,7 +34,7 @@ const DatabaseBackup = () => {
   const [pendingAction, setPendingAction] = useState(null);
   const [verificationData, setVerificationData] = useState(null);
 
-  const API_BASE_URL = 'http://localhost:5000/api';
+  const API_BASE_URL = 'https://legalvault-1.onrender.com/api';
 
   useEffect(() => {
     // Check if admin is already verified for this session

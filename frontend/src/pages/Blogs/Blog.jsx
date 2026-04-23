@@ -14,7 +14,7 @@ const Blog = () => {
     const [totalPages, setTotalPages] = useState(1);
     const [showFilters, setShowFilters] = useState(false);
 
-    const API_BASE_URL = 'http://localhost:5000/api';
+    const API_BASE_URL = 'https://legalvault-1.onrender.com/api';
 
     const legalCategories = [
         'Legal Updates',

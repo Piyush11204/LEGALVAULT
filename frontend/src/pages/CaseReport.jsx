@@ -35,7 +35,7 @@ const CaseReport = () => {
     try {
       const token = localStorage.getItem('token');
       const response = await axios.get(
-        `http://localhost:5000/api/cases/${caseId}`,
+        `https://legalvault-1.onrender.com/api/cases/${caseId}`,
         {
           headers: { Authorization: `Bearer ${token}` },
         }

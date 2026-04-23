@@ -19,7 +19,7 @@ const SecurityVerification = ({ onVerificationSuccess, onCancel }) => {
   const fetchSecurityQuestions = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:5000/api/backup/security-questions', {
+      const response = await fetch('https://legalvault-1.onrender.com/api/backup/security-questions', {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
@@ -54,7 +54,7 @@ const SecurityVerification = ({ onVerificationSuccess, onCancel }) => {
     setError('');
 
     try {
-      const response = await fetch('http://localhost:5000/api/backup/verify-admin', {
+      const response = await fetch('https://legalvault-1.onrender.com/api/backup/verify-admin', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'

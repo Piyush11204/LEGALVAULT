@@ -76,7 +76,7 @@ const Profile = () => {
     securityAlerts: true
   });
 
-  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+  const API_URL = import.meta.env.VITE_API_URL || 'https://legalvault-1.onrender.com/api';
 
   // Fetch user profile data from API
   const fetchUserProfile = async () => {

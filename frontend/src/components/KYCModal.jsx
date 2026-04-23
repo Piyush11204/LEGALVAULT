@@ -14,7 +14,7 @@ const KYCModal = ({ isOpen, onClose, onSuccess, requiresKyc = false }) => {
   const [resendTimeout, setResendTimeout] = useState(0);
   const otpInputs = useRef([]);
 
-  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+  const API_URL = import.meta.env.VITE_API_URL || 'https://legalvault-1.onrender.com/api';
 
   useEffect(() => {
     let interval;

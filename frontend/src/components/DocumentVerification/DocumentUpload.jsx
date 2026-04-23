@@ -107,7 +107,7 @@ const DocumentUpload = ({ caseId, onVerificationStart }) => {
       }
 
       const response = await axios.post(
-        "http://localhost:5000/api/verifications/upload",
+        "https://legalvault-1.onrender.com/api/verifications/upload",
         formData,
         {
           headers: {

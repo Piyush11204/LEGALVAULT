@@ -52,7 +52,7 @@ const ChatbotEnhanced = () => {
     { text: "Court Updates", query: "court updates today" }
   ];
   
-  const API_BASE_URL = 'http://localhost:5000/api';
+  const API_BASE_URL = 'https://legalvault-1.onrender.com/api';
   
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
