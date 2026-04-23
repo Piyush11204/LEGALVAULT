@@ -2,6 +2,7 @@
 require("dotenv").config();
 
 const express = require("express");
+const fs = require("fs");
 const path = require("path");
 const mongoose = require("mongoose");
 const authRoutes = require("./routes/authRoutes");
@@ -153,17 +154,40 @@ app.get("/api/status", (req, res) => {
 });
 
 const frontendDistPath = path.join(__dirname, "..", "frontend", "dist");
+const frontendIndexPath = path.join(frontendDistPath, "index.html");
+const hasFrontendBuild = () => fs.existsSync(frontendIndexPath);
+
+app.get("/", (req, res) => {
+  if (hasFrontendBuild()) {
+    return res.sendFile(frontendIndexPath);
+  }
+
+  try {
+    const rootInfo = ApiHealthService.getRootInfo(req);
+    return res.status(200).json(rootInfo);
+  } catch (error) {
+    return res.status(500).json({
+      status: "ERROR",
+      message: "Root endpoint failed",
+      error: error.message,
+      timestamp: new Date().toISOString(),
+    });
+  }
+});
+
 app.use(express.static(frontendDistPath));
 
 // SPA fallback for frontend routes only, never for API endpoints
 app.get(/^\/(?!api).*/, (req, res, next) => {
-  const indexPath = path.join(frontendDistPath, "index.html");
-
   if (req.method !== "GET") {
     return next();
   }
 
-  return res.sendFile(indexPath, (error) => {
+  if (!hasFrontendBuild()) {
+    return next();
+  }
+
+  return res.sendFile(frontendIndexPath, (error) => {
     if (error) {
       next();
     }
