@@ -1,11 +1,18 @@
 const { ethers } = require("ethers");
+const fs = require("fs");
+const path = require("path");
 const logger = require("../utils/logger");
 
-// Load DocumentRegistry ABI
-const DocumentRegistryABI = require("../../Blockchain/ABI/DocumentRegistry.json");
+const loadJsonIfExists = (relativePath) => {
+  const absolutePath = path.resolve(__dirname, relativePath);
+  if (!fs.existsSync(absolutePath)) return null;
+  return require(absolutePath);
+};
 
-// Load deployment addresses
-const deployments = require("../../Blockchain/deployments.json");
+// Load blockchain config safely for Render/backend-only deploys
+const DocumentRegistryABI =
+  loadJsonIfExists("../../Blockchain/ABI/DocumentRegistry.json") || {};
+const deployments = loadJsonIfExists("../../Blockchain/deployments.json") || {};
 
 // Helpers to resolve chain + contract from env first
 const resolveChainId = () =>
@@ -21,6 +28,13 @@ const resolveContractAddress = () => {
   // Fallback to deployments.json (first entry)
   const networkKey = Object.keys(deployments)[0];
   return deployments[networkKey]?.documentRegistry;
+};
+
+const resolveDocumentRegistryAbi = () => {
+  if (Array.isArray(DocumentRegistryABI?.abi)) return DocumentRegistryABI.abi;
+  throw new Error(
+    "DocumentRegistry ABI not found. Set DOCUMENT_REGISTRY_ADDRESS and deploy Blockchain artifacts on server.",
+  );
 };
 
 /**
@@ -42,7 +56,7 @@ async function prepareEvidenceRegistration({ ipfsCid, ipfsHash }) {
     }
 
     // Create contract interface for encoding
-    const contractInterface = new ethers.Interface(DocumentRegistryABI.abi);
+    const contractInterface = new ethers.Interface(resolveDocumentRegistryAbi());
 
     // Encode function data for registerDocument(string cid, string fileHash)
     const txData = contractInterface.encodeFunctionData("registerDocument", [
@@ -62,7 +76,7 @@ async function prepareEvidenceRegistration({ ipfsCid, ipfsHash }) {
       chainId: resolveChainId(),
       contractAddress,
       functionName: "registerDocument",
-      abi: DocumentRegistryABI.abi,
+      abi: resolveDocumentRegistryAbi(),
     };
   } catch (error) {
     logger.error("Failed to prepare document registration", {
@@ -98,7 +112,7 @@ async function verifyEvidenceTransaction(txHash, providerUrl) {
     const contractAddress = resolveContractAddress();
     const contract = new ethers.Contract(
       contractAddress,
-      DocumentRegistryABI.abi,
+      resolveDocumentRegistryAbi(),
       provider,
     );
 
@@ -171,7 +185,7 @@ async function getDocumentFromBlockchain(documentId, providerUrl) {
     const contractAddress = deployments[networkKey]?.documentRegistry;
     const contract = new ethers.Contract(
       contractAddress,
-      DocumentRegistryABI.abi,
+      resolveDocumentRegistryAbi(),
       provider,
     );
 

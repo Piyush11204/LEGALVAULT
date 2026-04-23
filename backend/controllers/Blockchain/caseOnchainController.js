@@ -1,9 +1,20 @@
 const { ethers } = require("ethers");
+const fs = require("fs");
+const path = require("path");
 const logger = require("../../utils/logger");
 const OnchainCase = require("../../models/OnchainCase");
 
-const deployments = require("../../../Blockchain/deployments.json");
-const CaseRegistryArtifact = require("../../../Blockchain/artifacts/contracts/CaseRegistry.sol/CaseRegistry.json");
+const loadJsonIfExists = (relativePath) => {
+  const absolutePath = path.resolve(__dirname, relativePath);
+  if (!fs.existsSync(absolutePath)) return null;
+  return require(absolutePath);
+};
+
+const deployments = loadJsonIfExists("../../../Blockchain/deployments.json") || {};
+const CaseRegistryArtifact =
+  loadJsonIfExists(
+    "../../../Blockchain/artifacts/contracts/CaseRegistry.sol/CaseRegistry.json",
+  ) || {};
 
 const resolveNetwork = () =>
   process.env.HARDHAT_NETWORK ||
@@ -17,6 +28,13 @@ const resolveContractAddress = () => {
   return deployments[net]?.caseRegistry;
 };
 
+const resolveCaseRegistryAbi = () => {
+  if (Array.isArray(CaseRegistryArtifact?.abi)) return CaseRegistryArtifact.abi;
+  throw new Error(
+    "CaseRegistry ABI not found. Configure CASE_REGISTRY_ADDRESS and deploy Blockchain artifacts on server.",
+  );
+};
+
 const getProvider = () =>
   new ethers.JsonRpcProvider(
     process.env.BLOCKCHAIN_RPC_URL ||
@@ -27,7 +45,7 @@ const getProvider = () =>
 const getContractRead = () => {
   const address = resolveContractAddress();
   if (!address) throw new Error("CaseRegistry address not configured");
-  return new ethers.Contract(address, CaseRegistryArtifact.abi, getProvider());
+  return new ethers.Contract(address, resolveCaseRegistryAbi(), getProvider());
 };
 
 const resolveChainId = async () => {
@@ -62,7 +80,7 @@ exports.createCaseTx = async (req, res) => {
     if (!address) throw new Error("CaseRegistry address not configured");
 
     const cid = normalizeCaseId(caseId);
-    const iface = new ethers.Interface(CaseRegistryArtifact.abi);
+    const iface = new ethers.Interface(resolveCaseRegistryAbi());
     const data = iface.encodeFunctionData("createCase", [
       cid,
       caseNumber,
@@ -111,7 +129,7 @@ exports.updateCaseStatusTx = async (req, res) => {
     if (!address) throw new Error("CaseRegistry address not configured");
 
     const cid = normalizeCaseId(caseId);
-    const iface = new ethers.Interface(CaseRegistryArtifact.abi);
+    const iface = new ethers.Interface(resolveCaseRegistryAbi());
     const data = iface.encodeFunctionData("updateCaseStatus", [cid, newStatus]);
     const chainId = await resolveChainId();
 
@@ -144,7 +162,7 @@ exports.assignAccessTx = async (req, res) => {
     if (!address) throw new Error("CaseRegistry address not configured");
 
     const cid = normalizeCaseId(caseId);
-    const iface = new ethers.Interface(CaseRegistryArtifact.abi);
+    const iface = new ethers.Interface(resolveCaseRegistryAbi());
     const data = iface.encodeFunctionData("assignAccess", [
       cid,
       email,

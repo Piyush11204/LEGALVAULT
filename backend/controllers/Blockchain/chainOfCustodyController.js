@@ -1,8 +1,19 @@
 const { ethers } = require("ethers");
+const fs = require("fs");
+const path = require("path");
 const logger = require("../../utils/logger");
 
-const deployments = require("../../../Blockchain/deployments.json");
-const ChainOfCustodyArtifact = require("../../../Blockchain/artifacts/contracts/ChainOfCustody.sol/ChainOfCustody.json");
+const loadJsonIfExists = (relativePath) => {
+  const absolutePath = path.resolve(__dirname, relativePath);
+  if (!fs.existsSync(absolutePath)) return null;
+  return require(absolutePath);
+};
+
+const deployments = loadJsonIfExists("../../../Blockchain/deployments.json") || {};
+const ChainOfCustodyArtifact =
+  loadJsonIfExists(
+    "../../../Blockchain/artifacts/contracts/ChainOfCustody.sol/ChainOfCustody.json",
+  ) || {};
 
 const resolveNetwork = () =>
   process.env.HARDHAT_NETWORK || process.env.NETWORK || Object.keys(deployments)[0];
@@ -14,6 +25,14 @@ const resolveContractAddress = () => {
   return deployments[net]?.chainOfCustody;
 };
 
+const resolveChainOfCustodyAbi = () => {
+  if (Array.isArray(ChainOfCustodyArtifact?.abi))
+    return ChainOfCustodyArtifact.abi;
+  throw new Error(
+    "ChainOfCustody ABI not found. Configure CHAIN_OF_CUSTODY_ADDRESS and deploy Blockchain artifacts on server.",
+  );
+};
+
 const getProvider = () =>
   new ethers.JsonRpcProvider(
     process.env.BLOCKCHAIN_RPC_URL || process.env.RPC_URL || "http://localhost:8545",
@@ -22,7 +41,7 @@ const getProvider = () =>
 const getContractRead = () => {
   const address = resolveContractAddress();
   if (!address) throw new Error("ChainOfCustody address not configured");
-  return new ethers.Contract(address, ChainOfCustodyArtifact.abi, getProvider());
+  return new ethers.Contract(address, resolveChainOfCustodyAbi(), getProvider());
 };
 
 const resolveChainId = async () => {
@@ -58,7 +77,7 @@ exports.addCustodyEntryTx = async (req, res) => {
     if (!address) throw new Error("ChainOfCustody address not configured");
 
     const eid = normalizeEvidenceId(evidenceId);
-    const iface = new ethers.Interface(ChainOfCustodyArtifact.abi);
+    const iface = new ethers.Interface(resolveChainOfCustodyAbi());
     const data = iface.encodeFunctionData("addCustodyEntry", [
       eid,
       actionType,

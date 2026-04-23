@@ -1,8 +1,19 @@
 const { ethers } = require("ethers");
+const fs = require("fs");
+const path = require("path");
 const logger = require("../../utils/logger");
 
-const deployments = require("../../../Blockchain/deployments.json");
-const EvidenceRegistryArtifact = require("../../../Blockchain/artifacts/contracts/EvidenceRegistry.sol/EvidenceRegistry.json");
+const loadJsonIfExists = (relativePath) => {
+  const absolutePath = path.resolve(__dirname, relativePath);
+  if (!fs.existsSync(absolutePath)) return null;
+  return require(absolutePath);
+};
+
+const deployments = loadJsonIfExists("../../../Blockchain/deployments.json") || {};
+const EvidenceRegistryArtifact =
+  loadJsonIfExists(
+    "../../../Blockchain/artifacts/contracts/EvidenceRegistry.sol/EvidenceRegistry.json",
+  ) || {};
 
 const resolveNetwork = () =>
   process.env.HARDHAT_NETWORK ||
@@ -16,6 +27,14 @@ const resolveContractAddress = () => {
   return deployments[net]?.evidenceRegistry;
 };
 
+const resolveEvidenceRegistryAbi = () => {
+  if (Array.isArray(EvidenceRegistryArtifact?.abi))
+    return EvidenceRegistryArtifact.abi;
+  throw new Error(
+    "EvidenceRegistry ABI not found. Configure EVIDENCE_REGISTRY_ADDRESS and deploy Blockchain artifacts on server.",
+  );
+};
+
 const getProvider = () =>
   new ethers.JsonRpcProvider(process.env.RPC_URL || "http://localhost:8545");
 
@@ -24,7 +43,7 @@ const getContractRead = () => {
   if (!address) throw new Error("EvidenceRegistry address not configured");
   return new ethers.Contract(
     address,
-    EvidenceRegistryArtifact.abi,
+    resolveEvidenceRegistryAbi(),
     getProvider(),
   );
 };
@@ -79,7 +98,7 @@ exports.addEvidenceOnchain = async (req, res) => {
     if (!address) throw new Error("EvidenceRegistry address not configured");
 
     const cid = normalizeCaseId(caseId);
-    const iface = new ethers.Interface(EvidenceRegistryArtifact.abi);
+    const iface = new ethers.Interface(resolveEvidenceRegistryAbi());
     const data = iface.encodeFunctionData("addEvidence", [
       cid,
       ipfsCID,
@@ -122,7 +141,7 @@ exports.freezeEvidenceOnchain = async (req, res) => {
     if (!address) throw new Error("EvidenceRegistry address not configured");
 
     const cid = normalizeCaseId(caseId);
-    const iface = new ethers.Interface(EvidenceRegistryArtifact.abi);
+    const iface = new ethers.Interface(resolveEvidenceRegistryAbi());
     const data = iface.encodeFunctionData("freezeEvidence", [cid]);
     const chainId = await resolveChainId();
 
