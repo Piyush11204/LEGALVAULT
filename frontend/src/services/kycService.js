@@ -1,7 +1,7 @@
 // KYC API Service
 // Handles all Aadhaar KYC authentication API calls
 
-const API_URL = import.meta.env.VITE_API_URL || 'https://legalvault-1.onrender.com/api';
+const API_URL =  'https://legalvault-1.onrender.com/api';
 
 export const kycService = {
   /**

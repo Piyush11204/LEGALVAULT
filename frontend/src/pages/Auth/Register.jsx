@@ -34,7 +34,7 @@ const Register = () => {
   const navigate = useNavigate();
   const { isAuthenticated, isReady, user } = useAuth();
 
-  const API_URL = import.meta.env.VITE_API_URL || "https://legalvault-1.onrender.com/api";
+  const API_URL =  "https://legalvault-1.onrender.com/api";
 
   // Redirect if already logged in
   useEffect(() => {
