@@ -25,7 +25,7 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ["admin", "police", "lawyer", "judge", "forensic_expert", "user"],
+      enum: ["admin", "role_assigner", "police", "lawyer", "judge", "forensic_expert", "user"],
       default: "user",
     },
     agency: {
@@ -39,6 +39,43 @@ const userSchema = new mongoose.Schema(
     },
     kycVerifiedAt: Date,
     kycExpiry: Date,
+    aadhaarHash: {
+      type: String,
+      sparse: true,
+    },
+    kycRejectionReason: String,
+    kycData: {
+      // Basic details
+      careOf: String,
+      emailHash: String,
+      mobileHash: String,
+      photo: String, // Base64 encoded photo from Aadhaar
+      shareCode: String,
+      yearOfBirth: Number,
+      aadhaarLastFour: String,
+      registrar: String,
+      
+      // Dates and validity
+      issueDate: Date,
+      expiryDate: Date,
+      
+      // Verification details
+      status: String,
+      message: String,
+      faceMatch: Boolean,
+      hasPhoto: Boolean,
+      
+      // Metadata
+      uid: String,
+    },
+    tempKycData: {
+      aadhaarHash: String,
+      transactionId: String,
+      referenceId: Number,
+      aadhaarLastFour: String,
+      generatedAt: Date,
+      expiresAt: Date,
+    },
 
     // Address information
     address: {
@@ -48,6 +85,7 @@ const userSchema = new mongoose.Schema(
       state: String,
       pinCode: String,
       country: { type: String, default: "India" },
+      fullAddress: String, // Full address from KYC
     },
 
     // Personal information

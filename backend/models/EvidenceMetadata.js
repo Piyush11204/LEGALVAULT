@@ -65,7 +65,23 @@ const evidenceMetadataSchema = new mongoose.Schema({
     default: Date.now,
   },
   metadata: {
-    type: Object, // e.g., GPS, EXIF, uploader details, uploadMethod, evidenceType
+    type: Object, // e.g., GPS, EXIF, uploader details, uploadMethod, evidenceType, blockchain data
+  },
+  // Blockchain transaction details
+  blockchainTxHash: {
+    type: String, // Transaction hash from blockchain
+  },
+  blockchainEvidenceId: {
+    type: String, // Evidence ID from smart contract (may differ from evidenceId)
+  },
+  blockNumber: {
+    type: Number, // Block number where transaction was mined
+  },
+  gasUsed: {
+    type: String, // Gas used for transaction
+  },
+  uploaderWalletAddress: {
+    type: String, // Wallet address that signed the transaction
   },
 });
 

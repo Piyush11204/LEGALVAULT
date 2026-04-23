@@ -1,4 +1,6 @@
 import React, { useState, useRef } from "react";
+import { prepareTransaction } from "thirdweb";
+import { useActiveAccount, useSendTransaction } from "thirdweb/react";
 import {
   Upload,
   FileText,
@@ -11,9 +13,19 @@ import {
   Video,
   Image,
   FileJson,
+  Wallet,
 } from "lucide-react";
+import { DEFAULT_CHAIN } from "../../utils/thirdwebConfig";
+import { client } from "../../utils/thirdwebClient";
+import { useAuth } from "../../context/AuthContext";
+import { toast } from "react-toastify";
 
 const PoliceEvidenceUploadIPFS = () => {
+  const API_BASE_URL =
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+
+  const { token } = useAuth();
+
   const [isLoading, setIsLoading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [showSuccess, setShowSuccess] = useState(false);
@@ -22,7 +34,11 @@ const PoliceEvidenceUploadIPFS = () => {
   const [successMessage, setSuccessMessage] = useState("");
   const [uploadedData, setUploadedData] = useState(null);
   const [dragActive, setDragActive] = useState(false);
+  const [blockchainStep, setBlockchainStep] = useState("idle"); // idle | uploading | signing | confirming
   const fileInputRef = useRef(null);
+
+  const activeAccount = useActiveAccount();
+  const { mutateAsync: sendTransaction } = useSendTransaction();
 
   const [formData, setFormData] = useState({
     file: null,
@@ -104,6 +120,9 @@ const PoliceEvidenceUploadIPFS = () => {
     return file.size <= MAX_FILE_SIZE;
   };
 
+  const notifyError = (message) => toast.error(message);
+  const notifySuccess = (message) => toast.success(message);
+
   const formatFileSize = (bytes) => {
     if (bytes === 0) return "0 Bytes";
     const k = 1024;
@@ -140,6 +159,9 @@ const PoliceEvidenceUploadIPFS = () => {
         "Invalid file type. Please upload: Photos (JPEG, PNG), Videos (MP4), Documents (PDF, DOC, DOCX, etc.), Audio (MP3, WAV), or Archives (ZIP, RAR)",
       );
       setShowError(true);
+      notifyError(
+        "Invalid file type. Allowed: JPEG, PNG, MP4, PDF/DOC/DOCX, XLS/XLSX/TXT, MP3/WAV, ZIP/RAR.",
+      );
       setTimeout(() => setShowError(false), 5000);
       return;
     }
@@ -150,6 +172,9 @@ const PoliceEvidenceUploadIPFS = () => {
         `File size exceeds 100MB limit. Your file is ${formatFileSize(file.size)}`,
       );
       setShowError(true);
+      notifyError(
+        `File size exceeds 100MB limit. Your file is ${formatFileSize(file.size)}`,
+      );
       setTimeout(() => setShowError(false), 5000);
       return;
     }
@@ -182,24 +207,44 @@ const PoliceEvidenceUploadIPFS = () => {
     if (!formData.file) {
       setErrorMessage("Please select a file to upload");
       setShowError(true);
+      notifyError("Please select a file to upload");
+      return;
+    }
+
+    if (formData.file.size === 0) {
+      setErrorMessage(
+        "Selected file is empty. Please choose a non-empty file.",
+      );
+      setShowError(true);
+      notifyError("Selected file is empty. Please choose a non-empty file.");
       return;
     }
 
     if (!formData.caseId.trim()) {
       setErrorMessage("Please enter a case ID");
       setShowError(true);
+      notifyError("Please enter a case ID");
       return;
     }
 
     if (!formData.evidenceType.trim()) {
       setErrorMessage("Please select an evidence type");
       setShowError(true);
+      notifyError("Please select an evidence type");
+      return;
+    }
+
+    if (!activeAccount?.address) {
+      setErrorMessage("Please connect your wallet before uploading.");
+      setShowError(true);
+      notifyError("Please connect your wallet before uploading.");
       return;
     }
 
     try {
       setIsLoading(true);
       setUploadProgress(0);
+      setBlockchainStep("uploading");
 
       const uploadFormData = new FormData();
       uploadFormData.append("evidence", formData.file);
@@ -207,72 +252,126 @@ const PoliceEvidenceUploadIPFS = () => {
       uploadFormData.append("evidenceType", formData.evidenceType);
       uploadFormData.append("description", formData.description);
 
-      const token = localStorage.getItem("token");
+      // Step 1: Upload to IPFS (reuse existing endpoint)
+      const uploadResponse = await fetch(
+        `${API_BASE_URL}/evidence/upload/ipfs`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: token ? `Bearer ${token}` : undefined,
+          },
+          body: uploadFormData,
+        },
+      );
 
-      // Create XMLHttpRequest for progress tracking
-      const xhr = new XMLHttpRequest();
+      if (!uploadResponse.ok) {
+        const err = await uploadResponse.json().catch(() => ({}));
+        throw new Error(err.message || "IPFS upload failed");
+      }
 
-      xhr.upload.addEventListener("progress", (e) => {
-        if (e.lengthComputable) {
-          const percentComplete = (e.loaded / e.total) * 100;
-          setUploadProgress(Math.round(percentComplete));
-        }
+      const uploadResult = await uploadResponse.json();
+      const { ipfsData } = uploadResult;
+
+      if (!ipfsData?.cid || !ipfsData?.hash) {
+        throw new Error("Missing IPFS data from server response");
+      }
+
+      setUploadProgress(45);
+      setBlockchainStep("signing");
+      setSuccessMessage(
+        "Evidence uploaded to IPFS. Preparing transaction for signature...",
+      );
+      setShowSuccess(true);
+      notifySuccess("Evidence uploaded to IPFS. Preparing transaction...");
+
+      // Step 2: Ask backend for unsigned tx targeting EvidenceRegistry
+      const onchainResponse = await fetch(
+        `${API_BASE_URL}/evidence/onchain/add`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: token ? `Bearer ${token}` : undefined,
+          },
+          body: JSON.stringify({
+            caseId: formData.caseId,
+            ipfsCID: ipfsData.cid,
+            fileHash: ipfsData.hash,
+            evidenceType: formData.evidenceType,
+            from: activeAccount.address,
+          }),
+        },
+      );
+
+      if (!onchainResponse.ok) {
+        const err = await onchainResponse.json().catch(() => ({}));
+        throw new Error(
+          err.message || "Failed to prepare on-chain transaction",
+        );
+      }
+
+      const onchainResult = await onchainResponse.json();
+      const { tx, contract } = onchainResult || {};
+
+      if (!tx?.to || !tx?.data) {
+        throw new Error("Invalid transaction payload from server");
+      }
+
+      setUploadProgress(65);
+
+      // Step 3: Sign and send transaction with connected wallet
+      const preparedTx = prepareTransaction({
+        client,
+        chain: DEFAULT_CHAIN,
+        to: tx.to,
+        data: tx.data,
+        value: tx.value ? BigInt(tx.value) : 0n,
+        gas: tx.gasLimit ? BigInt(tx.gasLimit) : undefined,
+        from: activeAccount.address,
       });
 
-      xhr.addEventListener("load", () => {
-        if (xhr.status === 201) {
-          const response = JSON.parse(xhr.responseText);
-          setUploadedData(response);
-          setSuccessMessage(
-            `Evidence uploaded successfully to IPFS!\nCID: ${response.cid}`,
-          );
-          setShowSuccess(true);
-          setFormData({
-            file: null,
-            caseId: "",
-            evidenceType: "digital",
-            description: "",
-          });
-          if (fileInputRef.current) {
-            fileInputRef.current.value = "";
-          }
-          setUploadProgress(0);
-        } else {
-          const errorResponse = JSON.parse(xhr.responseText);
-          setErrorMessage(
-            errorResponse.message || "Upload failed. Please try again.",
-          );
-          setShowError(true);
-        }
-        setIsLoading(false);
+      const txResult = await sendTransaction(preparedTx);
+      const txHash = txResult?.transactionHash || txResult?.hash || txResult;
+
+      if (!txHash) {
+        throw new Error("Failed to obtain transaction hash from wallet");
+      }
+
+      setUploadProgress(100);
+      setBlockchainStep("idle");
+      setUploadedData({
+        cid: ipfsData.cid,
+        ipfsUrl: ipfsData.ipfsUrl,
+        evidenceId: formData.caseId,
+        hash: ipfsData.hash,
+        txHash: txHash.toString(),
+        contract,
       });
+      setSuccessMessage(
+        `Evidence transaction submitted!\nTransaction: ${txHash}\nIPFS CID: ${ipfsData.cid}`,
+      );
+      setShowSuccess(true);
+      notifySuccess("Evidence transaction submitted to the network.");
 
-      xhr.addEventListener("error", () => {
-        setErrorMessage("Network error during upload. Please try again.");
-        setShowError(true);
-        setIsLoading(false);
+      setFormData({
+        file: null,
+        caseId: "",
+        evidenceType: "digital",
+        description: "",
       });
-
-      // Simulating progress: increase progress rapidly and then gradually
-      const interval = setInterval(() => {
-        setUploadProgress((prev) => {
-          if (prev < 90) {
-            return prev + Math.random() * 30;
-          }
-          return prev;
-        });
-      }, 500);
-
-      xhr.open("POST", "/api/evidence/upload/ipfs");
-      xhr.setRequestHeader("Authorization", `Bearer ${token}`);
-      xhr.send(uploadFormData);
-
-      // Clean up interval
-      setTimeout(() => clearInterval(interval), 5000);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      setUploadProgress(0);
     } catch (error) {
       console.error("Upload error:", error);
-      setErrorMessage("An error occurred during upload. Please try again.");
+      setErrorMessage(
+        error?.message || "An error occurred during upload. Please try again.",
+      );
       setShowError(true);
+      setBlockchainStep("idle");
+      notifyError(
+        error?.message || "An error occurred during upload. Please try again.",
+      );
+    } finally {
       setIsLoading(false);
     }
   };
@@ -305,7 +404,7 @@ const PoliceEvidenceUploadIPFS = () => {
         {/* Alert Messages */}
         {showError && (
           <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start">
-            <AlertCircle className="w-5 h-5 text-red-600 mt-0.5 mr-3 flex-shrink-0" />
+            <AlertCircle className="w-5 h-5 text-red-600 mt-0.5 mr-3 shrink-0" />
             <div>
               <h3 className="text-sm font-medium text-red-800">Error</h3>
               <p className="text-sm text-red-700 mt-1 whitespace-pre-line">
@@ -324,7 +423,7 @@ const PoliceEvidenceUploadIPFS = () => {
         {showSuccess && uploadedData && (
           <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg">
             <div className="flex items-start">
-              <CheckCircle className="w-5 h-5 text-green-600 mt-0.5 mr-3 flex-shrink-0" />
+              <CheckCircle className="w-5 h-5 text-green-600 mt-0.5 mr-3 shrink-0" />
               <div className="flex-1">
                 <h3 className="text-sm font-medium text-green-800">
                   Upload Successful!
@@ -542,48 +641,69 @@ const PoliceEvidenceUploadIPFS = () => {
             </div>
 
             {/* Submit Button */}
-            <div className="flex space-x-4">
-              <button
-                type="submit"
-                disabled={isLoading || !formData.file}
-                className="flex-1 flex items-center justify-center px-6 py-3 bg-orange-600 text-white font-medium rounded-lg hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                {isLoading ? (
-                  <>
-                    <Loader className="w-5 h-5 mr-2 animate-spin" />
-                    Uploading...
-                  </>
-                ) : (
-                  <>
-                    <Upload className="w-5 h-5 mr-2" />
-                    Upload Evidence to IPFS
-                  </>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setFormData({
-                    file: null,
-                    caseId: "",
-                    evidenceType: "digital",
-                    description: "",
-                  });
-                  if (fileInputRef.current) {
-                    fileInputRef.current.value = "";
-                  }
-                }}
-                disabled={isLoading}
-                className="px-6 py-3 bg-gray-200 text-gray-900 font-medium rounded-lg hover:bg-gray-300 disabled:opacity-50 transition-colors"
-              >
-                Clear
-              </button>
+            <div className="flex flex-col space-y-4">
+              {activeAccount ? (
+                <div className="bg-green-50 border border-green-200 rounded-lg p-3 flex items-start">
+                  <Wallet className="w-5 h-5 text-green-600 mt-0.5 mr-2" />
+                  <div className="text-sm text-green-800 break-all">
+                    Wallet connected: {activeAccount.address}
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 flex items-start">
+                  <Wallet className="w-5 h-5 text-yellow-600 mt-0.5 mr-2" />
+                  <div className="text-sm text-yellow-800">
+                    Connect your wallet to sign the blockchain transaction.
+                  </div>
+                </div>
+              )}
+
+              <div className="flex space-x-4">
+                <button
+                  type="submit"
+                  disabled={isLoading || !formData.file}
+                  className="flex-1 flex items-center justify-center px-6 py-3 bg-orange-600 text-white font-medium rounded-lg hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader className="w-5 h-5 mr-2 animate-spin" />
+                      {blockchainStep === "uploading" && "Uploading to IPFS..."}
+                      {blockchainStep === "signing" &&
+                        "Waiting for Signature..."}
+                      {blockchainStep === "confirming" && "Confirming..."}
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-5 h-5 mr-2" />
+                      Upload Evidence
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFormData({
+                      file: null,
+                      caseId: "",
+                      evidenceType: "digital",
+                      description: "",
+                    });
+                    if (fileInputRef.current) {
+                      fileInputRef.current.value = "";
+                    }
+                  }}
+                  disabled={isLoading}
+                  className="px-6 py-3 bg-gray-200 text-gray-900 font-medium rounded-lg hover:bg-gray-300 disabled:opacity-50 transition-colors"
+                >
+                  Clear
+                </button>
+              </div>
             </div>
 
             {/* Info Box */}
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
               <div className="flex">
-                <div className="flex-shrink-0">
+                <div className="shrink-0">
                   <FileJson className="h-5 w-5 text-blue-400" />
                 </div>
                 <div className="ml-3">

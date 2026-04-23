@@ -31,6 +31,15 @@ router.post(
   require("../controllers/evidenceController").uploadEvidenceToIPFS,
 );
 
+// Confirm blockchain transaction and save to MongoDB
+router.post(
+  "/confirm-blockchain",
+  authMiddleware,
+  roleMiddleware(["police", "admin"]),
+  rateLimitMiddleware,
+  require("../controllers/evidenceController").confirmEvidenceBlockchain,
+);
+
 router.get(
   "/:id",
   authMiddleware,

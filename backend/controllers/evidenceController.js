@@ -6,6 +6,10 @@ const {
   addEvidence,
   verifyEvidence,
 } = require("../services/blockchainService");
+const {
+  prepareEvidenceRegistration,
+  verifyEvidenceTransaction,
+} = require("../services/evidenceBlockchainService");
 const { generateHash, generateUserHash } = require("../utils/hashUtils");
 const { fileUploadSchema } = require("../utils/validationUtils");
 const { logCustodyAction } = require("../services/blockchainService");
@@ -77,7 +81,7 @@ exports.uploadEvidence = async (req, res) => {
   }
 };
 
-// Upload evidence to IPFS (Police/Admin specific)
+// Step 1: Upload evidence to IPFS and prepare blockchain transaction
 exports.uploadEvidenceToIPFS = async (req, res) => {
   try {
     // Validate (assume multer middleware already processed file)
@@ -103,53 +107,114 @@ exports.uploadEvidenceToIPFS = async (req, res) => {
       req.file.mimetype,
     );
 
-    // Generate evidence ID
-    const evidenceId = generateHash(`${userId}${Date.now()}${hash}`);
+    // Prepare blockchain transaction data (client will sign this)
+    // DocumentRegistry only needs CID and file hash
+    const txData = await prepareEvidenceRegistration({
+      ipfsCid: cid,
+      ipfsHash: hash,
+    });
 
-    // Add to blockchain
-    const userHash = generateUserHash(user.email, user.aadhaarHash);
-    const txHash = await addEvidence(evidenceId, hash, ipfsUrl, userHash);
+    logger.info("Evidence uploaded to IPFS, blockchain tx prepared", {
+      userId,
+      cid,
+    });
 
-    // Create metadata with IPFS details
+    // Return transaction data for client to sign
+    res.status(200).json({
+      message:
+        "Evidence uploaded to IPFS. Please sign the blockchain transaction.",
+      ipfsData: {
+        cid,
+        ipfsUrl,
+        hash,
+        fileSize,
+      },
+      blockchainTx: txData,
+      requiresSignature: true,
+    });
+  } catch (error) {
+    logger.error("Evidence IPFS upload failed", { error: error.message });
+    res.status(400).json({ message: error.message });
+  }
+};
+
+// Step 2: Confirm blockchain transaction and save to MongoDB
+exports.confirmEvidenceBlockchain = async (req, res) => {
+  try {
+    const { txHash, ipfsData, caseId, evidenceType, description, fileName } =
+      req.body;
+
+    if (!txHash) {
+      return res.status(400).json({ message: "Transaction hash required" });
+    }
+
+    const userId = req.user.userId;
+    const user = await User.findById(userId);
+
+    // Verify blockchain transaction
+    const txResult = await verifyEvidenceTransaction(txHash);
+
+    if (!txResult.success) {
+      throw new Error("Blockchain transaction verification failed");
+    }
+
+    // Extract blockchain document ID from transaction
+    const blockchainDocumentId = txResult.documentId;
+
+    // Create metadata with IPFS and blockchain details
     const evidence = new EvidenceMetadata({
-      evidenceId,
-      hash,
-      ipfsCID: cid,
-      ipfsUrl,
+      evidenceId: blockchainDocumentId,
+      hash: ipfsData.hash,
+      ipfsCID: ipfsData.cid,
+      ipfsUrl: ipfsData.ipfsUrl,
       uploaderId: userId,
-      fileType: req.file.mimetype,
-      fileName: req.file.originalname,
-      size: fileSize,
-      caseId: req.body.caseId,
+      fileType: ipfsData.fileType || req.body.fileType,
+      fileName: fileName || "evidence-file",
+      size: ipfsData.fileSize || 0,
+      caseId: caseId,
       storageType: "ipfs",
       status: "pending",
       metadata: {
-        uploadTx: txHash,
-        uploadMethod: "IPFS",
-        evidenceType: req.body.evidenceType || "digital",
+        blockchainTxHash: txHash,
+        blockNumber: txResult.blockNumber,
+        gasUsed: txResult.gasUsed,
+        uploadMethod: "IPFS+Blockchain",
+        evidenceType: evidenceType || "digital",
+        description: description,
+        blockchainTimestamp: txResult.eventData?.timestamp?.toString(),
+        uploaderAddress: txResult.eventData?.uploader,
       },
     });
     await evidence.save();
 
-    // Log action
-    await logCustodyAction(evidenceId, "upload", userHash);
+    // Log custody action
+    const userHash = generateUserHash(user.email, user.aadhaarHash);
+    await logCustodyAction(blockchainDocumentId, "upload", userHash);
 
-    logger.info("Evidence uploaded to IPFS successfully", {
-      evidenceId,
+    logger.info("Document registered on blockchain and saved to MongoDB", {
+      documentId: blockchainDocumentId,
       userId,
-      cid,
-      evidenceType: req.body.evidenceType,
+      txHash,
+      blockNumber: txResult.blockNumber,
     });
 
     res.status(201).json({
-      message: "Evidence uploaded to IPFS successfully",
-      evidenceId,
-      cid,
-      ipfsUrl,
-      hash,
+      success: true,
+      message: "Evidence successfully registered on blockchain and MongoDB",
+      data: {
+        evidenceId: blockchainDocumentId,
+        documentId: blockchainDocumentId,
+        txHash,
+        blockNumber: txResult.blockNumber,
+        ipfsCid: ipfsData.cid,
+        ipfsUrl: ipfsData.ipfsUrl,
+        gasUsed: txResult.gasUsed,
+      },
     });
   } catch (error) {
-    logger.error("Evidence IPFS upload failed", { error: error.message });
+    logger.error("Evidence blockchain confirmation failed", {
+      error: error.message,
+    });
     res.status(400).json({ message: error.message });
   }
 };

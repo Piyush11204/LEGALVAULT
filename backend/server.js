@@ -13,7 +13,14 @@ const blogRoutes = require("./routes/BlogsRoutes");
 const backupRoutes = require("./routes/backupRoutes");
 const chatbotRoutes = require("./routes/chatbotRoutes");
 const documentRoutes = require("./routes/documentRoutes");
+const roleRequestRoutes = require("./routes/roleRequestRoutes");
+const roleAssignerRoutes = require("./routes/roleAssignerRoutes");
+const verificationRoutes = require("./routes/verificationRoutes");
 const walletRoutes = require("./routes/walletRoutes");
+const evidenceRoutes = require("./routes/evidenceRoutes");
+const evidenceOnchainRoutes = require("./routes/evidenceOnchainRoutes");
+const caseOnchainRoutes = require("./routes/caseOnchainRoutes");
+const chainOfCustodyRoutes = require("./routes/chainOfCustodyRoutes");
 const { checkIPFSConnection } = require("./services/ipfsService");
 
 // Import API Health Service
@@ -68,12 +75,24 @@ app.use((req, res, next) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/contact", contactRoutes);
 app.use("/api/kyc", kycRoutes);
+// Register on-chain case routes before generic case routes to avoid
+// the "/onchain" segment being misinterpreted as a MongoDB ObjectId.
+app.use("/api/cases/onchain", caseOnchainRoutes);
 app.use("/api/cases", casesRoutes);
 app.use("/api/blogs", blogRoutes);
 app.use("/api/backup", backupRoutes);
 app.use("/api/chatbot", chatbotRoutes);
 app.use("/api/documents", documentRoutes);
+app.use("/api/role-requests", roleRequestRoutes);
+app.use("/api/role-assigner", roleAssignerRoutes);
+app.use("/api/verification", verificationRoutes);
+
 app.use("/api/wallet", walletRoutes);
+// Register on-chain evidence routes before generic evidence routes so
+// "/onchain" isn't treated as an evidenceId in the generic router.
+app.use("/api/evidence/onchain", evidenceOnchainRoutes);
+app.use("/api/evidence", evidenceRoutes);
+app.use("/api/custody", chainOfCustodyRoutes);
 // Enhanced Health check endpoint with comprehensive API documentation
 app.get("/api/health", (req, res) => {
   try {

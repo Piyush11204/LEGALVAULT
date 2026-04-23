@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Scale,
   Bell,
@@ -14,18 +15,13 @@ import {
   Info,
 } from "lucide-react";
 import WalletConnect from "../WalletConnect";
+import { useAuth } from "../../context/AuthContext";
 
 const Header = () => {
-  const [user, setUser] = useState(null);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
-  useEffect(() => {
-    const userData = localStorage.getItem("user");
-    if (userData) {
-      setUser(JSON.parse(userData));
-    }
-  }, []);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -55,6 +51,7 @@ const Header = () => {
   const getRoleDisplayName = (role) => {
     const roleMap = {
       admin: "Administrator",
+      role_assigner: "Role Assigner",
       police: "Police Officer",
       lawyer: "Legal Counsel",
       judge: "Judge",
@@ -67,6 +64,7 @@ const Header = () => {
   const getDashboardRoute = (role) => {
     const routeMap = {
       admin: "/admin-dashboard",
+      role_assigner: "/role-assigner/dashboard",
       police: "/police-dashboard",
       lawyer: "/lawyer-dashboard",
       judge: "/judge-dashboard",
@@ -76,8 +74,7 @@ const Header = () => {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    logout();
     window.location.href = "/login";
   };
 
@@ -114,13 +111,13 @@ const Header = () => {
       <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-12">
           <div className="flex items-center space-x-3">
-            <a
-              href="/dashboard"
-              className="flex items-center space-x-2 hover:opacity-80 transition-opacity"
+            <button
+              onClick={() => navigate("/dashboard")}
+              className="flex items-center space-x-2 hover:opacity-80 transition-opacity bg-transparent border-none cursor-pointer"
             >
               <Scale className="w-6 h-6 text-orange-600" />
               <div className="text-lg font-bold text-gray-900">LEGALVAULT</div>
-            </a>
+            </button>
             <div className="hidden lg:block text-xs text-gray-600">
               Digital Evidence Management System
             </div>
@@ -129,65 +126,89 @@ const Header = () => {
           {/* Desktop Navigation - Compact */}
           <div className="hidden md:flex items-center space-x-4">
             {/* Dashboard Link */}
-            <a
-              href={getDashboardRoute(user.role)}
-              className="text-gray-700 hover:text-orange-600 transition-colors text-sm font-medium"
+            <button
+              onClick={() => navigate(getDashboardRoute(user.role))}
+              className="text-gray-700 hover:text-orange-600 transition-colors text-sm font-medium bg-transparent border-none cursor-pointer"
             >
               Dashboard
-            </a>
+            </button>
 
             {/* Cases Link - Available to all users */}
-            <a
-              href="/cases"
-              className="flex items-center text-gray-700 hover:text-orange-600 transition-colors text-sm font-medium"
+            <button
+              onClick={() => navigate("/cases")}
+              className="flex items-center text-gray-700 hover:text-orange-600 transition-colors text-sm font-medium bg-transparent border-none cursor-pointer"
             >
               <FileText className="w-3 h-3 mr-1" />
               Cases
-            </a>
+            </button>
 
             {/* About Link */}
-            <a
-              href="/about"
-              className="flex items-center text-gray-700 hover:text-orange-600 transition-colors text-sm font-medium"
+            <button
+              onClick={() => navigate("/about")}
+              className="flex items-center text-gray-700 hover:text-orange-600 transition-colors text-sm font-medium bg-transparent border-none cursor-pointer"
             >
               <Info className="w-3 h-3 mr-1" />
               About
-            </a>
+            </button>
 
             {/* Contact Us Link */}
-            <a
-              href="/contact"
-              className="flex items-center text-gray-700 hover:text-orange-600 transition-colors text-sm font-medium"
+            <button
+              onClick={() => navigate("/contact")}
+              className="flex items-center text-gray-700 hover:text-orange-600 transition-colors text-sm font-medium bg-transparent border-none cursor-pointer"
             >
               <Phone className="w-3 h-3 mr-1" />
               Contact
-            </a>
+            </button>
 
             {/* Role-specific links */}
             {user.role === "admin" && (
               <>
-                <a
-                  href="/admin/users-management"
-                  className="text-gray-700 hover:text-orange-600 transition-colors text-sm"
+                <button
+                  onClick={() => navigate("/admin/users-management")}
+                  className="text-gray-700 hover:text-orange-600 transition-colors text-sm bg-transparent border-none cursor-pointer"
                 >
                   Users
-                </a>
-                <a
-                  href="/admin/contact-management"
-                  className="text-gray-700 hover:text-orange-600 transition-colors text-sm"
+                </button>
+                <button
+                  onClick={() => navigate("/admin/role-requests")}
+                  className="text-gray-700 hover:text-orange-600 transition-colors text-sm bg-transparent border-none cursor-pointer"
+                >
+                  Role Requests
+                </button>
+                <button
+                  onClick={() => navigate("/admin/contact-management")}
+                  className="text-gray-700 hover:text-orange-600 transition-colors text-sm bg-transparent border-none cursor-pointer"
                 >
                   Messages
-                </a>
+                </button>
               </>
             )}
 
+            {user.role === "role_assigner" && (
+              <button
+                onClick={() => navigate("/role-assigner/requests")}
+                className="text-gray-700 hover:text-orange-600 transition-colors text-sm bg-transparent border-none cursor-pointer"
+              >
+                Verify Requests
+              </button>
+            )}
+
+            {user.role === "role_assigner" && (
+              <button
+                onClick={() => navigate("/role-assigner/requests")}
+                className="text-gray-700 hover:text-orange-600 transition-colors text-sm bg-transparent border-none cursor-pointer"
+              >
+                Verify Requests
+              </button>
+            )}
+
             {(user.role === "police" || user.role === "admin") && (
-              <a
-                href="/evidence"
-                className="text-gray-700 hover:text-orange-600 transition-colors text-sm"
+              <button
+                onClick={() => navigate("/evidence")}
+                className="text-gray-700 hover:text-orange-600 transition-colors text-sm bg-transparent border-none cursor-pointer"
               >
                 Evidence
-              </a>
+              </button>
             )}
 
             {/* Wallet Connect Button - Only for eligible roles */}
@@ -250,30 +271,36 @@ const Header = () => {
                     </div>
 
                     <div className="py-1">
-                      <a
-                        href={getDashboardRoute(user.role)}
-                        className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
-                        onClick={() => setIsDropdownOpen(false)}
+                      <button
+                        onClick={() => {
+                          navigate(getDashboardRoute(user.role));
+                          setIsDropdownOpen(false);
+                        }}
+                        className="flex items-center w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors bg-transparent border-none cursor-pointer"
                       >
                         <Shield className="w-4 h-4 mr-3" />
                         Dashboard
-                      </a>
-                      <a
-                        href="/profile"
-                        className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
-                        onClick={() => setIsDropdownOpen(false)}
+                      </button>
+                      <button
+                        onClick={() => {
+                          navigate("/profile");
+                          setIsDropdownOpen(false);
+                        }}
+                        className="flex items-center w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors bg-transparent border-none cursor-pointer"
                       >
                         <User className="w-4 h-4 mr-3" />
                         Profile
-                      </a>
-                      <a
-                        href="/security"
-                        className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
-                        onClick={() => setIsDropdownOpen(false)}
+                      </button>
+                      <button
+                        onClick={() => {
+                          navigate("/security");
+                          setIsDropdownOpen(false);
+                        }}
+                        className="flex items-center w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors bg-transparent border-none cursor-pointer"
                       >
                         <Settings className="w-4 h-4 mr-3" />
                         Security
-                      </a>
+                      </button>
                     </div>
 
                     <div className="border-t border-gray-200 py-1">
@@ -337,69 +364,83 @@ const Header = () => {
                 </div>
 
                 {/* Mobile Navigation Links */}
-                <a
-                  href={getDashboardRoute(user.role)}
-                  className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors"
-                  onClick={() => setIsMobileMenuOpen(false)}
+                <button
+                  onClick={() => {
+                    navigate(getDashboardRoute(user.role));
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="flex items-center w-full text-left px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors bg-transparent border-none cursor-pointer"
                 >
                   <Shield className="w-4 h-4 mr-2" />
                   Dashboard
-                </a>
+                </button>
 
-                <a
-                  href="/cases"
-                  className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors"
-                  onClick={() => setIsMobileMenuOpen(false)}
+                <button
+                  onClick={() => {
+                    navigate("/cases");
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="flex items-center w-full text-left px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors bg-transparent border-none cursor-pointer"
                 >
                   <FileText className="w-4 h-4 mr-2" />
                   Cases
-                </a>
+                </button>
 
-                <a
-                  href="/about"
-                  className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors"
-                  onClick={() => setIsMobileMenuOpen(false)}
+                <button
+                  onClick={() => {
+                    navigate("/about");
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="flex items-center w-full text-left px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors bg-transparent border-none cursor-pointer"
                 >
                   <Info className="w-4 h-4 mr-2" />
                   About
-                </a>
+                </button>
 
-                <a
-                  href="/contact"
-                  className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors"
-                  onClick={() => setIsMobileMenuOpen(false)}
+                <button
+                  onClick={() => {
+                    navigate("/contact");
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="flex items-center w-full text-left px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors bg-transparent border-none cursor-pointer"
                 >
                   <Phone className="w-4 h-4 mr-2" />
                   Contact Us
-                </a>
+                </button>
 
                 {user.role === "admin" && (
                   <>
-                    <a
-                      href="/admin/users-management"
-                      className="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors"
-                      onClick={() => setIsMobileMenuOpen(false)}
+                    <button
+                      onClick={() => {
+                        navigate("/admin/users-management");
+                        setIsMobileMenuOpen(false);
+                      }}
+                      className="block w-full text-left px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors bg-transparent border-none cursor-pointer"
                     >
                       Users Management
-                    </a>
-                    <a
-                      href="/admin/contact-management"
-                      className="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors"
-                      onClick={() => setIsMobileMenuOpen(false)}
+                    </button>
+                    <button
+                      onClick={() => {
+                        navigate("/admin/contact-management");
+                        setIsMobileMenuOpen(false);
+                      }}
+                      className="block w-full text-left px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors bg-transparent border-none cursor-pointer"
                     >
                       Contact Messages
-                    </a>
+                    </button>
                   </>
                 )}
 
                 {(user.role === "police" || user.role === "admin") && (
-                  <a
-                    href="/evidence"
-                    className="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors"
-                    onClick={() => setIsMobileMenuOpen(false)}
+                  <button
+                    onClick={() => {
+                      navigate("/evidence");
+                      setIsMobileMenuOpen(false);
+                    }}
+                    className="block w-full text-left px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors bg-transparent border-none cursor-pointer"
                   >
                     Evidence
-                  </a>
+                  </button>
                 )}
 
                 {/* Wallet Connect Mobile - Only for eligible roles */}
@@ -407,22 +448,26 @@ const Header = () => {
                   <WalletConnect user={user} isCompact={true} />
                 </div>
 
-                <a
-                  href="/profile"
-                  className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors"
-                  onClick={() => setIsMobileMenuOpen(false)}
+                <button
+                  onClick={() => {
+                    navigate("/profile");
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="flex items-center w-full text-left px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors bg-transparent border-none cursor-pointer"
                 >
                   <User className="w-4 h-4 mr-2" />
                   Profile
-                </a>
-                <a
-                  href="/security"
-                  className="flex items-center px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors"
-                  onClick={() => setIsMobileMenuOpen(false)}
+                </button>
+                <button
+                  onClick={() => {
+                    navigate("/security");
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="flex items-center w-full text-left px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md text-sm transition-colors bg-transparent border-none cursor-pointer"
                 >
                   <Settings className="w-4 h-4 mr-2" />
                   Security
-                </a>
+                </button>
 
                 <button
                   onClick={handleLogout}

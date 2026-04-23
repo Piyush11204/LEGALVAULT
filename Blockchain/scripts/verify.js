@@ -2,9 +2,11 @@ import hre from "hardhat";
 import * as fs from "fs";
 import * as path from "path";
 
-const { ethers } = await hre.network.connect();
+// Use the HRE directly; network name falls back to HARDHAT_NETWORK env if present.
+const { ethers } = hre;
 const DEPLOYMENT_FILE = "./deployments.json";
-const NETWORK_NAME = hre.network.name;
+const NETWORK_NAME =
+  hre.network?.name || process.env.HARDHAT_NETWORK || "unknown";
 
 async function main() {
   console.log(`\n🔍 Verifying deployment on network: ${NETWORK_NAME}\n`);
