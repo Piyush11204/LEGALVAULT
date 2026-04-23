@@ -2,10 +2,12 @@
 require("dotenv").config();
 
 const express = require("express");
+const path = require("path");
 const mongoose = require("mongoose");
 const authRoutes = require("./routes/authRoutes");
 const contactRoutes = require("./routes/ContactRoute");
 const cors = require("cors");
+const rateLimit = require("express-rate-limit");
 const kycRoutes = require("./routes/kycRoutes");
 const errorMiddleware = require("./middlewares/errorMiddleware");
 const casesRoutes = require("./routes/casesRoutes");
@@ -30,10 +32,28 @@ const ApiHealthService = require("./services/ApiHealth");
 const DatabaseBackupService = require("./services/DatabaseBackupService");
 
 const app = express();
+app.set("trust proxy", 1);
 
-// CORS configuration - Allow all origins for development
+const allowedOrigins = (process.env.CORS_ORIGIN || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 const corsOptions = {
-  origin: true, // Allow all origins
+  origin(origin, callback) {
+    if (!origin) {
+      return callback(null, true);
+    }
+
+    if (
+      process.env.NODE_ENV !== "production" ||
+      allowedOrigins.includes(origin)
+    ) {
+      return callback(null, true);
+    }
+
+    return callback(new Error("CORS policy blocked this origin"));
+  },
   credentials: true,
   optionsSuccessStatus: 200,
   methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
@@ -51,25 +71,20 @@ const corsOptions = {
 app.use(cors(corsOptions));
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+app.options("*", cors(corsOptions));
 
-// Add security headers
-app.use((req, res, next) => {
-  res.header("Access-Control-Allow-Origin", "*");
-  res.header(
-    "Access-Control-Allow-Methods",
-    "GET,PUT,POST,DELETE,PATCH,OPTIONS",
-  );
-  res.header(
-    "Access-Control-Allow-Headers",
-    "Origin, X-Requested-With, Content-Type, Accept, Authorization",
-  );
-
-  if (req.method === "OPTIONS") {
-    res.sendStatus(200);
-  } else {
-    next();
-  }
+// API rate limiter (Render/proxy safe)
+const apiLimiter = rateLimit({
+  windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
+  max: Number(process.env.RATE_LIMIT_MAX) || 200,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many requests from this IP, please try again later.",
+  },
 });
+app.use("/api", apiLimiter);
 
 // Routes
 app.use("/api/auth", authRoutes);
@@ -123,20 +138,6 @@ app.get("/api/docs", (req, res) => {
   }
 });
 
-// Root endpoint
-app.get("/", (req, res) => {
-  try {
-    const rootInfo = ApiHealthService.getRootInfo(req);
-    res.status(200).json(rootInfo);
-  } catch (error) {
-    res.status(500).json({
-      status: "ERROR",
-      message: "Root endpoint failed",
-      error: error.message,
-      timestamp: new Date().toISOString(),
-    });
-  }
-});
 
 // API Status endpoint (lightweight health check)
 app.get("/api/status", (req, res) => {
@@ -148,6 +149,24 @@ app.get("/api/status", (req, res) => {
     database:
       mongoose.connection.readyState === 1 ? "Connected" : "Disconnected",
     environment: process.env.NODE_ENV || "development",
+  });
+});
+
+const frontendDistPath = path.join(__dirname, "..", "frontend", "dist");
+app.use(express.static(frontendDistPath));
+
+// SPA fallback for frontend routes only, never for API endpoints
+app.get(/^\/(?!api).*/, (req, res, next) => {
+  const indexPath = path.join(frontendDistPath, "index.html");
+
+  if (req.method !== "GET") {
+    return next();
+  }
+
+  return res.sendFile(indexPath, (error) => {
+    if (error) {
+      next();
+    }
   });
 });
 
