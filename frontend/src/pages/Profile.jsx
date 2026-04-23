@@ -76,6 +76,38 @@ const Profile = () => {
     securityAlerts: true
   });
 
+  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+
+  // Fetch user profile data from API
+  const fetchUserProfile = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        console.log('No auth token found');
+        return;
+      }
+
+      const response = await fetch(`${API_URL}/auth/profile`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        console.log('Fetched user profile:', data);
+        setUser(data.user || data);
+        localStorage.setItem('user', JSON.stringify(data.user || data));
+      } else if (response.status === 401) {
+        console.log('Auth token expired');
+      }
+    } catch (error) {
+      console.error('Error fetching user profile:', error);
+    }
+  };
+
   useEffect(() => {
     const userData = localStorage.getItem('user');
     if (userData) {
@@ -112,6 +144,9 @@ const Profile = () => {
         securityAlerts: parsedUser.securityAlerts ?? true
       });
     }
+    
+    // Also fetch latest profile from API to get updated KYC data
+    fetchUserProfile();
   }, []);
 
   const handleInputChange = (e) => {
@@ -175,23 +210,16 @@ const Profile = () => {
   };
 
   const handleKycSuccess = (kycData) => {
-    // Update user with KYC verification data
-    const updatedUser = {
-      ...user,
-      kycStatus: kycData.kycStatus || 'verified',
-      kycVerifiedAt: kycData.kycVerifiedAt || new Date().toISOString(),
-      kycExpiry: kycData.kycExpiry || new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
-      kycData: kycData.kycData || kycData,
-      fullName: kycData.fullName || user?.fullName,
-      dob: kycData.dob || user?.dob,
-      gender: kycData.gender || user?.gender,
-      address: kycData.address || user?.address,
-      email: kycData.email || user?.email,
-    };
-    
+    // Update local state with KYC data immediately
+    const updatedUser = { ...user, ...kycData };
     setUser(updatedUser);
     localStorage.setItem('user', JSON.stringify(updatedUser));
     setKycModalOpen(false);
+
+    // Then fetch the latest user profile from API to ensure all data is synced
+    setTimeout(() => {
+      fetchUserProfile();
+    }, 1000);
   };
 
   const handleCancel = () => {
@@ -805,7 +833,7 @@ const Profile = () => {
                                   Gender
                                 </label>
                                 <p className="text-gray-900">
-                                  {user.gender === 'M' ? 'Male' : user.gender === 'F' ? 'Female' : 'Other'}
+                                  {user.gender === 'M' ? 'Male' : user.gender === 'F' ? 'Female' : user.gender || 'Not provided'}
                                 </p>
                               </div>
 
@@ -826,9 +854,99 @@ const Profile = () => {
                                   <p className="text-gray-900">{user.kycData.careOf}</p>
                                 </div>
                               )}
+
+                              {user.kycData.aadhaarLastFour && (
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Aadhaar (Last 4 Digits)
+                                  </label>
+                                  <p className="text-gray-900 font-mono">XXXX XXXX {user.kycData.aadhaarLastFour}</p>
+                                </div>
+                              )}
+
+                              {user.kycData.registrar && (
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Registrar
+                                  </label>
+                                  <p className="text-gray-900">{user.kycData.registrar}</p>
+                                </div>
+                              )}
                             </div>
                           </div>
                         </div>
+
+                        {/* Aadhaar Metadata */}
+                        {(user.kycData?.issueDate || user.kycData?.expiryDate || user.kycData?.status || user.kycData?.aadhaarLastFour || user.kycData?.registrar) && (
+                          <div className="bg-white rounded-lg border border-gray-200 p-6">
+                            <h4 className="text-md font-medium text-gray-900 mb-4">Aadhaar Metadata</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              {user.kycData?.aadhaarLastFour && (
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Aadhaar (Last 4 Digits)
+                                  </label>
+                                  <p className="text-gray-900 font-mono">XXXX XXXX {user.kycData.aadhaarLastFour}</p>
+                                </div>
+                              )}
+
+                              {user.kycData?.registrar && (
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Registrar
+                                  </label>
+                                  <p className="text-gray-900">{user.kycData.registrar}</p>
+                                </div>
+                              )}
+
+                              {user.kycData?.issueDate && (
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Issue Date
+                                  </label>
+                                  <p className="text-gray-900">
+                                    {new Date(user.kycData.issueDate).toLocaleDateString('en-IN')}
+                                  </p>
+                                </div>
+                              )}
+
+                              {user.kycData?.expiryDate && (
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Expiry Date
+                                  </label>
+                                  <p className="text-gray-900">
+                                    {new Date(user.kycData.expiryDate).toLocaleDateString('en-IN')}
+                                  </p>
+                                </div>
+                              )}
+
+                              {user.kycData?.status && (
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Verification Status
+                                  </label>
+                                  <span className={`inline-block px-3 py-1 text-sm font-medium rounded-full ${
+                                    user.kycData.status === 'VALID' 
+                                      ? 'bg-green-100 text-green-800' 
+                                      : 'bg-yellow-100 text-yellow-800'
+                                  }`}>
+                                    {user.kycData.status}
+                                  </span>
+                                </div>
+                              )}
+
+                              {user.kycData?.shareCode && (
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Share Code
+                                  </label>
+                                  <p className="text-gray-900 font-mono text-sm">{user.kycData.shareCode}</p>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )}
 
                         {/* Address Information */}
                         <div className="bg-white rounded-lg border border-gray-200 p-6">
@@ -901,6 +1019,71 @@ const Profile = () => {
                           </div>
                         </div>
 
+                        {/* Additional Profile Information */}
+                        {(user.kycData?.faceMatch !== undefined || user.kycData?.hasPhoto !== undefined || user.kycData?.mobileHash || user.kycData?.emailHash || user.kycData?.uid) && (
+                          <div className="bg-white rounded-lg border border-gray-200 p-6">
+                            <h4 className="text-md font-medium text-gray-900 mb-4">Additional Profile Information</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              {user.kycData?.faceMatch !== undefined && (
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Face Match
+                                  </label>
+                                  <span className={`inline-block px-3 py-1 text-sm font-medium rounded-full ${
+                                    user.kycData.faceMatch 
+                                      ? 'bg-green-100 text-green-800' 
+                                      : 'bg-red-100 text-red-800'
+                                  }`}>
+                                    {user.kycData.faceMatch ? 'Matched' : 'Not Matched'}
+                                  </span>
+                                </div>
+                              )}
+
+                              {user.kycData?.hasPhoto !== undefined && (
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Photo Available
+                                  </label>
+                                  <span className={`inline-block px-3 py-1 text-sm font-medium rounded-full ${
+                                    user.kycData.hasPhoto 
+                                      ? 'bg-green-100 text-green-800' 
+                                      : 'bg-gray-100 text-gray-800'
+                                  }`}>
+                                    {user.kycData.hasPhoto ? 'Yes' : 'No'}
+                                  </span>
+                                </div>
+                              )}
+
+                              {user.kycData?.mobileHash && (
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Mobile Hash
+                                  </label>
+                                  <p className="text-gray-900 font-mono text-xs break-all">{user.kycData.mobileHash}</p>
+                                </div>
+                              )}
+
+                              {user.kycData?.emailHash && (
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Email Hash
+                                  </label>
+                                  <p className="text-gray-900 font-mono text-xs break-all">{user.kycData.emailHash}</p>
+                                </div>
+                              )}
+
+                              {user.kycData?.uid && (
+                                <div>
+                                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Unique ID
+                                  </label>
+                                  <p className="text-gray-900 font-mono text-xs">{user.kycData.uid}</p>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
                         {/* Verification Metadata */}
                         <div className="bg-blue-50 rounded-lg border border-blue-200 p-4">
                           <div className="flex items-start space-x-3">
@@ -912,9 +1095,13 @@ const Profile = () => {
                               <ul className="text-sm text-blue-800 space-y-1">
                                 <li>• Your Aadhaar number is securely hashed and never stored in plain text</li>
                                 <li>• All KYC data is encrypted and stored securely</li>
-                                <li>• Verification status: {user.kycData.status || 'VALID'}</li>
-                                {user.kycData.shareCode && (
+                                <li>• Verification status: {user.kycData?.status || 'VALID'}</li>
+                                <li>• Verified on: {user.kycVerifiedAt ? new Date(user.kycVerifiedAt).toLocaleDateString('en-IN') : 'N/A'}</li>
+                                {user.kycData?.shareCode && (
                                   <li>• Share Code: {user.kycData.shareCode}</li>
+                                )}
+                                {user.kycData?.message && (
+                                  <li>• Message: {user.kycData.message}</li>
                                 )}
                               </ul>
                             </div>

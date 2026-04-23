@@ -171,16 +171,30 @@ exports.verifyKycOtp = async (req, res) => {
         user.markModified('address');
       }
 
-      // Store care_of, photo, and other details
+      // Store all KYC details from Aadhaar verification
       user.kycData = {
+        // Basic details
         careOf: kyc.care_of,
         emailHash: kyc.email_hash,
         mobileHash: kyc.mobile_hash,
         photo: kyc.photo, // Base64 encoded photo
         shareCode: kyc.share_code,
         yearOfBirth: kyc.year_of_birth,
+        aadhaarLastFour: kyc.aadhaar_last_four,
+        registrar: kyc.registrar,
+        
+        // Dates and validity
+        issueDate: kyc.issue_date ? new Date(kyc.issue_date) : undefined,
+        expiryDate: kyc.expiry_date ? new Date(kyc.expiry_date) : undefined,
+        
+        // Verification details
         status: kyc.status,
         message: kyc.message,
+        faceMatch: kyc.face_match,
+        hasPhoto: kyc.has_photo,
+        
+        // Metadata
+        uid: kyc.uid,
       };
       // Ensure Mongoose detects nested object changes
       user.markModified('kycData');

@@ -132,9 +132,11 @@ const KYCModal = ({ isOpen, onClose, onSuccess, requiresKyc = false }) => {
         setStep('success');
         setSuccess('KYC verification successful!');
         
-        // Call success callback with user data (either from authenticated or unauthenticated response)
+        // Call success callback with complete user data from response
         setTimeout(() => {
+          // Pass the complete user object or kycData from the response
           const userData = data.user || data.kycData || data;
+          console.log('KYC Success - User Data:', userData);
           onSuccess(userData);
         }, 1500);
       } else {

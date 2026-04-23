@@ -45,14 +45,28 @@ const userSchema = new mongoose.Schema(
     },
     kycRejectionReason: String,
     kycData: {
+      // Basic details
       careOf: String,
       emailHash: String,
       mobileHash: String,
       photo: String, // Base64 encoded photo from Aadhaar
       shareCode: String,
       yearOfBirth: Number,
+      aadhaarLastFour: String,
+      registrar: String,
+      
+      // Dates and validity
+      issueDate: Date,
+      expiryDate: Date,
+      
+      // Verification details
       status: String,
       message: String,
+      faceMatch: Boolean,
+      hasPhoto: Boolean,
+      
+      // Metadata
+      uid: String,
     },
     tempKycData: {
       aadhaarHash: String,
